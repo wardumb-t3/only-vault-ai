@@ -1,0 +1,30 @@
+{
+  "name": "only-vault-ai",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Only Vault AI, secured by Terminal 3: set up a private data vault for your AI (Minds, Muse or any AI) and get it a key with free sandbox credits.",
+  "scripts": {
+    "dev": "node scripts/copy-guides.mjs && vite",
+    "build": "node scripts/copy-guides.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --port 4175 --strictPort",
+    "test": "node --test test/*.test.mjs",
+    "start": "node server.ts"
+  },
+  "dependencies": {
+    "@animocabrands/minds-client-lib": "^0.1.7",
+    "@animocabrands/minds-connect": "^0.1.2",
+    "@terminal3/t3n-sdk": "^5.42.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

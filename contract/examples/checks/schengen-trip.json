@@ -1,0 +1,5 @@
+{
+  "name": "schengen-trip",
+  "purpose": "Schengen entry: passport valid at least 3 months after a 2-week trip",
+  "all": [{ "passport_valid_for_days": 105 }]
+}

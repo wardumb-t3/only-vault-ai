@@ -1,0 +1,62 @@
+{
+  "owner": "persona",
+  "received_at": 0,
+  "submission": {
+    "schema": "pde.submission/v1",
+    "documents": [
+      {
+        "doc_type": "passport",
+        "fields": {
+          "document_number": {
+            "value": "T3N100001",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "surname": {
+            "value": "SAMPLE",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "given_names": {
+            "value": "ALEX",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "nationality": {
+            "value": "GBR",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "date_of_birth": {
+            "value": "1990-04-12",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "sex": {
+            "value": "F",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "date_of_expiry": {
+            "value": "2031-04-11",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          },
+          "issuing_country": {
+            "value": "GBR",
+            "source": "persona",
+            "validated": true,
+            "user_edited": false
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+// Host interface packages from the Terminal 3 testnet-v1.0.12 release:
+// host:interfaces@2.4.0 and host:tenant@2.0.0. No http import: this contract
+// makes no outbound calls, so no data can leave the enclave through it.
+package z:only-vault-ai@0.3.0;
+
+world only-vault-ai {
+    import host:tenant/tenant-context@2.0.0;
+    import host:interfaces/logging@2.4.0;
+    import host:interfaces/kv-store@2.4.0;
+
+    export contracts;
+}
+
+interface contracts {
+    /// Standard 3-field envelope used by all contracts callable from the node.
+    record generic-input {
+        input:        option<list<u8>>,
+        user-profile: option<list<u8>>,
+        context:      option<list<u8>>,
+    }
+
+    /// The user saves their vault settings: which passport scan (or, on
+    /// testnet, which sample persona), and how many check runs a day.
+    /// Refused on a delegated call.
+    /// Input: see examples/policy.json. Output: { saved }
+    set-policy: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// The user reads their settings and all their checks. Refused on a delegated call.
+    /// Output: { found, policy?, checks: [...] }
+    get-policy: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// The user deletes their settings, checks and usage counters. Refused on a
+    /// delegated call. The scanned passport stays in the user's own vault.
+    /// Output: { deleted }
+    forget: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// The user adds a check directly; it is active at once. Refused on a delegated call.
+    /// Input: a check (see examples/checks/). Output: { added, learns }
+    add-check: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// The user approves a check an agent proposed. Refused on a delegated call.
+    /// Input: { name }. Output: { approved }
+    approve-check: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// The user removes a check, pending or approved. Refused on a delegated call.
+    /// Input: { name }. Output: { removed }
+    remove-check: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// An agent proposes a check for the user to approve. It can't run until
+    /// the user approves it on their own device.
+    /// Input: a check. Output: { name, status: "pending", learns }
+    propose-check: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// Whether the vault is connected, and the user's checks. No values.
+    /// Output: { ready, passport_on_file, checks: [{ name, purpose, status, takes_date, learns }], checks_left_today }
+    vault-state: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// Runs an approved check by name. One yes or no, never which test failed.
+    /// Input: { name, date? }. Output: { check, holds, reason?, source, checked_on, checks_left_today }
+    run-check: func(req: generic-input) -> result<list<u8>, string>;
+}

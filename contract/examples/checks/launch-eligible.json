@@ -1,0 +1,5 @@
+{
+  "name": "launch-eligible",
+  "purpose": "Token launch terms: 18+ and not open to US persons",
+  "all": [{ "age_over": 18 }, { "nationality_not_in": ["US"] }]
+}

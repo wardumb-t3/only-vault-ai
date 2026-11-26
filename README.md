@@ -1,0 +1,107 @@
+# Only Vault AI
+
+**Secured by Terminal 3.** *Use your favourite AI with your private data. It can't leak what it can't see.*
+
+Your AI needs to know things about you to act for you: your age, your nationality, whether your passport is valid, your passport details for a booking. But anything you paste into a chat can be stored, logged, or passed on to parties you'll never know about.
+
+Only Vault AI keeps your data sealed in your own Terminal 3 vault, inside a hardware enclave. Your AI only ever gets answers to questions you've approved, like "yes, over 18", or results, like a booking reference. It never sees or touches the data itself, so it can't read it, keep it or leak it.
+
+It works with **Minds**, **Muse**, or any AI that can make an HTTP call.
+
+> **Testnet preview.** Use a sample persona, not your real passport. Try it at [minds.72-60-43-195.sslip.io](https://minds.72-60-43-195.sslip.io/).
+
+## What your AI can do with it
+
+| You say | Your AI | What it sees |
+|---|---|---|
+| "Am I old enough for this 18+ service?" | Runs your `over-18` check | `holds: true` |
+| "This launch is 18+, no US persons. Am I eligible?" | Has no check for that, so it **proposes one**. You approve it on your own device; then it runs it | One yes or no |
+| "Bet $50 on this Polymarket market" | **Checks first** against the market's rules, and acts only on a yes | One yes or no |
+| "Book me Singapore to Tokyo on the 30th" | Searches, holds the flight; your passport goes from the enclave straight to the airline | Offers, a booking reference, a pay link |
+| "What's my date of birth?" | Says it can't read your details, and offers a check instead | Nothing |
+
+**Ask for the checks you need.** Tell your AI what a service requires, and it proposes a matching check. You approve it, and from then on your AI can run it. Whatever you ask for, the vault's rules hold:
+- every answer is one yes or no;
+- nothing runs until you approve it;
+- the vault refuses any combination of checks that would add up to revealing your actual data.
+
+## How it works
+
+1. **Set up once** (about 3 minutes) on the setup page:
+   1. choose your AI;
+   2. pick a sample persona (or, after testnet, scan your passport on your phone);
+   3. sign in with your email;
+   4. keep the recommended checks.
+2. **Your AI gets a key** with free sandbox credits. The key can only run checks you approved, propose new ones for you to approve, and hold flights you still have to pay for.
+3. **Your AI calls the vault** over HTTPS (`POST /api/invoke` on the Terminal 3 node). The [`only-vault-ai` contract](contract/) runs inside the enclave and returns only yes/no answers or results.
+
+| Who | Sees | Never sees |
+|---|---|---|
+| Your AI, and the company behind it | Yes/no answers, check names, booking references | Your passport number, date of birth, nationality, expiry |
+| Terminal 3 staff and node operators | Which check ran, when, credits used | What's in your vault: it's sealed in the enclave |
+| The airline, only when you approve a flight hold | The passport details the booking needs | |
+| You | Everything, on your own device | |
+
+**The limits that protect you are enforced in the contract, not by your AI's good behaviour:**
+- Checks are fixed once approved.
+- Across all your checks, at most 3 different ages, 3 country lists and 3 passport-validity dates or periods.
+- A check that takes a date at run time accepts only 3 different dates a month.
+- At most 10 approved checks, and a daily cap on questions.
+- Answers always say where they came from: `document_scan` or `sample_persona`. They come from a scanned passport, not a KYC provider.
+
+## Connect your AI
+
+| AI | How | Guide |
+|---|---|---|
+| **Minds** | A skill using `HTTP_Execute`; the key in the Mind's secure store | [integrations/minds](integrations/minds/) |
+| **Muse** | A custom connector; the key in Muse's secure credential field | [integrations/muse](integrations/muse/) |
+| **Any other AI** | Any HTTPS call; the key in its secret store | [integrations/any-ai](integrations/any-ai/) |
+
+## Repository
+
+| Folder | What |
+|---|---|
+| [contract/](contract/) | The `only-vault-ai` Terminal 3 tenant contract (Rust → WASM): named checks, proposals, approvals and the limits. `cargo test` covers the limits and that no output ever carries a passport value |
+| [app/](app/) | The setup page, the sandbox-credit faucet, and a server for running both on a VPS ([deploy guide](app/deploy/README.md)) or Vercel |
+| [setup/](setup/) | One-time operator script: registers the contract (a build is committed, with its sha256), seals the sample personas, creates the faucet org |
+| [integrations/](integrations/) | Guides for Minds, Muse and any AI |
+| [docs/](docs/) | The connectors design (sending data to a service from the enclave) and a skill for writing new Terminal 3 contracts |
+
+Flight booking reuses the [safe-flight-booking-muse](https://github.com/wardumb-t3/safe-flight-booking-muse) contract and pay server.
+
+New to Terminal 3 contracts? Start with [agent-vault-starter](https://github.com/Terminal-3/agent-vault-starter), the tutorial contract that teaches the same yes/no idea. Only Vault AI is what you get when you put it in front of real AIs.
+
+## Test
+
+```bash
+cd contract && cargo test --target x86_64-unknown-linux-gnu && cargo build --release
+```
+
+```bash
+cd app && npm install && npm test && npm run build
+```
+
+```bash
+cd setup && npm install && npm run check
+```
+
+## Honest limits
+
+- **Every yes/no answer reveals a little.** That's why you approve each check, and why the contract limits what checks can add up to.
+- **Flights send your passport to the airline** you approve, from the enclave, never through your AI.
+- **On Minds today, the Mind holds the key** (in TENET) to make its calls. The key can only do what's described above and is revocable. On Muse, the key sits in Muse's credential field instead.
+- **Other services don't see your checks.** When your AI checks before acting, that's a guardrail for you, not proof for the service.
+- **Testnet only.** Data can be reset, and the faucet's credits are subsidised.
+
+## Roadmap
+
+- **Connectors:** your AI asks the vault to send your details straight to a service you approve, for example registering for an event. The service's reply is filtered, and any of your own values echoed back are blanked out. See [docs/connectors-spec.md](docs/connectors-spec.md).
+- **Keys with guardrails:** your exchange or Stripe key in the vault, with rules your AI can't break (trades only, never withdraw; refunds capped).
+- **Use your own credits:** fund one main Terminal 3 account and give each of your AIs an allowance.
+- **Hand-off page:** for websites with no API, you finish the form in your own browser, filled from the vault.
+- **Browser extension:** for AIs that use your own browser, placeholders swapped for real values at the moment of sending.
+- **Needs Terminal 3 platform support:** signed proofs a service can verify itself; storing photos and documents.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

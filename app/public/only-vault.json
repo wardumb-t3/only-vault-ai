@@ -1,0 +1,23 @@
+{
+  "node_url": "https://cn-api.sg.testnet.t3n.terminal3.io",
+  "base_url": "https://REPLACE-with-your-domain",
+  "vault": {
+    "contract_id": "z:REPLACE:only-vault-ai",
+    "contract_numeric_id": 0,
+    "contract_version": "0.3.0",
+    "operator_tenant_did": "did:t3n:REPLACE"
+  },
+  "flight": {
+    "contract_id": "z:REPLACE:muse-flight",
+    "contract_numeric_id": 0,
+    "contract_version": "0.9.1",
+    "operator_tenant_did": "did:t3n:REPLACE",
+    "pay_base_url": "https://REPLACE",
+    "duffel_host": "api.duffel.com"
+  },
+  "minds": {
+    "oauth_client_id": "",
+    "app_id": "",
+    "skill_id": ""
+  }
+}

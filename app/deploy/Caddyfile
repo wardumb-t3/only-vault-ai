@@ -1,0 +1,6 @@
+# Add to /etc/caddy/Caddyfile (next to any other site blocks) and replace the
+# hostname with yours. No domain? Use sslip.io: vault.<your-ip-with-dashes>.sslip.io.
+vault.example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:3300
+}
