@@ -1,15 +1,13 @@
 [Unit]
-Description=Only Vault AI setup page and sandbox faucet
+Description=Only Vault AI setup page
 After=network.target
 
 [Service]
 Type=simple
 User=onlyvault
 WorkingDirectory=/opt/only-vault-ai/app
-# T3N_OPERATOR_KEY, T3N_ORG_DID, FAUCET_HASH_SECRET; optional FAUCET_* limits.
-EnvironmentFile=/etc/only-vault-ai.env
-Environment=PORT=3300 DATA_DIR=/var/lib/only-vault-ai
-StateDirectory=only-vault-ai
+# No secrets: users fund their AIs' keys from their own Terminal 3 accounts.
+Environment=PORT=3300
 ExecStart=/usr/bin/node server.ts
 Restart=on-failure
 NoNewPrivileges=true

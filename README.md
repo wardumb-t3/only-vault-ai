@@ -30,9 +30,9 @@ It works with **Minds**, **Muse**, or any AI that can make an HTTP call.
 1. **Set up once** (about 3 minutes) on the setup page:
    1. choose your AI;
    2. pick a sample persona (or, after testnet, scan your passport on your phone);
-   3. sign in with your email;
+   3. sign in to your Terminal 3 account (on testnet, the free sandbox account from the [claim page](https://www.terminal3.io/claim-page), which comes with test credits);
    4. keep the recommended checks.
-2. **Your AI gets a key** with free sandbox credits. The key can only run checks you approved, propose new ones for you to approve, and hold flights you still have to pay for.
+2. **Your AI gets its own key, funded from your Terminal 3 account.** One account can fund keys for all your AIs (Minds, Muse, others), and you top each one up or revoke it on the manage page. A key can only run checks you approved, propose new ones for you to approve, and hold flights you still have to pay for.
 3. **Your AI calls the vault** over HTTPS (`POST /api/invoke` on the Terminal 3 node). The [`only-vault-ai` contract](contract/) runs inside the enclave and returns only yes/no answers or results.
 
 | Who | Sees | Never sees |
@@ -62,8 +62,8 @@ It works with **Minds**, **Muse**, or any AI that can make an HTTP call.
 | Folder | What |
 |---|---|
 | [contract/](contract/) | The `only-vault-ai` Terminal 3 tenant contract (Rust → WASM): named checks, proposals, approvals and the limits. `cargo test` covers the limits and that no output ever carries a passport value |
-| [app/](app/) | The setup page, the sandbox-credit faucet, and a server for running both on a VPS ([deploy guide](app/deploy/README.md)) or Vercel |
-| [setup/](setup/) | One-time operator script: registers the contract (a build is committed, with its sha256), seals the sample personas, creates the faucet org |
+| [app/](app/) | The setup page, and a small server for running it on a VPS ([deploy guide](app/deploy/README.md)) or Vercel. The server holds no secrets |
+| [setup/](setup/) | One-time operator script: registers the contract (a build is committed, with its sha256) and seals the sample personas |
 | [integrations/](integrations/) | Guides for Minds, Muse and any AI |
 | [docs/](docs/) | The connectors design (sending data to a service from the enclave) and a skill for writing new Terminal 3 contracts |
 
@@ -91,13 +91,12 @@ cd setup && npm install && npm run check
 - **Flights send your passport to the airline** you approve, from the enclave, never through your AI.
 - **On Minds today, the Mind holds the key** (in TENET) to make its calls. The key can only do what's described above and is revocable. On Muse, the key sits in Muse's credential field instead.
 - **Other services don't see your checks.** When your AI checks before acting, that's a guardrail for you, not proof for the service.
-- **Testnet only.** Data can be reset, and the faucet's credits are subsidised.
+- **Testnet only.** Data can be reset, and credits are free sandbox credits.
 
 ## Roadmap
 
 - **Connectors:** your AI asks the vault to send your details straight to a service you approve, for example registering for an event. The service's reply is filtered, and any of your own values echoed back are blanked out. See [docs/connectors-spec.md](docs/connectors-spec.md).
 - **Keys with guardrails:** your exchange or Stripe key in the vault, with rules your AI can't break (trades only, never withdraw; refunds capped).
-- **Use your own credits:** fund one main Terminal 3 account and give each of your AIs an allowance.
 - **Hand-off page:** for websites with no API, you finish the form in your own browser, filled from the vault.
 - **Browser extension:** for AIs that use your own browser, placeholders swapped for real values at the moment of sending.
 - **Needs Terminal 3 platform support:** signed proofs a service can verify itself; storing photos and documents.

@@ -56,7 +56,8 @@
 
   <section id="s-signin" class="step" hidden>
     <h2><span class="n">3</span> Sign in to Terminal 3</h2>
-    <p>Your vault lives in your own Terminal 3 account. New emails get a free testnet account.</p>
+    <p>Your vault lives in your own Terminal 3 account, and your AI's key is funded from it.</p>
+    <p class="hint">New to Terminal 3? First <a href="https://www.terminal3.io/claim-page" target="_blank" rel="noopener">create your free sandbox account</a>: it comes with test credits. Then sign in here with the same email.</p>
     <label for="email">Email</label>
     <input id="email" type="email" autocomplete="email" inputmode="email">
     <div id="otp-row" hidden>
@@ -69,6 +70,7 @@
   <section id="s-policy" class="step" hidden>
     <h2><span class="n">4</span> Choose what your AI may ask</h2>
     <p id="vault-state" class="hint"></p>
+    <p id="balance" class="hint"></p>
     <p>Your AI only ever gets <strong>yes</strong> or <strong>no</strong>, never your details. Recommended for most people:</p>
     <p class="summary" id="p-summary"></p>
     <details id="p-advanced">
@@ -104,7 +106,7 @@
     <h2><span class="n">5</span> Connect your AI</h2>
     <p id="done-summary"></p>
     <ol id="done-steps"></ol>
-    <p class="hint">The key is shown only once. It can only run checks you approve and hold flights you still have to pay for. Revoke it any time on the <a href="?manage">manage page</a>.</p>
+    <p class="hint">The key is shown only once. It can only run checks you approve and hold flights you still have to pay for. Top it up or revoke it any time on the <a href="?manage">manage page</a>.</p>
     <div class="secret"><code id="agent-key"></code><button id="copy-key" class="small">Copy key</button></div>
     <details open><summary>Settings for your AI (not secret)</summary><pre id="settings"></pre><button id="copy-settings" class="small">Copy</button></details>
   </section>
@@ -124,8 +126,8 @@
     <input id="m-limit" type="number" min="1" max="100" step="1" inputmode="numeric">
     <button id="m-save">Save</button>
     <h3>Credits</h3>
-    <p class="hint">Sandbox credits are free while Terminal 3 testnet is subsidised.</p>
-    <button id="m-topup" class="secondary">Add sandbox credits to my AI's key</button>
+    <p class="hint">Your AI's key pays for its own calls. Top it up from your Terminal 3 account; testnet accounts get free credits on the claim page.</p>
+    <button id="m-topup" class="secondary">Add credits to my AI's key</button>
     <h3>Disconnect</h3>
     <button id="m-revoke" class="secondary">Stop my AI using the vault</button>
     <button id="m-forget" class="secondary">Delete my settings from Terminal 3</button>

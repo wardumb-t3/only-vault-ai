@@ -213,6 +213,29 @@ export function vaultKeyGrantees(grants: { grantee: string; contract_id: string;
     .map(([did]) => did);
 }
 
+/** Where new users get a Terminal 3 account; on testnet it comes with free sandbox credits. */
+export const CLAIM_PAGE = "https://www.terminal3.io/claim-page";
+
+/** Credits to give an AI's key from the user's own balance by default; flights use about 100 per search and hold. */
+export const TARGET_AGENT_CREDITS = 1000;
+/** Never fund below this. */
+export const MIN_AGENT_CREDITS = 100;
+/** Left in the user's own balance for their own calls (sign-in, grants, re-running setup). */
+export const KEEP_FOR_USER = 100;
+
+/** How much to give the AI's key from what the user has, in whole credits. */
+export function fundingPlan(availableCredits: number): { amount: number; enough: boolean } {
+  const amount = Math.min(TARGET_AGENT_CREDITS, Math.floor(availableCredits - KEEP_FOR_USER));
+  return amount >= MIN_AGENT_CREDITS ? { amount, enough: true } : { amount: 0, enough: false };
+}
+
+/** Keys this page creates get a dated name, so a user can tell their AIs' keys apart. */
+export const AGENT_NAME_PREFIX = "Only Vault AI";
+export function agentName(harness: Harness, now = new Date()): string {
+  return `${AGENT_NAME_PREFIX} (${harness}) ${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+export const isVaultAgentName = (name: string) => name.startsWith(AGENT_NAME_PREFIX);
+
 /** The most agents one account can grant access to (T3N's MAX_DELEGATEES). */
 export const MAX_DELEGATEES = 10;
 
@@ -283,7 +306,9 @@ export const conversationAlias = (mindId: string) => `only-vault-${mindId.slice(
 
 /** Readable hint for errors the user can act on. Never echoes values. */
 export function errorHint(message: string): string {
-  if (/InsufficientCredit|insufficient credit/i.test(message)) return " Your Terminal 3 account is out of credits for this step.";
+  if (/InsufficientCredit|insufficient credit/i.test(message)) {
+    return ` Your Terminal 3 account is out of credits for this step. Testnet accounts get free credits at ${CLAIM_PAGE}.`;
+  }
   if (/delegat/i.test(message) && /max|limit|too many|10/i.test(message)) {
     return ` Your account has reached Terminal 3's limit of ${MAX_DELEGATEES} connected agents. Earlier Only Vault AI keys were retired; remove another in your Terminal 3 dashboard and try again.`;
   }

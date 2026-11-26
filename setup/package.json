@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "One-time operator setup for Only Vault AI: registers the contract, seals the sample personas, creates the faucet org and writes the page config.",
+  "description": "One-time operator setup for Only Vault AI: registers the contract, seals the sample personas and writes the page config.",
   "scripts": {
     "operator": "tsx --env-file-if-exists=.env operator.ts",
     "check": "tsc --noEmit -p tsconfig.json"

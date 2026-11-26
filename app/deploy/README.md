@@ -1,16 +1,18 @@
 # Running Only Vault AI on your VPS
 
-One Node process serves the page, relays `/t3/*` to the Terminal 3 testnet node, and runs the sandbox-credit faucet (`/api/agent`, `/api/topup`). Caddy puts HTTPS in front of it, the same way as the muse-vault pay server on the same machine.
+One Node process serves the setup page and relays `/t3/*` to the Terminal 3 testnet node. Caddy puts HTTPS in front of it.
 
-You need: **Node 22.18 or later** (`node -v`; it runs the TypeScript directly) and Caddy. No Rust: the contract build is committed in `setup/` (its sha256 is in `setup/only_vault_ai.wasm.sha256`).
+**The server holds no secrets.** Users fund their AIs' keys from their own Terminal 3 accounts, in their own browsers. Your operator key is used once, by the setup script, to register the contract and seal the sample personas.
+
+You need **Node 22.18 or later** (`node -v`; it runs the TypeScript directly) and Caddy. No Rust: the contract build is committed in `setup/`, with its sha256 in `setup/only_vault_ai.wasm.sha256`.
 
 Pick a hostname. Without a domain, use sslip.io: `vault.<your-ip-with-dashes>.sslip.io`. These steps write it as `vault.example.com`.
 
 ## 1. Create the Minds OAuth client (optional)
 
 Only needed for "Sign in with Minds" on the page. Without it, Minds users paste the settings into their Mind instead. In the Minds Builder console, create an OAuth client:
-- **Redirect URI:** `https://vault.example.com/` (with the trailing slash). Add `http://localhost:5173/` too if you want to test locally.
-- **Authorised origin:** `https://vault.example.com`, with **no** trailing slash (for local testing, `http://localhost:5173`). Minds compares it exactly with the browser's `Origin` header, and a slash makes sign-in fail with "Origin is not authorized for this client".
+- **Redirect URI:** `https://vault.example.com/`, with the trailing slash. Add `http://localhost:5173/` too if you want to test locally.
+- **Authorised origin:** `https://vault.example.com`, with **no** trailing slash (for local testing, `http://localhost:5173`). Minds compares it exactly with the browser's `Origin` header; a trailing slash makes sign-in fail with "Origin is not authorized for this client".
 - **Scopes:** `minds:list`, `minds:apps:equip`, `minds:skills:equip`, `conversations:create`, `messaging:send`
 
 Note the **client ID**. It isn't secret.
@@ -21,22 +23,21 @@ Note the **client ID**. It isn't secret.
 sudo useradd --system --no-create-home onlyvault 2>/dev/null; T=$(mktemp -d) && sudo git clone --depth 1 https://github.com/wardumb-t3/only-vault-ai "$T/repo" && sudo rm -rf /opt/only-vault-ai && sudo cp -r "$T/repo" /opt/only-vault-ai && sudo rm -rf "$T"
 ```
 
-
 ## 3. Register the contract and write the page config (once)
 
-The operator key is your Terminal 3 testnet key, funded with credits for the faucet (about 5,000–10,000 for testing). It goes into a root-only file and never into the repo or a chat.
+Your operator key is a Terminal 3 testnet key with enough credits to register the contract (get one at the claim page). It goes into a root-only file, never into the repo or a chat.
 
 ```bash
 cd /opt/only-vault-ai/setup && sudo npm ci && sudo install -m 600 /dev/null .env && sudo nano .env
 ```
 
-Put in `T3N_API_KEY=<operator key>`. Then run the setup. If muse-vault is on the same machine, point `--flight-config` at its config file; leave it out to test without flights.
+Put in `T3N_API_KEY=<operator key>`. Then run the setup. To offer flights, point `--flight-config` at the muse-vault config (a file on this machine, or its URL). Leave out `--minds-client-id` if you skipped step 1.
 
 ```bash
 sudo npm run operator -- --base-url https://vault.example.com --minds-client-id <client id> --flight-config /opt/muse-vault/server/public/muse-vault.json
 ```
 
-Leave out `--minds-client-id` if you skipped step 1. It prints the contract's sha256, seals the five sample personas, prints the **faucet org DID** (also saved in `.env` as `FAUCET_ORG_DID`), and writes `../app/public/only-vault.json`. Keep `setup/.env`: re-running setup needs `VAULT_CONTRACT_ID` from it.
+It prints the contract's sha256, registers `only-vault-ai`, seals the five sample personas, and writes `../app/public/only-vault.json`. Keep `setup/.env`: re-running setup needs `ONLY_VAULT_AI_CONTRACT_ID` from it.
 
 ## 4. Build the page
 
@@ -44,29 +45,7 @@ Leave out `--minds-client-id` if you skipped step 1. It prints the contract's sh
 cd /opt/only-vault-ai/app && sudo npm ci && sudo npm run build
 ```
 
-## 5. The service's secrets
-
-```bash
-sudo install -m 600 /dev/null /etc/only-vault-ai.env && sudo nano /etc/only-vault-ai.env
-```
-
-Put in:
-```
-T3N_OPERATOR_KEY=<the same operator key>
-T3N_ORG_DID=<faucet org DID from step 3>
-FAUCET_HASH_SECRET=<output of: openssl rand -hex 32>
-# Optional limits (defaults shown):
-# FAUCET_AGENT_CREDITS=1000
-# FAUCET_TOPUP_CREDITS=500
-# FAUCET_MONTHLY_CAP=3000
-# FAUCET_KEYS_PER_MIND=3
-# FAUCET_KEYS_PER_IP=5
-# FAUCET_DAILY_BUDGET=50000
-```
-
-Don't set `KV_REST_API_URL` here: without it, the faucet keeps its monthly counters in `/var/lib/only-vault-ai/faucet.json`.
-
-## 6. Start it
+## 5. Start it
 
 ```bash
 sudo cp /opt/only-vault-ai/app/deploy/only-vault-ai.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now only-vault-ai
@@ -84,25 +63,25 @@ Add the block from [`Caddyfile`](Caddyfile) to `/etc/caddy/Caddyfile`, with your
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 
-## 7. Check it
+## 6. Check it
 
 ```bash
 curl -s https://vault.example.com/only-vault.json
 ```
 
-This should show **your** `vault.contract_id` (ending `:only-vault-ai`).
+This should show **your** `vault.contract_id`, ending `:only-vault-ai`.
 
 ```bash
-curl -s -X POST https://vault.example.com/api/agent
+curl -s https://vault.example.com/guides/minds-skill.md | head -1
 ```
 
-This should answer `{"error":"harness is missing or malformed"}`. Then open `https://vault.example.com/` in a browser. You should see "Use your favourite AI with your private data".
+This should print the skill's title. Then open `https://vault.example.com/` in a browser. You should see "Use your favourite AI with your private data".
 
-Logs: `journalctl -u only-vault-ai -f`. Each request is one JSON line. Keys and tokens are never logged.
+Logs: `journalctl -u only-vault-ai -f`.
 
-## After publishing the Bazaar app and skill
+## After publishing on Minds
 
-Re-run step 3's operator command, adding `--app-id <app id> --skill-id <skill id>`, then rebuild and restart, so the page equips both for users:
+If you publish the Minds app and skill on the Bazaar, re-run step 3's operator command with `--app-id <app id> --skill-id <skill id>`, then rebuild and restart, so the page equips both for users:
 
 ```bash
 cd /opt/only-vault-ai/app && sudo npm run build && sudo systemctl restart only-vault-ai

@@ -50,13 +50,6 @@ export class Minds {
     return this.oauth.signOut();
   }
 
-  /** The bearer the faucet checks to see which Minds account is asking. */
-  async accessToken(): Promise<string> {
-    const t = await this.oauth.getAccessToken();
-    if (!t) throw new Error("Your Minds sign-in expired. Sign in with Minds again.");
-    return t;
-  }
-
   async listMinds(): Promise<MindChoice[]> {
     // With an OAuth token the client lists /v1/users/<token sub>/minds itself. Passing
     // humanId would send it to the Builder-key route instead, which Minds refuses.

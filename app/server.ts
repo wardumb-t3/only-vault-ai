@@ -3,17 +3,14 @@
 //
 //   GET  /, /assets/*, /only-vault.json, /personas.json, /guides/*.md   the built page (dist/), with security headers
 //   *    /t3/*                           relayed to the T3N testnet node (the page's only T3N route)
-//   POST /api/agent, /api/topup          the sandbox-credit faucet (api/*.ts, unchanged)
 //
-// Needs Node 22.18+ (runs TypeScript directly). Environment: T3N_OPERATOR_KEY,
-// T3N_ORG_DID, FAUCET_HASH_SECRET, DATA_DIR; optional PORT (3300), HOST
-// (127.0.0.1) and the FAUCET_* limits. Without KV_REST_API_URL the faucet keeps its counters in DATA_DIR. The operator key is never logged.
+// Needs Node 22.18+ (runs TypeScript directly). It holds no secrets: users fund
+// their AIs' keys from their own Terminal 3 accounts, in their own browsers.
+// Optional PORT (3300) and HOST (127.0.0.1).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { POST as agent } from "./api/agent.ts";
-import { POST as topup } from "./api/topup.ts";
 import { NODE_URL, securityHeaders } from "./server/headers.ts";
 
 const DIST = fileURLToPath(new URL("./dist/", import.meta.url));
@@ -25,7 +22,6 @@ const TYPES: Record<string, string> = {
   ".wasm": "application/wasm", ".map": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
   ".md": "text/markdown; charset=utf-8",
 };
-const API: Record<string, (r: Request) => Promise<Response>> = { "/api/agent": agent, "/api/topup": topup };
 // Request headers not forwarded to the node: hop-by-hop, and our own origin.
 const DROP = new Set(["host", "content-length", "origin", "referer", "connection", "keep-alive", "upgrade",
   "proxy-connection", "transfer-encoding", "te", "trailer", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto"]);
@@ -66,20 +62,6 @@ async function relay(req: IncomingMessage, res: ServerResponse, url: URL) {
   await send(res, r);
 }
 
-async function api(req: IncomingMessage, res: ServerResponse, url: URL, handler: (r: Request) => Promise<Response>) {
-  if (req.method !== "POST") {
-    res.writeHead(405, { allow: "POST" });
-    return res.end();
-  }
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
-  // Behind Caddy this is already set to the client's address; reached directly, use the socket's.
-  if (!headers.has("x-forwarded-for") && req.socket.remoteAddress) headers.set("x-forwarded-for", req.socket.remoteAddress);
-  const r = await handler(new Request(`http://localhost${url.pathname}`, { method: "POST", headers, body: await body(req) }));
-  log({ route: url.pathname, status: r.status });
-  await send(res, r);
-}
-
 async function file(res: ServerResponse, url: URL) {
   const path = normalize(join(DIST, url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname)));
   if (!path.startsWith(DIST)) {
@@ -105,8 +87,6 @@ createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   try {
     if (url.pathname.startsWith("/t3/")) return await relay(req, res, url);
-    const handler = API[url.pathname];
-    if (handler) return await api(req, res, url, handler);
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.statusCode = 405;
       return res.end();

@@ -1,8 +1,8 @@
 import QRCode from "qrcode";
 import {
-  AGE_CHOICES, DEFAULT_DAILY_LIMIT, HARNESSES, HARNESS_NAMES, RECOMMENDED, TITLES, buildPolicy, checksFor, connectMessage,
-  describePolicy, errorHint, guideUrl, newRequestId, normalisePhone, passportReceived, personaTraveller, scanLink,
-  validEmail, validRequestId,
+  AGE_CHOICES, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, HARNESSES, HARNESS_NAMES, KEEP_FOR_USER, RECOMMENDED, TITLES, buildPolicy,
+  checksFor, connectMessage, describePolicy, errorHint, fundingPlan, guideUrl, newRequestId, normalisePhone, passportReceived,
+  personaTraveller, scanLink, validEmail, validRequestId,
   type AppConfig, type CheckView, type DataSource, type Harness, type Persona,
 } from "./flow.ts";
 import type { Minds } from "./minds.ts";
@@ -87,7 +87,7 @@ async function main() {
   }
   $("minds-signin").addEventListener("click", () => {
     say("Taking you to Minds…");
-    minds?.signIn({ intent: manageMode ? "topup" : "setup" }).catch((e) => say(`Couldn't start Minds sign-in: ${e.message}`, true));
+    minds?.signIn({ intent: "setup" }).catch((e) => say(`Couldn't start Minds sign-in: ${e.message}`, true));
   });
   $("ai-next").addEventListener("click", () => {
     if (harness === "minds" && mindsSignIn && minds?.signedIn()) {
@@ -194,6 +194,10 @@ async function main() {
     show("policy");
     const state = $("vault-state");
     const src = source();
+    const credits = await session!.availableCredits().catch(() => null);
+    $("balance").textContent = credits === null ? "" : fundingPlan(credits).enough
+      ? `Your Terminal 3 account has ${Math.floor(credits)} credits. Your AI's key gets ${fundingPlan(credits).amount} of them.`
+      : `Your Terminal 3 account has ${Math.floor(credits)} credits, not enough to fund your AI's key. Get free sandbox credits at ${CLAIM_PAGE} with this email.`;
     if (src.kind === "persona") {
       state.textContent = `Using the sample persona ${persona()?.label ?? src.id}. Not a real person.`;
       return;
@@ -250,19 +254,27 @@ async function main() {
         at("saving your traveller details", "Saving the traveller details inside the enclave…");
         await session!.saveTraveller(cfg, traveller);
       }
+      const signedInMinds = harness === "minds" && minds?.signedIn();
+      // The key is funded from the user's own Terminal 3 account (on testnet, the free sandbox account).
+      at("checking your credits", "Checking your Terminal 3 credits…");
+      const credits = await session!.availableCredits();
+      const plan = fundingPlan(credits);
+      if (!plan.enough) {
+        btn.disabled = false;
+        return say(`Your Terminal 3 account has ${Math.floor(credits)} credits; your AI's key needs at least ${KEEP_FOR_USER + 100}. Get free sandbox credits at ${CLAIM_PAGE} with this same email, then press the button again.`, true);
+      }
       at("retiring earlier keys", "Retiring any earlier Only Vault AI keys…");
       await session!.retireVaultKeys(cfg);
-      at("getting your AI's key", "Getting your AI a key with free sandbox credits…");
-      const signedInMinds = harness === "minds" && minds?.signedIn();
-      const agent = await requestAgent(signedInMinds ? await minds!.accessToken() : null, {
-        harness, userDid: session!.did, ...(signedInMinds && mindId ? { mindId } : {}),
-      });
+      at("creating your AI's key", "Creating your AI's key…");
+      const agent = { ...(await session!.createVaultAgent(harness)), credits: plan.amount };
       // Show the key before anything else can fail: it can't be fetched again.
       $("agent-key").textContent = agent.apiKey;
       store.set("agent", agent.agentDid);
       show("done");
       at("granting your AI's key", "Granting the key only the functions you chose…");
       await session!.grantAgent(cfg, agent.agentDid, travel);
+      at("funding your AI's key", `Moving ${plan.amount} credits from your account to your AI's key…`);
+      await session!.fundAgent(agent.agentDid, plan.amount);
       const message = connectMessage(cfg, harness, session!.did, agent.agentDid, travel, src);
       $("settings").textContent = message;
       let sent = false;
@@ -281,7 +293,7 @@ async function main() {
   });
 
   function doneSteps(h: Harness, sent: boolean, credits: number) {
-    $("done-summary").textContent = `Your AI's key has ${credits} free sandbox credits.`;
+    $("done-summary").textContent = `Your AI's key has ${credits} credits from your Terminal 3 account. Top it up from the manage page when it runs low.`;
     const list = $("done-steps");
     list.textContent = "";
     const step = (...parts: (string | Node)[]) => { const li = el("li"); li.append(...parts); list.append(li); };
@@ -362,17 +374,20 @@ async function main() {
       say(`Couldn't save: ${(err as Error).message}`, true);
     }
   });
+  /** Tops up the AI's key from the user's own balance: the key this browser remembers, else the newest. */
   async function topUp() {
-    const agentDid = store.get("agent");
-    if (!agentDid || !session) return say("This browser doesn't know your AI's key. Run setup again to get a new one.", true);
-    const viaMinds = store.get("ai") === "minds" && minds && mindId;
-    if (viaMinds && !minds!.signedIn()) return void minds!.signIn({ intent: "topup" });
+    if (!session) return say("Sign in first.", true);
     try {
-      say("Adding sandbox credits…");
-      const r = await requestTopUp(viaMinds ? await minds!.accessToken() : null, {
-        harness: (store.get("ai") as Harness) ?? "other", userDid: session.did, agentDid, ...(viaMinds ? { mindId } : {}),
-      });
-      say(`Added ${r.credits} credits to your AI's key (…${agentDid.slice(-6)}). Ask your AI to try again.`);
+      const agents = await session.listVaultAgents();
+      const remembered = store.get("agent");
+      const target = agents.find((a) => a.did === remembered) ?? agents[agents.length - 1];
+      if (!target) return say("No Only Vault AI key found on this account. Run setup to create one.", true);
+      const credits = await session.availableCredits();
+      const amount = Math.min(500, Math.floor(credits - KEEP_FOR_USER));
+      if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free sandbox credits at ${CLAIM_PAGE}.`, true);
+      say("Adding credits from your account…");
+      await session.fundAgent(target.did, amount);
+      say(`Added ${amount} credits to your AI's key (…${target.did.slice(-6)}). Ask your AI to try again.`);
     } catch (err) {
       const msg = (err as Error).message;
       say(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
@@ -407,11 +422,8 @@ async function main() {
   if (manageMode) show("signin");
   // Resume after the Minds sign-in redirect.
   try {
-    const state = await minds?.completeRedirect();
-    if (state?.intent === "topup") {
-      manageMode = true;
-      show("signin");
-    } else if (minds?.signedIn() && !manageMode) {
+    await minds?.completeRedirect();
+    if (minds?.signedIn() && !manageMode) {
       await pickMind();
     }
   } catch (err) {
@@ -425,24 +437,5 @@ function copy(id: string, label: string) {
     catch { say("Copy failed; select the text and copy it yourself.", true); }
   };
 }
-
-type AgentRequest = { harness: Harness; userDid: string; mindId?: string };
-
-async function postJson<T>(path: string, token: string | null, body: unknown): Promise<T> {
-  const r = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
-  });
-  const out = (await r.json().catch(() => ({}))) as T & { error?: string };
-  if (!r.ok) throw new Error(out.error ?? `HTTP ${r.status}`);
-  return out;
-}
-
-const requestAgent = (token: string | null, body: AgentRequest) =>
-  postJson<{ agentDid: string; apiKey: string; credits: number }>("/api/agent", token, body);
-
-const requestTopUp = (token: string | null, body: AgentRequest & { agentDid: string }) =>
-  postJson<{ credits: number }>("/api/topup", token, body);
 
 main().catch((err) => say(`This page couldn't start: ${(err as Error).message}`, true));

@@ -1,10 +1,14 @@
 // The user's own T3N session, in their browser. Everything here runs as the
-// user (their email sign-in); the AI's key comes from the faucet, but every
-// grant over the user's data is signed here. Calls go through the same-origin
+// user (their email sign-in): it creates the AI's key in the user's own
+// organisation, funds it from their own credits, and signs every grant over
+// their data. Calls go through the same-origin
 // relay /t3 (a Vercel rewrite to the node), and the SDK verifies the node's
 // TDX attestation before trusting it.
 import type * as T3n from "@terminal3/t3n-sdk";
-import { agentGrantPlan, vaultKeyGrantees, vaultReadGrants, type AppConfig, type Check, type CheckView, type Policy } from "./flow.ts";
+import {
+  agentGrantPlan, agentName, isVaultAgentName, vaultKeyGrantees, vaultReadGrants,
+  type AppConfig, type Check, type CheckView, type Harness, type Policy,
+} from "./flow.ts";
 
 type Sdk = typeof T3n;
 
@@ -96,11 +100,53 @@ export class Session {
     return (await this.client.getMemberDelegation()).grants;
   }
 
-  /** Removes the grants of every AI key from this page, except `keep`. Returns how many keys lost access. */
+  /**
+   * Removes the grants of every AI key from this page, except `keep`, and
+   * deletes those keys where they live in the user's own organisation.
+   * Returns how many keys lost access.
+   */
   async retireVaultKeys(cfg: AppConfig, keep?: string): Promise<number> {
     const old = vaultKeyGrantees(await this.delegationGrants(), cfg).filter((d) => d !== keep);
     if (old.length) await this.client.removeMemberDelegationGrants(old.map((grantee) => ({ grantee })));
+    for (const a of await this.listVaultAgents().catch(() => [])) {
+      if (a.did !== keep && old.includes(a.did)) {
+        await this.client.deleteAgent(a.org, a.did).catch(() => { /* already gone, or not ours to delete */ });
+      }
+    }
     return old.length;
+  }
+
+  /** The user's spendable balance, in whole credits. */
+  async availableCredits(): Promise<number> {
+    return (await this.client.getBalance()).available / 1_000_000;
+  }
+
+  /** Creates the AI's key in the user's own organisation, creating one if they have none. */
+  async createVaultAgent(harness: Harness): Promise<{ agentDid: string; apiKey: string }> {
+    const orgs = (await this.client.myOrgs()).map((d) => d.value);
+    const org = orgs[0] ?? (await this.client.createOrganisation("Only Vault AI")).value;
+    const agent = await this.client.createAgent(org, agentName(harness));
+    return { agentDid: agent.agentDid.value, apiKey: agent.apiKey };
+  }
+
+  /** Moves credits from the user's own balance to one of their AI keys. */
+  async fundAgent(agentDid: string, credits: number): Promise<void> {
+    await this.client.fundAgent(agentDid, this.sdk.toBaseUnits(credits));
+  }
+
+  /** The user's Only Vault AI keys (agents this page created), across their organisations; newest last. */
+  async listVaultAgents(): Promise<{ did: string; name: string; org: string }[]> {
+    const orgData = this.sdk.createOrgDataClientFromSession(this.client, this.baseUrl);
+    const out: { did: string; name: string; org: string }[] = [];
+    for (const org of (await this.client.myOrgs()).map((d) => d.value)) {
+      let cursor: string | undefined;
+      do {
+        const page = await orgData.listAgents({ orgDid: org, limit: 50, ...(cursor ? { cursor } : {}) });
+        for (const a of page.agents) if (isVaultAgentName(a.name)) out.push({ did: a.did, name: a.name, org });
+        cursor = page.next_cursor;
+      } while (cursor);
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Grants the AI's key exactly the agent functions, and for flights only the airline host. */

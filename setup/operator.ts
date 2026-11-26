@@ -5,10 +5,9 @@
  *     [--flight-config <muse-vault.json URL or file>] [--app-id <bazaar app>] [--skill-id <bazaar skill>]
  *
  * Registers the only-vault-ai contract in the operator's tenant, creates its
- * private maps, seals the sample personas (../app/public/personas.json), creates
- * the faucet org whose admin (this key) funds every AI's key, and writes
- * ../app/public/only-vault.json, the page's public config. Fund the operator
- * account itself with enough credits for the faucet's caps.
+ * private maps, seals the sample personas (../app/public/personas.json), and
+ * writes ../app/public/only-vault.json, the page's public config. Users fund
+ * their own AIs' keys, so the operator only pays for this setup.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -116,13 +115,6 @@ for (const p of personas) {
 }
 console.log(`sealed ${personas.length} sample personas: ${personas.map((p) => p.id).join(", ")}`);
 
-let org = process.env.FAUCET_ORG_DID?.trim();
-if (!org) {
-  org = (await t3n.createOrganisation("Only Vault AI (sandbox faucet)")).value;
-  recordEnv("FAUCET_ORG_DID", org);
-  console.log(`created faucet org ${org}`);
-}
-
 const flightSource = arg("--flight-config");
 const flight = flightSource
   ? JSON.parse(/^https?:\/\//.test(flightSource) ? await (await fetch(flightSource)).text() : readFileSync(flightSource, "utf8"))
@@ -148,5 +140,4 @@ const config = {
 };
 writeFileSync(OUT, JSON.stringify(config, null, 2) + "\n");
 console.log(`wrote ${OUT.pathname}`);
-console.log(`\nNext: give the page's server T3N_OPERATOR_KEY (this key), T3N_ORG_DID=${org} and a random FAUCET_HASH_SECRET.`);
-console.log("On a VPS, put them in /etc/only-vault-ai.env (app/deploy/README.md, step 5). On Vercel, set them in the project, plus the Upstash KV_REST_API_URL / KV_REST_API_TOKEN.");
+console.log("\nNext: build and serve the page (app/deploy/README.md). The server needs no secrets: users fund their own AIs' keys.");

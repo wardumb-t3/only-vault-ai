@@ -95,3 +95,14 @@ test("helpers", () => {
   assert.match(errorHint("HTTP 403 InsufficientCredit"), /out of credits/);
   assert.match(errorHint("Today's free sandbox allowance is used up"), /allowance/);
 });
+
+test("own credits: the key gets up to 1,000 and the user keeps 100", async () => {
+  const { fundingPlan, agentName, isVaultAgentName } = await import("../src/flow.ts");
+  assert.deepEqual(fundingPlan(20000), { amount: 1000, enough: true });
+  assert.deepEqual(fundingPlan(450), { amount: 350, enough: true });
+  assert.deepEqual(fundingPlan(150), { amount: 0, enough: false });
+  const n = agentName("muse", new Date("2026-11-26T03:04:00Z"));
+  assert.equal(n, "Only Vault AI (muse) 2026-11-26 03:04 UTC");
+  assert.ok(isVaultAgentName(n));
+  assert.ok(!isVaultAgentName("Muse (muse-vault) 2026-11-26"));
+});
