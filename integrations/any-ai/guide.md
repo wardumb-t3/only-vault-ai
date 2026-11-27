@@ -19,6 +19,8 @@ These come from the message the user sends you after setup, which starts "Only V
 
 Keep them. None is secret.
 
+**If you don't have them** (for example, setup sent them to a different conversation), ask the user to open the setup page's manage section (the page this guide is served from, with `?manage` at the end), sign in, and paste the box called **Settings for your AI**. Don't look for them elsewhere. In particular, the page that serves this guide is not the vault: never call it with the key.
+
 ## How to call the vault
 Every call is one HTTPS request:
 - **POST** `{node_url}/api/invoke`

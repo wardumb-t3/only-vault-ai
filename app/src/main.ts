@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import {
   AGE_CHOICES, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, HARNESSES, HARNESS_NAMES, KEEP_FOR_USER, RECOMMENDED, TITLES, buildPolicy,
   checksFor, connectMessage, describePolicy, errorHint, fundingPlan, guideUrl, newRequestId, normalisePhone, passportReceived,
-  personaTraveller, scanLink, validEmail, validRequestId,
+  conversationAlias, personaTraveller, scanLink, validEmail, validRequestId,
   type AppConfig, type CheckView, type DataSource, type Harness, type Persona,
 } from "./flow.ts";
 import type { Minds } from "./minds.ts";
@@ -299,10 +299,13 @@ async function main() {
     const step = (...parts: (string | Node)[]) => { const li = el("li"); li.append(...parts); list.append(li); };
     const guide = el("a", { href: guideUrl(cfg, h), target: "_blank", rel: "noopener", textContent: "its guide" });
     if (h === "minds") {
-      step(sent ? "We've sent your Mind its settings, below." : "Send your Mind the settings below, in its chat (the Builder console or Telegram).");
+      step(sent
+        ? `We've sent your Mind the settings below, in a new conversation called "${conversationAlias(mindId)}". If you talk to your Mind somewhere else (the Builder chat or Telegram), paste them there too: each conversation only knows what was said in it.`
+        : "Paste the settings below into the chat where you talk to your Mind (the Builder chat or Telegram).");
       step("If your Mind doesn't have the Only Vault AI skill yet, the settings tell it to build it from ", guide, ".");
       step("Then send it the key, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <key>" }), ". Delete that message once it says it's saved.");
       step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
+      step("Lost the settings later? The manage page always shows them again.");
     } else if (h === "muse") {
       step("Paste the settings below into Muse. They ask it to create the Only Vault AI custom connector and read ", guide, ".");
       step("When Muse asks for the key, put it in Muse's secure credential field, not in the chat.");
@@ -324,10 +327,34 @@ async function main() {
         : "No vault connected on this account yet. Start setup from the beginning.";
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
+      await showSettings(policy);
     } catch (err) {
       $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
     }
   }
+  /**
+   * The AI's settings, rebuilt from the account: the user's DID, their newest
+   * (or remembered) Only Vault AI key, persona or scan, and whether that key
+   * holds flight grants. So a user who lost the setup page's copy can paste
+   * them again. Never the key itself.
+   */
+  async function showSettings(policy: { persona?: string; scanner_request_id?: string } | null) {
+    const box = $("m-settings-box");
+    box.hidden = true;
+    if (!policy) return;
+    const agents = await session!.listVaultAgents().catch(() => []);
+    const remembered = store.get("agent");
+    const agent = agents.find((a) => a.did === remembered) ?? agents[agents.length - 1];
+    if (!agent) return;
+    const grants = await session!.delegationGrants().catch(() => []);
+    const travel = Boolean(cfg.flight) && grants.some((g) => g.grantee === agent.did && g.contract_id === cfg.flight!.contract_id);
+    const src: DataSource = policy.persona ? { kind: "persona", id: policy.persona } : { kind: "scan", requestId: policy.scanner_request_id ?? "" };
+    const h = (HARNESSES as readonly string[]).includes(store.get("ai") ?? "") ? (store.get("ai") as Harness) : "other";
+    $("m-settings").textContent = connectMessage(cfg, h, session!.did, agent.did, travel, src);
+    $("m-settings-key").textContent = `For the key ending …${agent.did.slice(-6)}. If your AI holds an older key, run setup again to get a new one.`;
+    box.hidden = false;
+  }
+
   function renderChecks(checks: CheckView[]) {
     const pending = checks.filter((c) => c.status === "pending");
     $("m-pending-box").hidden = pending.length === 0;
@@ -417,6 +444,7 @@ async function main() {
 
   $("copy-key").addEventListener("click", copy("agent-key", "Key"));
   $("copy-settings").addEventListener("click", copy("settings", "Settings"));
+  $("m-copy-settings").addEventListener("click", copy("m-settings", "Settings"));
 
   syncAi();
   if (manageMode) show("signin");

@@ -114,6 +114,12 @@
   <section id="s-manage" class="step" hidden>
     <h2><span class="n">✎</span> Your vault and your AI's key</h2>
     <p class="hint" id="m-state"></p>
+    <details id="m-settings-box" hidden>
+      <summary>Settings for your AI (not secret)</summary>
+      <p class="hint">Paste these into the chat where you use your AI if it says it doesn't have them. <span id="m-settings-key"></span></p>
+      <pre id="m-settings"></pre>
+      <button id="m-copy-settings" class="small">Copy</button>
+    </details>
     <div id="m-pending-box" hidden>
       <h3>Waiting for your approval</h3>
       <p class="hint">Your AI suggested these. Check what each would let it learn before you approve.</p>
