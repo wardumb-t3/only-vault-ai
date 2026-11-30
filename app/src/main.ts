@@ -308,7 +308,7 @@ async function main() {
       step("Lost the settings later? The manage page always shows them again.");
     } else if (h === "muse") {
       step("Paste the settings below into Muse. They ask it to create the Only Vault AI custom connector and read ", guide, ".");
-      step("When Muse asks for the key, put it in Muse's secure credential field, not in the chat.");
+      step("When Muse asks for the key, press Copy key below and paste it into Muse's secure credential field, not the chat. Paste it exactly: about 73 characters, one dot in the middle, no spaces.");
       step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
     } else {
       step("Give your AI the settings below and ", guide, ": the API, the rules and the calls.");

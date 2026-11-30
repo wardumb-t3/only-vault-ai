@@ -3,7 +3,7 @@
 A skill, not an app: every call is one `HTTP_Execute` request, and the key stays in your secure store (TENET). Build it from this file word for word.
 
 ## The key
-- The user gives you their Only Vault AI key once (it starts `t3n_key_`). Store it straight away with `TENET_Update` as **`apiKey.onlyvault`**.
+- The user gives you their Only Vault AI key once. It looks like `t3n_key_` + 16 hex characters + `.` + 48 hex characters. Store it exactly, with no quotes or spaces, straight away with `TENET_Update` as **`apiKey.onlyvault`**.
 - **Its one use, and a required one:** the `X-T3N-Api-Key` header of your `HTTP_Execute` requests to `{node_url}/api/invoke`. That isn't "taking it out"; it's what the key is for. If `HTTP_Execute` can reference the TENET value directly, use that, so the value isn't written into the conversation.
 - Never send it to any other host or tool, and never repeat it in chat or log it. If the user pasted it in chat, store it, then say: "Saved. Please delete that message."
 - The key can only run checks the user approved and hold flights they still have to pay for. They can revoke it on their manage page.
@@ -40,7 +40,8 @@ The response body is the function's JSON result.
 | `order-status` | flight | `{ order_id }` | same as `hold-offer` |
 
 **Errors:**
-- **HTTP 401:** the key is wrong or revoked. Ask the user to run setup again from `manage_url`.
+- **HTTP 401 saying "malformed":** the stored key isn't in a valid shape, usually from a bad paste. A key is `t3n_key_`, 16 hex characters, a dot, then 48 hex characters: about 73 characters, one line, no spaces, quotes or `Bearer`. Check what you stored against that (without revealing it), and ask the user to paste it again using the setup page's **Copy key** button.
+- **Any other HTTP 401:** the key is wrong or was revoked. Ask the user to get a fresh key from the setup page: `manage_url` without `?manage`, choosing the same AI. Their approved checks are kept. The manage page itself doesn't issue keys.
 - **HTTP 403 containing `InsufficientCredit`:** "My Only Vault AI key is out of free credits. Top it up at {manage_url}; you don't need a new key."
 - **Any other 403:** the user hasn't granted that function. Send them to `manage_url`.
 

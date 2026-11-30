@@ -3,7 +3,7 @@
 Create a custom connector called **Only Vault AI** and follow this guide.
 
 ## The key
-- Ask the user to put their Only Vault AI key (it starts `t3n_key_`) into your **secure credential field** for this connector. Never ask for it in chat, and never repeat it.
+- Ask the user to put their Only Vault AI key into your **secure credential field** for this connector, copied with the setup page's **Copy key** button. Never ask for it in chat, and never repeat it. The key looks like `t3n_key_` + 16 hex characters + `.` + 48 hex characters; store it exactly, with nothing added.
 - Use it only as the `X-T3N-Api-Key` header of requests to `{node_url}/api/invoke`, never anywhere else.
 - Save the settings block the user pastes as the connector's settings.
 - The key can only run checks the user approved and hold flights they still have to pay for. They can revoke it on their manage page.
@@ -41,7 +41,8 @@ The response body is the function's JSON result.
 | `order-status` | flight | `{ order_id }` | same as `hold-offer` |
 
 **Errors:**
-- **HTTP 401:** the key is wrong or revoked. Ask the user to run setup again from `manage_url`.
+- **HTTP 401 saying "malformed":** the stored key isn't in a valid shape, usually from a bad paste. A key is `t3n_key_`, 16 hex characters, a dot, then 48 hex characters: about 73 characters, one line, no spaces, quotes or `Bearer`. Check what you stored against that (without revealing it), and ask the user to paste it again using the setup page's **Copy key** button.
+- **Any other HTTP 401:** the key is wrong or was revoked. Ask the user to get a fresh key from the setup page: `manage_url` without `?manage`, choosing the same AI. Their approved checks are kept. The manage page itself doesn't issue keys.
 - **HTTP 403 containing `InsufficientCredit`:** "My Only Vault AI key is out of free credits. Top it up at {manage_url}; you don't need a new key."
 - **Any other 403:** the user hasn't granted that function. Send them to `manage_url`.
 

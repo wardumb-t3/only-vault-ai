@@ -3,7 +3,7 @@
 For any AI or agent that can make an HTTPS request: function calling, connectors, MCP tools, `HTTP_Execute` or plain code.
 
 ## The key
-- The user gives you their Only Vault AI key (it starts `t3n_key_`). Keep it in your secret or credential store, never in the conversation or your memory.
+- The user gives you their Only Vault AI key. It looks like `t3n_key_` + 16 hex characters + `.` + 48 hex characters. Keep it exactly as given in your secret or credential store, never in the conversation or your memory.
 - Use it only as the `X-T3N-Api-Key` header of requests to `{node_url}/api/invoke`, never anywhere else.
 - The key can only run checks the user approved and hold flights they still have to pay for. They can revoke it on their manage page.
 
@@ -39,7 +39,8 @@ The response body is the function's JSON result.
 | `order-status` | flight | `{ order_id }` | same as `hold-offer` |
 
 **Errors:**
-- **HTTP 401:** the key is wrong or revoked. Ask the user to run setup again from `manage_url`.
+- **HTTP 401 saying "malformed":** the stored key isn't in a valid shape, usually from a bad paste. A key is `t3n_key_`, 16 hex characters, a dot, then 48 hex characters: about 73 characters, one line, no spaces, quotes or `Bearer`. Check what you stored against that (without revealing it), and ask the user to paste it again using the setup page's **Copy key** button.
+- **Any other HTTP 401:** the key is wrong or was revoked. Ask the user to get a fresh key from the setup page: `manage_url` without `?manage`, choosing the same AI. Their approved checks are kept. The manage page itself doesn't issue keys.
 - **HTTP 403 containing `InsufficientCredit`:** "My Only Vault AI key is out of free credits. Top it up at {manage_url}; you don't need a new key."
 - **Any other 403:** the user hasn't granted that function. Send them to `manage_url`.
 
