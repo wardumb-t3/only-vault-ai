@@ -41,16 +41,45 @@ legend { color: var(--muted); font-size: .9rem; padding: 0 4px; }
 h3 { font-size: 1rem; margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 #t-retire { margin-left: 8px; }
 
-/* Minds vault additions */
+/* Choices, cards and status */
 label.check { display: flex; align-items: center; gap: .5rem; font-weight: normal; margin: .4rem 0; }
 label.check input { width: auto; margin: 0; }
 .choices { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 fieldset { margin: 1rem 0; }
-p.summary { padding: .6rem .8rem; border-radius: 8px; background: rgba(0, 110, 90, .08); }
+p.summary { padding: .6rem .8rem; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 details#p-advanced { margin: .5rem 0 1rem; }
 details#p-advanced > summary { cursor: pointer; }
-.check-card { border: 1px solid rgba(0, 0, 0, .12); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+.check-card { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
 .check-card.pending { border-color: #b7791f; background: rgba(183, 121, 31, .06); }
 .check-card p { margin: .25rem 0; }
 .check-card ul { margin: .25rem 0 .5rem 1.1rem; padding: 0; }
 .check-card button { margin-right: .5rem; }
+
+/* Brand line and testnet notice */
+.brand { margin: 0 0 10px; font-weight: 700; letter-spacing: .01em; }
+.brand span { color: var(--muted); font-weight: 500; }
+.testnet { margin: 0 0 18px; padding: .55rem .8rem; border-radius: 8px; font-size: .92rem;
+  background: color-mix(in srgb, #b7791f 12%, transparent); border: 1px solid color-mix(in srgb, #b7791f 35%, transparent); }
+
+/* Selectable cards: the AI choice and the sample personas */
+.choices.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 10px 0 4px; }
+label.card, label.persona {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: start; align-content: start;
+  margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--fg); font-size: 1rem; cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+label.card input, label.persona input { grid-row: 1 / span 2; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent); }
+label.card strong { grid-column: 2; line-height: 1.3; }
+label.card > span { grid-column: 2; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+label.card:hover, label.persona:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+label.card:has(input:checked), label.persona:has(input:checked) {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+label.card:has(input:focus-visible), label.persona:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+#personas { display: grid; gap: 8px; margin-top: 8px; }
+label.persona > span { grid-column: 2; line-height: 1.35; }
+label.persona strong { font-size: .98rem; }
+label.persona small { color: var(--muted); font-size: .85rem; }
+#minds-box { margin-top: 12px; }
