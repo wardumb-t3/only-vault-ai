@@ -8,7 +8,7 @@ Only Vault AI keeps your data sealed in your own Terminal 3 vault, inside a hard
 
 It works with **Minds**, **Muse**, or any AI that can make an HTTP call.
 
-> **Testnet preview.** Use a sample persona, not your real passport. Try it at [minds.72-60-43-195.sslip.io](https://minds.72-60-43-195.sslip.io/).
+> **Testnet preview.** Use a sample persona, not your real passport. Try it at [onlyvault.72-60-43-195.sslip.io](https://onlyvault.72-60-43-195.sslip.io/).
 
 ## What your AI can do with it
 
