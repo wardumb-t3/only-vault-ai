@@ -98,6 +98,7 @@ async function main() {
     groups.append(el("p", { className: "group-title", textContent: g.title }), box);
   }
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="ai"]')];
+  if (!radios.some((r) => r.checked)) radios[0]!.checked = true;
   const syncAi = () => {
     choice = radios.find((r) => r.checked)?.value ?? "minds";
     const soon = SOON.find((s) => s.id === choice);
@@ -106,7 +107,6 @@ async function main() {
     if (soon) {
       $("soon-name").textContent = soon.name;
       $("soon-why").textContent = soon.why;
-      $<HTMLButtonElement>("soon-notify").disabled = false;
     } else {
       harness = choice as Harness;
       store.set("ai", harness);
@@ -120,11 +120,8 @@ async function main() {
       if (isSoon(r.value)) track("soon", r.value);
     });
   }
-  $("soon-notify").addEventListener("click", () => {
-    track("notify", choice);
-    $<HTMLButtonElement>("soon-notify").disabled = true;
-    say("Thanks, counted. Pick Another AI to use one that can make HTTP calls today.");
-  });
+  // A plain link to the repo, so it opens even where pop-ups are blocked; the click is only counted.
+  $("soon-notify").addEventListener("click", () => track("notify", choice));
   if (!mindsSignIn) {
     $("minds-signin").hidden = true;
     $("minds-hint").textContent = "You'll paste the settings into your Mind at the end.";

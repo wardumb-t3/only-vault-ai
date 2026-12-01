@@ -24,7 +24,10 @@ export interface AppConfig {
   };
 }
 
-/** The AIs the setup page can connect today. "other" is any AI that can make an HTTP call. */
+/**
+ * The AIs the setup page can connect today. "other" (any AI that can make an
+ * HTTP call) has no card; it stays for keys made before the page listed AIs.
+ */
 export const HARNESSES = ["minds", "muse", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "other"] as const;
 export type Harness = (typeof HARNESSES)[number];
 export const isHarness = (s: string | null | undefined): s is Harness => (HARNESSES as readonly string[]).includes(s ?? "");
@@ -35,7 +38,6 @@ export const AI_GROUPS: { id: AiGroup; title: string }[] = [
   { id: "automation", title: "Automation" },
   { id: "computer", title: "On your computer" },
   { id: "soon", title: "Coming soon" },
-  { id: "other", title: "Anything else" },
 ];
 
 /** What the user gets in step 5 besides the settings: an importable workflow, a skill folder, or GPT instructions. */
@@ -67,7 +69,7 @@ export const AIS: Record<Harness, AiInfo> = {
 /** AIs people ask for that can't hold a private key yet. Picking one is counted, so we know what to build next. */
 export interface SoonInfo { id: string; name: string; caption: string; group: AiGroup; why: string }
 export const SOON: SoonInfo[] = [
-  { id: "zapier", name: "Zapier", caption: "after n8n", group: "automation", why: "Zapier is next after n8n." },
+  { id: "zapier", name: "Zapier", caption: "after n8n", group: "soon", why: "Zapier is next after n8n." },
   { id: "claude-app", name: "Claude app", caption: "claude.ai and the apps", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
   { id: "gemini", name: "Gemini", caption: "gemini.google.com", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
   { id: "perplexity", name: "Perplexity", caption: "perplexity.ai", group: "soon", why: "Perplexity connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },

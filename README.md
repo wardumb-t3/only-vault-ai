@@ -6,9 +6,9 @@ Your AI needs to know things about you to act for you: your age, your nationalit
 
 Only Vault AI keeps your data sealed in your own Terminal 3 vault, inside a hardware enclave. Your AI only ever gets answers to questions you've approved, like "yes, over 18", or results, like a booking reference. It never sees or touches the data itself, so it can't read it, keep it or leak it.
 
-It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, agents on your computer (**OpenClaw**, **Hermes Agent**, **Claude Code**), or any AI that can make an HTTP call. Connect as many as you like: each gets its own key.
+It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, or agents on your computer (**OpenClaw**, **Hermes Agent**, **Claude Code**). Connect as many as you like: each gets its own key.
 
-> **Testnet preview.** Use a sample persona, not your real passport. Try it at [onlyvault.72-60-43-195.sslip.io](https://onlyvault.72-60-43-195.sslip.io/).
+> **Testnet preview.** Test with sample data only. Keen to bring this to production? Email devrel@terminal3.io. Try it at [onlyvault.72-60-43-195.sslip.io](https://onlyvault.72-60-43-195.sslip.io/).
 
 ## What your AI can do with it
 
@@ -58,9 +58,8 @@ It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, agent
 | **ChatGPT** | Your own private GPT with one action; the key as the action's API key. The page gives you its instructions and action schema | [integrations/chatgpt](integrations/chatgpt/guide.md) |
 | **n8n** | A ready-made AI Agent workflow; the key in an n8n Header Auth credential. The page gives you the workflow with your settings filled in | [integrations/n8n](integrations/n8n/guide.md) |
 | **OpenClaw, Hermes Agent, Claude Code** | A skill folder (`SKILL.md` and a call script); the key in an environment variable. The page gives you the folder as a zip | [integrations/local-agent](integrations/local-agent/guide.md) |
-| **Any other AI** | Any HTTPS call; the key in its secret store. Every AI can also download its settings as `settings.json` | [integrations/any-ai](integrations/any-ai/) |
 
-The setup page also lists AIs that can't hold a private key yet (the Claude app, Gemini, Perplexity, Grok, Zapier). Picking one is counted, so we know what to build next.
+The setup page also lists AIs that can't hold a private key yet (Zapier, the Claude app, Gemini, Perplexity, Grok). Picking one is counted, so we know what to build next.
 
 **Links with a source:** add `?ai=n8n` to the setup page's address to preselect an AI, and `?from=<tag>` (letters, digits, `-`, `_`) to see which post or listing brought people. The page counts how many visitors reach each step per AI and per tag, per day, and nothing else: no names, emails, IP addresses or cookies.
 
