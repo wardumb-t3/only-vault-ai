@@ -85,14 +85,15 @@ async function main() {
   for (const g of AI_GROUPS) {
     const cards = [
       ...HARNESSES.filter((h) => AIS[h].group === g.id).map((h) => ({ id: h, name: AIS[h].name, caption: AIS[h].caption, soon: false })),
-      ...SOON.filter((s) => s.group === g.id).map((s) => ({ id: s.id, name: s.name, caption: s.caption, soon: true })),
+      ...SOON.filter((s) => s.group === g.id).map((s) => ({ id: s.id, name: s.name, caption: "", soon: true })),
     ];
     if (!cards.length) continue;
     const box = el("div", { className: "choices cards" });
     for (const c of cards) {
       const label = el("label", { className: c.soon ? "card soon-card" : "card" });
       const input = el("input", { type: "radio", name: "ai", value: c.id, checked: c.id === choice });
-      label.append(input, el("strong", { textContent: c.name }), el("span", { textContent: c.soon ? `Coming soon · ${c.caption}` : c.caption }));
+      label.append(input, el("strong", { textContent: c.name }));
+      if (c.caption) label.append(el("span", { textContent: c.caption }));
       box.append(label);
     }
     groups.append(el("p", { className: "group-title", textContent: g.title }), box);

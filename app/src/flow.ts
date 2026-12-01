@@ -67,13 +67,13 @@ export const AIS: Record<Harness, AiInfo> = {
 };
 
 /** AIs people ask for that can't hold a private key yet. Picking one is counted, so we know what to build next. */
-export interface SoonInfo { id: string; name: string; caption: string; group: AiGroup; why: string }
+export interface SoonInfo { id: string; name: string; group: AiGroup; why: string }
 export const SOON: SoonInfo[] = [
-  { id: "zapier", name: "Zapier", caption: "after n8n", group: "soon", why: "Zapier is next after n8n." },
-  { id: "claude-app", name: "Claude app", caption: "claude.ai and the apps", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
-  { id: "gemini", name: "Gemini", caption: "gemini.google.com", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
-  { id: "perplexity", name: "Perplexity", caption: "perplexity.ai", group: "soon", why: "Perplexity connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
-  { id: "grok", name: "Grok", caption: "grok.com", group: "soon", why: "Grok has no way to keep a private key for a service yet." },
+  { id: "zapier", name: "Zapier", group: "soon", why: "Zapier is next after n8n." },
+  { id: "claude-app", name: "Claude app", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
+  { id: "gemini", name: "Gemini", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
+  { id: "perplexity", name: "Perplexity", group: "soon", why: "Perplexity connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
+  { id: "grok", name: "Grok", group: "soon", why: "Grok has no way to keep a private key for a service yet." },
 ];
 export const isSoon = (s: string | null | undefined) => SOON.some((x) => x.id === s);
 
