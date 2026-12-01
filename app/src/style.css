@@ -8,6 +8,7 @@
 }
 :root[data-theme="dark"] { --bg: #141414; --fg: #eee; --muted: #a9a9a9; --card: #1f1f1f; --line: #333; --accent: #4fc2b2; --accent-fg: #0b1f1c; --bad: #ef7d74; --code: #262626; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
 main { max-width: 600px; margin: 0 auto; padding: 28px 16px 56px; }
 h1 { margin: 0 0 4px; font-size: 1.6rem; }
@@ -83,3 +84,17 @@ label.persona > span { grid-column: 2; line-height: 1.35; }
 label.persona strong { font-size: .98rem; }
 label.persona small { color: var(--muted); font-size: .85rem; }
 #minds-box { margin-top: 12px; }
+
+/* AI groups, coming-soon cards, connected AIs, per-AI kits */
+.group-title { margin: 14px 0 0; font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+label.card.soon-card { border-style: dashed; }
+label.card.soon-card strong { color: var(--muted); }
+.soon { margin-top: 12px; padding: .7rem .9rem; border: 1px dashed var(--line); border-radius: 10px; }
+.soon p { margin: .3rem 0; }
+.ai-row { border: 1px solid var(--line); border-radius: 10px; padding: .6rem .8rem; margin: .5rem 0; }
+.ai-row p { margin: .15rem 0 .2rem; }
+.ai-row button { margin-right: .25rem; }
+#kit-box { margin: 10px 0; padding: .7rem .9rem; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+#kit-box p { margin: 0 0 .2rem; }
+#kit-box button { margin-right: .25rem; }
+#m-settings-box { margin-top: 10px; }

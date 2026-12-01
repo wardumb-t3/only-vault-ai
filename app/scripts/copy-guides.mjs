@@ -8,4 +8,7 @@ for (const [from, to] of [
   ["../../integrations/minds/skill.md", "minds-skill.md"],
   ["../../integrations/muse/guide.md", "muse.md"],
   ["../../integrations/any-ai/guide.md", "any-ai.md"],
+  ["../../integrations/n8n/guide.md", "n8n.md"],
+  ["../../integrations/local-agent/guide.md", "local-agent.md"],
+  ["../../integrations/chatgpt/guide.md", "chatgpt.md"],
 ]) copyFileSync(new URL(from, import.meta.url), new URL(to, out));

@@ -79,6 +79,20 @@ This should print the skill's title. Then open `https://vault.example.com/` in a
 
 Logs: `journalctl -u only-vault-ai -f`.
 
+## Counts
+
+The page counts how many visitors reach each step, per AI and per `?from=` tag, per day. Nothing else is kept: no ids, IP addresses or cookies. The counts live in `/var/lib/only-vault-ai/events.json` and are readable only from the VPS itself:
+
+```bash
+curl -s http://127.0.0.1:3300/api/stats
+```
+
+Steps: `view`, `pick` (chose an AI and pressed Next), `signin`, `connected`, `kit` (downloaded the AI's files), `manage`, `soon` (picked a coming-soon AI) and `notify` (pressed "I want this").
+
+## The n8n template
+
+The build writes the generic n8n workflow, for the n8n Creator Hub, to `https://vault.example.com/templates/n8n.json`. It points people to the setup page for their own pre-filled copy.
+
 ## After publishing on Minds
 
 If you publish the Minds app and skill on the Bazaar, re-run step 3's operator command with `--app-id <app id> --skill-id <skill id>`, then rebuild and restart, so the page equips both for users:

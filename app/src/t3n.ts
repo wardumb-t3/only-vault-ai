@@ -6,8 +6,8 @@
 // TDX attestation before trusting it.
 import type * as T3n from "@terminal3/t3n-sdk";
 import {
-  agentGrantPlan, agentName, isVaultAgentName, vaultKeyGrantees, vaultReadGrants,
-  type AppConfig, type Check, type CheckView, type Harness, type Policy,
+  agentGrantPlan, agentName, isVaultAgentName, vaultKeyGrantees, vaultKeys, vaultReadGrants,
+  type AppConfig, type Check, type CheckView, type Harness, type Policy, type VaultKey,
 } from "./flow.ts";
 
 type Sdk = typeof T3n;
@@ -100,20 +100,31 @@ export class Session {
     return (await this.client.getMemberDelegation()).grants;
   }
 
+  /** Every AI key from this page that still has access to the vault, with the AI it was made for. */
+  async vaultKeys(cfg: AppConfig): Promise<VaultKey[]> {
+    const [grants, agents] = await Promise.all([this.delegationGrants(), this.listVaultAgents().catch(() => [])]);
+    return vaultKeys(grants, agents, cfg);
+  }
+
   /**
-   * Removes the grants of every AI key from this page, except `keep`, and
-   * deletes those keys where they live in the user's own organisation.
-   * Returns how many keys lost access.
+   * Cuts these keys off from the vault and deletes them where they live in the
+   * user's own organisation. Only keys from this page are touched.
    */
-  async retireVaultKeys(cfg: AppConfig, keep?: string): Promise<number> {
-    const old = vaultKeyGrantees(await this.delegationGrants(), cfg).filter((d) => d !== keep);
+  async retireKeys(cfg: AppConfig, dids: string[]): Promise<number> {
+    const ours = new Set(vaultKeyGrantees(await this.delegationGrants(), cfg));
+    const old = dids.filter((d) => ours.has(d));
     if (old.length) await this.client.removeMemberDelegationGrants(old.map((grantee) => ({ grantee })));
     for (const a of await this.listVaultAgents().catch(() => [])) {
-      if (a.did !== keep && old.includes(a.did)) {
+      if (old.includes(a.did)) {
         await this.client.deleteAgent(a.org, a.did).catch(() => { /* already gone, or not ours to delete */ });
       }
     }
     return old.length;
+  }
+
+  /** Disconnects every AI key from this page. Returns how many lost access. */
+  async retireVaultKeys(cfg: AppConfig): Promise<number> {
+    return this.retireKeys(cfg, vaultKeyGrantees(await this.delegationGrants(), cfg));
   }
 
   /** The user's spendable balance, in whole credits. */

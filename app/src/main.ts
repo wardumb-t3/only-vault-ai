@@ -1,10 +1,12 @@
 import QRCode from "qrcode";
 import {
-  AGE_CHOICES, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, HARNESSES, HARNESS_NAMES, KEEP_FOR_USER, RECOMMENDED, TITLES, buildPolicy,
-  checksFor, connectMessage, describePolicy, errorHint, fundingPlan, guideUrl, newRequestId, normalisePhone, passportReceived,
-  conversationAlias, personaTraveller, scanLink, validEmail, validRequestId,
-  type AppConfig, type CheckView, type DataSource, type Harness, type Persona,
+  AGE_CHOICES, AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, HARNESSES, KEEP_FOR_USER, RECOMMENDED, SOON, TITLES, buildPolicy,
+  checksFor, connectMessage, conversationAlias, describePolicy, errorHint, fundingPlan, guideUrl, isHarness, isSoon,
+  keysReplacedBy, newRequestId, normalisePhone, passportReceived, personaTraveller, scanLink, settingsJson, sourceTag,
+  validEmail, validRequestId,
+  type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Persona, type Policy, type VaultKey,
 } from "./flow.ts";
+import { kitFor } from "./kits.ts";
 import type { Minds } from "./minds.ts";
 import type { Session } from "./t3n.ts";
 
@@ -24,6 +26,15 @@ const STEPS = ["ai", "data", "signin", "policy", "done", "manage"] as const;
 function show(step: (typeof STEPS)[number]) {
   for (const s of STEPS) $(`s-${s}`).hidden = s !== step;
   $(`s-${step}`).scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function download(name: string, data: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = el("a", { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 function ageBoxes(containerId: string, prefix: string, checked: number[]) {
@@ -48,27 +59,72 @@ async function main() {
   const mindsSignIn = Boolean(cfg.minds.oauth_client_id);
   let minds: Minds | null = null;
   if (mindsSignIn) minds = new (await import("./minds.ts")).Minds(cfg);
-  let manageMode = params.has("manage");
+  const manageMode = params.has("manage");
   let session: Session | null = null;
-  let harness = (HARNESSES as readonly string[]).includes(store.get("ai") ?? "") ? (store.get("ai") as Harness) : "minds";
+
+  // Where the visitor came from (?from=), kept for this browser so the counts can say which channel brought them.
+  const from = sourceTag(params.get("from") ?? store.get("from"));
+  if (params.has("from")) store.set("from", from);
+  /** Counts a step for the anonymous funnel. Fire and forget: a page served without the counter (Vercel) just doesn't count. */
+  const track = (e: EventName, ai = "-") => {
+    try { navigator.sendBeacon("/api/event", JSON.stringify({ e, ai, from })); } catch { /* counting is best effort */ }
+  };
+
+  const wanted = params.get("ai");
+  let choice: string = isHarness(wanted) || isSoon(wanted) ? wanted! : isHarness(store.get("ai")) ? store.get("ai")! : "minds";
+  let harness: Harness = isHarness(choice) ? choice : "other";
   let mindId = store.get("mind") ?? "";
+  track(manageMode ? "manage" : "view", wanted ?? "-");
 
   let requestId = params.get("req") ?? store.get("req") ?? "";
   if (!validRequestId(requestId)) requestId = newRequestId();
   store.set("req", requestId);
 
-  // 1. Which AI.
+  // 1. Which AI: live ones by group, then the ones people ask for that we can't connect yet.
+  const groups = $("ai-groups");
+  for (const g of AI_GROUPS) {
+    const cards = [
+      ...HARNESSES.filter((h) => AIS[h].group === g.id).map((h) => ({ id: h, name: AIS[h].name, caption: AIS[h].caption, soon: false })),
+      ...SOON.filter((s) => s.group === g.id).map((s) => ({ id: s.id, name: s.name, caption: s.caption, soon: true })),
+    ];
+    if (!cards.length) continue;
+    const box = el("div", { className: "choices cards" });
+    for (const c of cards) {
+      const label = el("label", { className: c.soon ? "card soon-card" : "card" });
+      const input = el("input", { type: "radio", name: "ai", value: c.id, checked: c.id === choice });
+      label.append(input, el("strong", { textContent: c.name }), el("span", { textContent: c.soon ? `Coming soon · ${c.caption}` : c.caption }));
+      box.append(label);
+    }
+    groups.append(el("p", { className: "group-title", textContent: g.title }), box);
+  }
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="ai"]')];
   const syncAi = () => {
-    harness = (radios.find((r) => r.checked)?.value ?? "minds") as Harness;
-    store.set("ai", harness);
-    $("minds-box").hidden = harness !== "minds";
+    choice = radios.find((r) => r.checked)?.value ?? "minds";
+    const soon = SOON.find((s) => s.id === choice);
+    $("soon-box").hidden = !soon;
+    $("ai-next").hidden = Boolean(soon);
+    if (soon) {
+      $("soon-name").textContent = soon.name;
+      $("soon-why").textContent = soon.why;
+      $<HTMLButtonElement>("soon-notify").disabled = false;
+    } else {
+      harness = choice as Harness;
+      store.set("ai", harness);
+    }
+    $("minds-box").hidden = choice !== "minds";
     showSummary();
   };
   for (const r of radios) {
-    r.checked = r.value === harness;
-    r.addEventListener("change", syncAi);
+    r.addEventListener("change", () => {
+      syncAi();
+      if (isSoon(r.value)) track("soon", r.value);
+    });
   }
+  $("soon-notify").addEventListener("click", () => {
+    track("notify", choice);
+    $<HTMLButtonElement>("soon-notify").disabled = true;
+    say("Thanks, counted. Pick Another AI to use one that can make HTTP calls today.");
+  });
   if (!mindsSignIn) {
     $("minds-signin").hidden = true;
     $("minds-hint").textContent = "You'll paste the settings into your Mind at the end.";
@@ -94,6 +150,7 @@ async function main() {
       mindId = $<HTMLSelectElement>("mind").value;
       store.set("mind", mindId);
     }
+    track("pick", harness);
     show("data");
   });
 
@@ -154,6 +211,7 @@ async function main() {
         say("We've emailed you a code.");
       }));
       say("Signed in to Terminal 3.");
+      track("signin", manageMode ? "-" : harness);
       if (manageMode) await loadManage();
       else await checkVault();
     } catch (err) {
@@ -172,7 +230,7 @@ async function main() {
     dailyLimit: Number($<HTMLInputElement>("p-limit").value) || DEFAULT_DAILY_LIMIT,
   });
   function showSummary() {
-    const who = HARNESS_NAMES[harness];
+    const who = AIS[harness].who;
     $("p-summary").textContent = describePolicy(policyChoices(), who[0]!.toUpperCase() + who.slice(1));
   }
   const applyRecommended = () => {
@@ -192,6 +250,7 @@ async function main() {
 
   async function checkVault() {
     show("policy");
+    $("replace-note").textContent = `This replaces any earlier key this page made for ${AIS[harness].name}. Your other AIs keep theirs.`;
     const state = $("vault-state");
     const src = source();
     const credits = await session!.availableCredits().catch(() => null);
@@ -212,6 +271,9 @@ async function main() {
       state.textContent = `Couldn't check the vault: ${(err as Error).message}`;
     }
   }
+
+  /** What step 5 shows; kept so the downloads match what was just connected. */
+  let connected: { harness: Harness; agentDid: string; travel: boolean; src: DataSource } | null = null;
 
   $("connect").addEventListener("click", async () => {
     const btn = $<HTMLButtonElement>("connect");
@@ -263,18 +325,19 @@ async function main() {
         btn.disabled = false;
         return say(`Your Terminal 3 account has ${Math.floor(credits)} credits; your AI's key needs at least ${KEEP_FOR_USER + 100}. Get free sandbox credits at ${CLAIM_PAGE} with this same email, then press the button again.`, true);
       }
-      at("retiring earlier keys", "Retiring any earlier Only Vault AI keys…");
-      await session!.retireVaultKeys(cfg);
+      at(`retiring ${AIS[harness].name}'s earlier key`, `Retiring any earlier ${AIS[harness].name} key…`);
+      await session!.retireKeys(cfg, keysReplacedBy(await session!.vaultKeys(cfg), harness));
       at("creating your AI's key", "Creating your AI's key…");
       const agent = { ...(await session!.createVaultAgent(harness)), credits: plan.amount };
       // Show the key before anything else can fail: it can't be fetched again.
       $("agent-key").textContent = agent.apiKey;
-      store.set("agent", agent.agentDid);
+      store.set(`agent:${harness}`, agent.agentDid);
       show("done");
       at("granting your AI's key", "Granting the key only the functions you chose…");
       await session!.grantAgent(cfg, agent.agentDid, travel);
       at("funding your AI's key", `Moving ${plan.amount} credits from your account to your AI's key…`);
       await session!.fundAgent(agent.agentDid, plan.amount);
+      connected = { harness, agentDid: agent.agentDid, travel, src };
       const message = connectMessage(cfg, harness, session!.did, agent.agentDid, travel, src);
       $("settings").textContent = message;
       let sent = false;
@@ -284,6 +347,8 @@ async function main() {
         sent = await minds!.tell(mindId, message).then(() => true, () => false);
       }
       doneSteps(harness, sent, agent.credits);
+      showKit();
+      track("connected", harness);
       say("Done. Follow the steps above to give your AI its key.");
     } catch (err) {
       btn.disabled = false;
@@ -292,67 +357,155 @@ async function main() {
     }
   });
 
+  /** The per-AI download (workflow, skill folder, GPT instructions), built here from the settings. Never holds the key. */
+  function showKit() {
+    const box = $("kit-box");
+    box.textContent = "";
+    box.hidden = true;
+    if (!connected || !session) return;
+    const kit = kitFor(cfg, settingsJson(cfg, connected.harness, session.did, connected.agentDid, connected.travel, connected.src));
+    if (!kit) return;
+    const h = connected.harness;
+    box.append(el("p", { textContent: kit.intro }));
+    for (const f of kit.files) {
+      const b = el("button", { className: "small", type: "button", textContent: `Download ${f.name}` });
+      b.addEventListener("click", () => { download(f.name, f.data, f.type); track("kit", h); });
+      box.append(b, " ");
+    }
+    box.hidden = false;
+  }
+
   function doneSteps(h: Harness, sent: boolean, credits: number) {
     $("done-summary").textContent = `Your AI's key has ${credits} credits from your Terminal 3 account. Top it up from the manage page when it runs low.`;
     const list = $("done-steps");
     list.textContent = "";
     const step = (...parts: (string | Node)[]) => { const li = el("li"); li.append(...parts); list.append(li); };
     const guide = el("a", { href: guideUrl(cfg, h), target: "_blank", rel: "noopener", textContent: "its guide" });
+    const ask = () => step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
     if (h === "minds") {
       step(sent
         ? `We've sent your Mind the settings below, in a new conversation called "${conversationAlias(mindId)}". If you talk to your Mind somewhere else (the Builder chat or Telegram), paste them there too: each conversation only knows what was said in it.`
         : "Paste the settings below into the chat where you talk to your Mind (the Builder chat or Telegram).");
       step("If your Mind doesn't have the Only Vault AI skill yet, the settings tell it to build it from ", guide, ".");
       step("Then send it the key, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <key>" }), ". Delete that message once it says it's saved.");
-      step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
+      ask();
       step("Lost the settings later? The manage page always shows them again.");
     } else if (h === "muse") {
       step("Paste the settings below into Muse. They ask it to create the Only Vault AI custom connector and read ", guide, ".");
       step("When Muse asks for the key, press Copy key below and paste it into Muse's secure credential field, not the chat. Paste it exactly: about 73 characters, one dot in the middle, no spaces.");
-      step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
+      ask();
+    } else if (AIS[h].kit) {
+      step("Download the files below and follow ", guide, ". The settings are already filled in.");
+      step("Put the key where the guide says, never in a chat or a file you share.");
+      ask();
     } else {
       step("Give your AI the settings below and ", guide, ": the API, the rules and the calls.");
       step("Put the key in your AI's secret store, used only as the X-T3N-Api-Key header to the node.");
-      step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
+      ask();
     }
   }
 
-  // Manage: checks (approve what the AI suggested), daily limit, top-up, revoke, forget.
+  $("dl-settings").addEventListener("click", () => {
+    if (!connected || !session) return;
+    const json = settingsJson(cfg, connected.harness, session.did, connected.agentDid, connected.travel, connected.src);
+    download("only-vault-settings.json", JSON.stringify(json, null, 2) + "\n", "application/json");
+  });
+  $("another-ai").addEventListener("click", (e) => {
+    e.preventDefault();
+    connected = null;
+    $<HTMLButtonElement>("connect").disabled = false;
+    $("agent-key").textContent = "";
+    show("ai");
+    say("Pick the next AI. Your vault, your checks and your other AIs stay as they are.");
+  });
+
+  // Manage: each connected AI (settings, top-up, disconnect), checks, daily limit, forget.
+  let managePolicy: Policy | null = null;
+  let manageSettings: object | null = null;
   async function loadManage() {
     show("manage");
     try {
       const { policy, checks } = await session!.getPolicy(cfg);
+      managePolicy = policy;
       $("m-state").textContent = policy
-        ? `Your vault is connected${policy.persona ? `, using the sample persona "${policy.persona}"` : ""}.`
-        : "No vault connected on this account yet. Start setup from the beginning.";
+        ? `Your vault is set up${policy.persona ? `, using the sample persona "${policy.persona}"` : ""}.`
+        : "No vault set up on this account yet. Start setup from the beginning.";
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
-      await showSettings(policy);
+      renderAis(await session!.vaultKeys(cfg));
     } catch (err) {
       $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
     }
   }
-  /**
-   * The AI's settings, rebuilt from the account: the user's DID, their newest
-   * (or remembered) Only Vault AI key, persona or scan, and whether that key
-   * holds flight grants. So a user who lost the setup page's copy can paste
-   * them again. Never the key itself.
-   */
-  async function showSettings(policy: { persona?: string; scanner_request_id?: string } | null) {
-    const box = $("m-settings-box");
-    box.hidden = true;
-    if (!policy) return;
-    const agents = await session!.listVaultAgents().catch(() => []);
-    const remembered = store.get("agent");
-    const agent = agents.find((a) => a.did === remembered) ?? agents[agents.length - 1];
-    if (!agent) return;
-    const grants = await session!.delegationGrants().catch(() => []);
-    const travel = Boolean(cfg.flight) && grants.some((g) => g.grantee === agent.did && g.contract_id === cfg.flight!.contract_id);
-    const src: DataSource = policy.persona ? { kind: "persona", id: policy.persona } : { kind: "scan", requestId: policy.scanner_request_id ?? "" };
-    const h = (HARNESSES as readonly string[]).includes(store.get("ai") ?? "") ? (store.get("ai") as Harness) : "other";
-    $("m-settings").textContent = connectMessage(cfg, h, session!.did, agent.did, travel, src);
-    $("m-settings-key").textContent = `For the key ending …${agent.did.slice(-6)}. If your AI holds an older key, run setup again to get a new one.`;
-    box.hidden = false;
+
+  const policySource = (p: Policy): DataSource =>
+    p.persona ? { kind: "persona", id: p.persona } : { kind: "scan", requestId: p.scanner_request_id ?? "" };
+
+  function renderAis(keys: VaultKey[]) {
+    const box = $("m-ais");
+    box.textContent = "";
+    $("m-settings-box").hidden = true;
+    if (!keys.length) box.append(el("p", { className: "hint", textContent: "No AI is connected. Connect one to give it a key." }));
+    for (const k of keys) {
+      const card = el("div", { className: "ai-row" });
+      const name = k.harness ? AIS[k.harness].name : "Older key";
+      const meta = [
+        k.created ? `connected ${k.created} UTC` : "made before this page named its keys",
+        `key …${k.did.slice(-6)}`,
+        k.travel ? "flights on" : "checks only",
+      ].join(" · ");
+      card.append(el("strong", { textContent: name }), el("p", { className: "hint", textContent: meta }));
+      const button = (label: string, run: () => unknown, secondary = true) => {
+        const b = el("button", { className: secondary ? "small secondary" : "small", type: "button", textContent: label });
+        b.addEventListener("click", () => void run());
+        card.append(b, " ");
+      };
+      button("Settings", () => showSettings(k), false);
+      button("Add credits", () => topUp(k));
+      button("Disconnect", () => disconnect(k, name));
+      box.append(card);
+    }
+  }
+
+  /** One AI's settings, rebuilt from the account, so a user who lost the setup page's copy can paste them again. Never the key. */
+  function showSettings(k: VaultKey) {
+    if (!managePolicy) return say("No vault set up yet. Start setup from the beginning.", true);
+    const h = k.harness ?? "other";
+    const src = policySource(managePolicy);
+    $("m-settings").textContent = connectMessage(cfg, h, session!.did, k.did, k.travel, src);
+    manageSettings = settingsJson(cfg, h, session!.did, k.did, k.travel, src);
+    $("m-settings-key").textContent = `Settings for ${k.harness ? AIS[k.harness].name : "the older key"} (key …${k.did.slice(-6)}).`;
+    $("m-settings-box").hidden = false;
+    $("m-settings-box").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  $("m-dl-settings").addEventListener("click", () => {
+    if (manageSettings) download("only-vault-settings.json", JSON.stringify(manageSettings, null, 2) + "\n", "application/json");
+  });
+
+  /** Tops up one AI's key from the user's own balance. */
+  async function topUp(k: VaultKey) {
+    try {
+      const credits = await session!.availableCredits();
+      const amount = Math.min(500, Math.floor(credits - KEEP_FOR_USER));
+      if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free sandbox credits at ${CLAIM_PAGE}.`, true);
+      say("Adding credits from your account…");
+      await session!.fundAgent(k.did, amount);
+      say(`Added ${amount} credits to the key …${k.did.slice(-6)}. Ask your AI to try again.`);
+    } catch (err) {
+      const msg = (err as Error).message;
+      say(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
+    }
+  }
+
+  async function disconnect(k: VaultKey, name: string) {
+    if (!confirm(`Stop ${name} (key …${k.did.slice(-6)}) using your vault? Your other AIs keep their keys.`)) return;
+    try {
+      await session!.retireKeys(cfg, [k.did]);
+      say(`${name} can no longer use your vault.`);
+      await loadManage();
+    } catch (err) {
+      say(`Couldn't disconnect: ${(err as Error).message}`, true);
+    }
   }
 
   function renderChecks(checks: CheckView[]) {
@@ -393,39 +546,19 @@ async function main() {
   $("m-save").addEventListener("click", async () => {
     try {
       const { policy } = await session!.getPolicy(cfg);
-      if (!policy) return say("No vault connected yet. Start setup from the beginning.", true);
-      const src: DataSource = policy.persona ? { kind: "persona", id: policy.persona } : { kind: "scan", requestId: policy.scanner_request_id ?? "" };
-      await session!.setPolicy(cfg, buildPolicy(src, Number($<HTMLInputElement>("m-limit").value) || DEFAULT_DAILY_LIMIT));
+      if (!policy) return say("No vault set up yet. Start setup from the beginning.", true);
+      await session!.setPolicy(cfg, buildPolicy(policySource(policy), Number($<HTMLInputElement>("m-limit").value) || DEFAULT_DAILY_LIMIT));
       say("Saved.");
     } catch (err) {
       say(`Couldn't save: ${(err as Error).message}`, true);
     }
   });
-  /** Tops up the AI's key from the user's own balance: the key this browser remembers, else the newest. */
-  async function topUp() {
-    if (!session) return say("Sign in first.", true);
-    try {
-      const agents = await session.listVaultAgents();
-      const remembered = store.get("agent");
-      const target = agents.find((a) => a.did === remembered) ?? agents[agents.length - 1];
-      if (!target) return say("No Only Vault AI key found on this account. Run setup to create one.", true);
-      const credits = await session.availableCredits();
-      const amount = Math.min(500, Math.floor(credits - KEEP_FOR_USER));
-      if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free sandbox credits at ${CLAIM_PAGE}.`, true);
-      say("Adding credits from your account…");
-      await session.fundAgent(target.did, amount);
-      say(`Added ${amount} credits to your AI's key (…${target.did.slice(-6)}). Ask your AI to try again.`);
-    } catch (err) {
-      const msg = (err as Error).message;
-      say(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
-    }
-  }
-  $("m-topup").addEventListener("click", () => void topUp());
   $("m-revoke").addEventListener("click", async () => {
     if (!confirm("Stop every AI key made by this page from using your vault?")) return;
     try {
       const n = await session!.retireVaultKeys(cfg);
       say(n ? `Done. ${n} key(s) can no longer use your vault.` : "No AI keys had access.");
+      await loadManage();
     } catch (err) {
       say(`Couldn't disconnect: ${(err as Error).message}`, true);
     }
@@ -436,6 +569,7 @@ async function main() {
       await session!.retireVaultKeys(cfg);
       await session!.forget(cfg);
       renderChecks([]);
+      renderAis([]);
       say("Deleted. A scanned passport is still in your own vault; delete it in the scanner if you want it gone.");
     } catch (err) {
       say(`Couldn't delete: ${(err as Error).message}`, true);

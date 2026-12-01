@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Only Vault AI privacy</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main>
+  <p class="brand">Only Vault AI <span>· secured by Terminal 3</span></p>
+  <h1>Privacy</h1>
+  <p class="sub">Only Vault AI is an open-source testnet preview. This page covers the setup page and the vault it connects your AI to.</p>
+  <section class="step">
+    <h2>Your data</h2>
+    <p>Your passport, or a sample persona on testnet, is sealed in your own Terminal 3 vault, inside a hardware enclave. Your AI, the company behind it, this site and Terminal 3 staff never see its values. Your AI gets yes/no answers to checks you approve. If you turn on flights and approve a hold, the passport details the booking needs go from the enclave to the airline's booking system (Duffel).</p>
+  </section>
+  <section class="step">
+    <h2>What this site keeps</h2>
+    <p>Nothing about you. The page runs in your browser and talks to Terminal 3 directly, through a relay that doesn't record what passes through it. Your browser remembers your choices (the AI, the persona, your email for sign-in) in its own storage, on your device only.</p>
+    <p>The site counts how many visitors reach each step, per AI and per link they came from (for example <code>?from=n8n</code>), per day. It keeps no names, emails, IP addresses, device details or cookies, so a count can't be tied to anyone.</p>
+  </section>
+  <section class="step">
+    <h2>Your AI's key</h2>
+    <p>The key is created in your own Terminal 3 account and shown to you once. You give it to your AI; where the AI keeps it is up to that AI's company (for example ChatGPT's action settings, or your n8n credentials). It can only run checks you approved, suggest new ones for you to approve, and hold flights you still have to pay for. Revoke it at any time on the manage page.</p>
+  </section>
+  <section class="step">
+    <h2>Deleting</h2>
+    <p>On the manage page, <strong>Delete my settings from Terminal 3</strong> removes your settings and checks and disconnects every AI. A scanned passport stays in your own Terminal 3 vault until you delete it in the scanner.</p>
+  </section>
+  <p class="hint"><a href="./">Back to setup</a> · <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Source on GitHub</a></p>
+</main>
+</body>
+</html>

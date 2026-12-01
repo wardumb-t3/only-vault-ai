@@ -15,10 +15,13 @@
 
   <section id="s-ai" class="step">
     <h2><span class="n">1</span> Which AI will use your vault?</h2>
-    <div class="choices cards" role="radiogroup">
-      <label class="card"><input type="radio" name="ai" value="minds" checked> <strong>Minds</strong><span>hellominds.ai</span></label>
-      <label class="card"><input type="radio" name="ai" value="muse"> <strong>Muse</strong><span>as a custom connector</span></label>
-      <label class="card"><input type="radio" name="ai" value="other"> <strong>Another AI</strong><span>anything that can make an HTTP call</span></label>
+    <p class="hint">Use more than one? Connect one now, then come back for the next: each gets its own key.</p>
+    <div id="ai-groups" role="radiogroup" aria-label="Your AI"></div>
+    <div id="soon-box" class="soon" hidden>
+      <p><strong id="soon-name"></strong> isn't supported yet. <span id="soon-why"></span></p>
+      <p class="hint">Tell us you want it: we count these to decide what to build next. We don't ask for your email.</p>
+      <button id="soon-notify" type="button">I want this</button>
+      <p class="hint">To hear when it works, watch <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Only Vault AI on GitHub</a> for releases. Meanwhile, any AI that can make an HTTP call works today: pick <strong>Another AI</strong>.</p>
     </div>
     <div id="minds-box">
       <p class="hint" id="minds-hint">Sign in with Minds to pick your Mind. We'll send it the (non-secret) settings for you.</p>
@@ -99,7 +102,7 @@
       <p id="travel-persona" class="hint" hidden>The persona's title and phone are used. Bookings are Duffel test orders; nothing is really booked.</p>
     </fieldset>
     <button id="connect">Lock my vault and connect my AI</button>
-    <p class="hint">This replaces any earlier key this page made for an AI.</p>
+    <p class="hint" id="replace-note">This replaces any earlier key this page made for this AI. Your other AIs keep theirs.</p>
   </section>
 
   <section id="s-done" class="step" hidden>
@@ -108,18 +111,23 @@
     <ol id="done-steps"></ol>
     <p class="hint">The key is shown only once. It can only run checks you approve and hold flights you still have to pay for. Top it up or revoke it any time on the <a href="?manage">manage page</a>.</p>
     <div class="secret"><code id="agent-key"></code><button id="copy-key" class="small">Copy key</button></div>
-    <details open><summary>Settings for your AI (not secret)</summary><pre id="settings"></pre><button id="copy-settings" class="small">Copy</button></details>
+    <div id="kit-box" hidden></div>
+    <details open><summary>Settings for your AI (not secret)</summary><pre id="settings"></pre><button id="copy-settings" class="small">Copy</button> <button id="dl-settings" class="small secondary">Download settings.json</button></details>
+    <p class="hint">Use another AI too? <a href="./" id="another-ai">Connect another AI</a> with the same vault.</p>
   </section>
 
   <section id="s-manage" class="step" hidden>
-    <h2><span class="n">✎</span> Your vault and your AI's key</h2>
+    <h2><span class="n">✎</span> Your vault and your AIs</h2>
     <p class="hint" id="m-state"></p>
-    <details id="m-settings-box" hidden>
-      <summary>Settings for your AI (not secret)</summary>
-      <p class="hint">Paste these into the chat where you use your AI if it says it doesn't have them. <span id="m-settings-key"></span></p>
+    <h3>Connected AIs</h3>
+    <p class="hint">Each AI has its own key, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p>
+    <div id="m-ais"></div>
+    <div id="m-settings-box" hidden>
+      <p class="hint"><span id="m-settings-key"></span> Paste these into the chat where you use it if it says it doesn't have them.</p>
       <pre id="m-settings"></pre>
-      <button id="m-copy-settings" class="small">Copy</button>
-    </details>
+      <button id="m-copy-settings" class="small">Copy</button> <button id="m-dl-settings" class="small secondary">Download settings.json</button>
+    </div>
+    <p><a href="./" class="button secondary">Connect another AI</a></p>
     <div id="m-pending-box" hidden>
       <h3>Waiting for your approval</h3>
       <p class="hint">Your AI suggested these. Check what each would let it learn before you approve.</p>
@@ -131,11 +139,8 @@
     <label for="m-limit">Most questions per day</label>
     <input id="m-limit" type="number" min="1" max="100" step="1" inputmode="numeric">
     <button id="m-save">Save</button>
-    <h3>Credits</h3>
-    <p class="hint">Your AI's key pays for its own calls. Top it up from your Terminal 3 account; testnet accounts get free credits on the claim page.</p>
-    <button id="m-topup" class="secondary">Add credits to my AI's key</button>
-    <h3>Disconnect</h3>
-    <button id="m-revoke" class="secondary">Stop my AI using the vault</button>
+    <h3>Disconnect everything</h3>
+    <button id="m-revoke" class="secondary">Stop every AI using the vault</button>
     <button id="m-forget" class="secondary">Delete my settings from Terminal 3</button>
     <p class="hint">A scanned passport stays in your own Terminal 3 vault until you delete it in the scanner.</p>
   </section>
@@ -146,6 +151,7 @@
     <summary>Who sees your data?</summary>
     <p>Only you. It's sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets a key that can run only the yes/no checks you approve; it never sees a value, so it can't read, keep or leak it. If you turn on flights, your passport goes from the enclave straight to the airline's booking system (Duffel) when you approve a hold. Your AI's company and Terminal 3 staff never see it.</p>
   </details>
+  <p class="hint"><a href="privacy.html">Privacy</a> · <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Open source</a></p>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>

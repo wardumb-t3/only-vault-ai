@@ -3,14 +3,17 @@
 //
 //   GET  /, /assets/*, /only-vault.json, /personas.json, /guides/*.md   the built page (dist/), with security headers
 //   *    /t3/*                           relayed to the T3N testnet node (the page's only T3N route)
+//   POST /api/event                      the anonymous step counter (server/counter.ts)
+//   GET  /api/stats                      its counts, only to a request made on this machine
 //
 // Needs Node 22.18+ (runs TypeScript directly). It holds no secrets: users fund
 // their AIs' keys from their own Terminal 3 accounts, in their own browsers.
-// Optional PORT (3300) and HOST (127.0.0.1).
+// Optional PORT (3300), HOST (127.0.0.1) and STATE_DIR (where the counts are kept; in memory without it).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Counter } from "./server/counter.ts";
 import { NODE_URL, securityHeaders } from "./server/headers.ts";
 
 const DIST = fileURLToPath(new URL("./dist/", import.meta.url));
@@ -83,10 +86,33 @@ async function file(res: ServerResponse, url: URL) {
   }
 }
 
+const counter = await Counter.open(process.env.STATE_DIR);
+const flush = () => counter.flush().catch((err) => log({ counter: "flush failed", error: (err as Error).message }));
+setInterval(flush, 60_000).unref();
+for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => void flush().finally(() => process.exit(0)));
+
+/** Caddy adds X-Forwarded-For, so a request without it to the loopback address came from this machine. */
+const fromThisMachine = (req: IncomingMessage) =>
+  ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") && !req.headers["x-forwarded-for"];
+
+async function event(req: IncomingMessage, res: ServerResponse) {
+  const raw = Buffer.from((await body(req)) ?? new ArrayBuffer(0));
+  let parsed: unknown = null;
+  try { parsed = raw.length <= 512 ? JSON.parse(raw.toString("utf8")) : null; } catch { /* counted as invalid below */ }
+  res.statusCode = counter.add(parsed) ? 204 : 400;
+  res.end();
+}
+
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   try {
     if (url.pathname.startsWith("/t3/")) return await relay(req, res, url);
+    if (url.pathname === "/api/event" && req.method === "POST") return await event(req, res);
+    if (url.pathname === "/api/stats" && req.method === "GET") {
+      if (!fromThisMachine(req)) { res.statusCode = 404; return res.end("not found"); }
+      res.setHeader("Content-Type", "application/json");
+      return res.end(JSON.stringify(counter.rows(), null, 1));
+    }
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.statusCode = 405;
       return res.end();

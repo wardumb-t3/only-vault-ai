@@ -6,7 +6,7 @@ Your AI needs to know things about you to act for you: your age, your nationalit
 
 Only Vault AI keeps your data sealed in your own Terminal 3 vault, inside a hardware enclave. Your AI only ever gets answers to questions you've approved, like "yes, over 18", or results, like a booking reference. It never sees or touches the data itself, so it can't read it, keep it or leak it.
 
-It works with **Minds**, **Muse**, or any AI that can make an HTTP call.
+It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, agents on your computer (**OpenClaw**, **Hermes Agent**, **Claude Code**), or any AI that can make an HTTP call. Connect as many as you like: each gets its own key.
 
 > **Testnet preview.** Use a sample persona, not your real passport. Try it at [onlyvault.72-60-43-195.sslip.io](https://onlyvault.72-60-43-195.sslip.io/).
 
@@ -55,16 +55,23 @@ It works with **Minds**, **Muse**, or any AI that can make an HTTP call.
 |---|---|---|
 | **Minds** | A skill using `HTTP_Execute`; the key in the Mind's secure store | [integrations/minds](integrations/minds/) |
 | **Muse** | A custom connector; the key in Muse's secure credential field | [integrations/muse](integrations/muse/) |
-| **Any other AI** | Any HTTPS call; the key in its secret store | [integrations/any-ai](integrations/any-ai/) |
+| **ChatGPT** | Your own private GPT with one action; the key as the action's API key. The page gives you its instructions and action schema | [integrations/chatgpt](integrations/chatgpt/guide.md) |
+| **n8n** | A ready-made AI Agent workflow; the key in an n8n Header Auth credential. The page gives you the workflow with your settings filled in | [integrations/n8n](integrations/n8n/guide.md) |
+| **OpenClaw, Hermes Agent, Claude Code** | A skill folder (`SKILL.md` and a call script); the key in an environment variable. The page gives you the folder as a zip | [integrations/local-agent](integrations/local-agent/guide.md) |
+| **Any other AI** | Any HTTPS call; the key in its secret store. Every AI can also download its settings as `settings.json` | [integrations/any-ai](integrations/any-ai/) |
+
+The setup page also lists AIs that can't hold a private key yet (the Claude app, Gemini, Perplexity, Grok, Zapier). Picking one is counted, so we know what to build next.
+
+**Links with a source:** add `?ai=n8n` to the setup page's address to preselect an AI, and `?from=<tag>` (letters, digits, `-`, `_`) to see which post or listing brought people. The page counts how many visitors reach each step per AI and per tag, per day, and nothing else: no names, emails, IP addresses or cookies.
 
 ## Repository
 
 | Folder | What |
 |---|---|
 | [contract/](contract/) | The `only-vault-ai` Terminal 3 tenant contract (Rust → WASM): named checks, proposals, approvals and the limits. `cargo test` covers the limits and that no output ever carries a passport value |
-| [app/](app/) | The setup page, and a small server for running it on a VPS ([deploy guide](app/deploy/README.md)) or Vercel. The server holds no secrets |
+| [app/](app/) | The setup page, the per-AI downloads (built in the browser, never holding the key), and a small server for running it on a VPS ([deploy guide](app/deploy/README.md)) or Vercel. The server holds no secrets |
 | [setup/](setup/) | One-time operator script: registers the contract (a build is committed, with its sha256) and seals the sample personas |
-| [integrations/](integrations/) | Guides for Minds, Muse and any AI |
+| [integrations/](integrations/) | Guides for Minds, Muse, ChatGPT, n8n, agents on your computer, and any AI |
 | [docs/](docs/) | The connectors design (sending data to a service from the enclave) and a skill for writing new Terminal 3 contracts |
 
 Flight booking reuses the [safe-flight-booking-muse](https://github.com/wardumb-t3/safe-flight-booking-muse) contract and pay server.
@@ -91,6 +98,7 @@ cd setup && npm install && npm run check
 - **Flights send your passport to the airline** you approve, from the enclave, never through your AI.
 - **On Minds today, the Mind holds the key** (in TENET) to make its calls. The key can only do what's described above and is revocable. On Muse, the key sits in Muse's credential field instead.
 - **Other services don't see your checks.** When your AI checks before acting, that's a guardrail for you, not proof for the service.
+- **Wherever an AI keeps the key, its company can read it.** ChatGPT's action settings, n8n credentials, an agent's environment: the key can only do what's described above, and you can revoke it on the manage page.
 - **Testnet only.** Data can be reset, and credits are free sandbox credits.
 
 ## Roadmap

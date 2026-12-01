@@ -8,6 +8,9 @@ User=onlyvault
 WorkingDirectory=/opt/only-vault-ai/app
 # No secrets: users fund their AIs' keys from their own Terminal 3 accounts.
 Environment=PORT=3300
+# The anonymous step counts (no ids or IPs); read them with: curl -s http://127.0.0.1:3300/api/stats
+StateDirectory=only-vault-ai
+Environment=STATE_DIR=/var/lib/only-vault-ai
 ExecStart=/usr/bin/node server.ts
 Restart=on-failure
 NoNewPrivileges=true

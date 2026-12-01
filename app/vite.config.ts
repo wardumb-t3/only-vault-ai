@@ -6,6 +6,11 @@ const relay = { "/t3": { target: NODE_URL, changeOrigin: true, rewrite: (p: stri
 export default defineConfig({
   server: { headers: securityHeaders, proxy: relay },
   preview: { headers: securityHeaders, proxy: relay },
-  build: { target: "es2022", sourcemap: true, chunkSizeWarningLimit: 4096 },
+  build: {
+    target: "es2022",
+    sourcemap: true,
+    chunkSizeWarningLimit: 4096,
+    rollupOptions: { input: { main: "index.html", privacy: "privacy.html" } },
+  },
   optimizeDeps: { exclude: ["@terminal3/t3n-sdk"] },
 });

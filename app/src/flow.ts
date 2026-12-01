@@ -24,10 +24,73 @@ export interface AppConfig {
   };
 }
 
-/** The AIs the setup page knows how to connect. "other" is any AI that can make an HTTP call. */
-export const HARNESSES = ["minds", "muse", "other"] as const;
+/** The AIs the setup page can connect today. "other" is any AI that can make an HTTP call. */
+export const HARNESSES = ["minds", "muse", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "other"] as const;
 export type Harness = (typeof HARNESSES)[number];
-export const HARNESS_NAMES: Record<Harness, string> = { minds: "your Mind", muse: "Muse", other: "your AI" };
+export const isHarness = (s: string | null | undefined): s is Harness => (HARNESSES as readonly string[]).includes(s ?? "");
+
+export type AiGroup = "personal" | "automation" | "computer" | "soon" | "other";
+export const AI_GROUPS: { id: AiGroup; title: string }[] = [
+  { id: "personal", title: "Personal AI" },
+  { id: "automation", title: "Automation" },
+  { id: "computer", title: "On your computer" },
+  { id: "soon", title: "Coming soon" },
+  { id: "other", title: "Anything else" },
+];
+
+/** What the user gets in step 5 besides the settings: an importable workflow, a skill folder, or GPT instructions. */
+export type Kit = "n8n" | "skill" | "gpt";
+
+export interface AiInfo {
+  id: string;
+  name: string;
+  /** How the page refers to it in a sentence: "your Mind". */
+  who: string;
+  caption: string;
+  group: AiGroup;
+  /** Guide file under /guides/. */
+  guide: string;
+  kit?: Kit;
+}
+
+export const AIS: Record<Harness, AiInfo> = {
+  minds: { id: "minds", name: "Minds", who: "your Mind", caption: "hellominds.ai", group: "personal", guide: "minds-skill" },
+  muse: { id: "muse", name: "Muse", who: "Muse", caption: "as a custom connector", group: "personal", guide: "muse" },
+  chatgpt: { id: "chatgpt", name: "ChatGPT", who: "your GPT", caption: "as your own private GPT", group: "personal", guide: "chatgpt", kit: "gpt" },
+  n8n: { id: "n8n", name: "n8n", who: "your workflow", caption: "a ready-made AI Agent workflow", group: "automation", guide: "n8n", kit: "n8n" },
+  openclaw: { id: "openclaw", name: "OpenClaw", who: "OpenClaw", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
+  hermes: { id: "hermes", name: "Hermes Agent", who: "Hermes", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
+  "claude-code": { id: "claude-code", name: "Claude Code", who: "Claude Code", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
+  other: { id: "other", name: "Another AI", who: "your AI", caption: "anything that can make an HTTP call", group: "other", guide: "any-ai" },
+};
+
+/** AIs people ask for that can't hold a private key yet. Picking one is counted, so we know what to build next. */
+export interface SoonInfo { id: string; name: string; caption: string; group: AiGroup; why: string }
+export const SOON: SoonInfo[] = [
+  { id: "zapier", name: "Zapier", caption: "after n8n", group: "automation", why: "Zapier is next after n8n." },
+  { id: "claude-app", name: "Claude app", caption: "claude.ai and the apps", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
+  { id: "gemini", name: "Gemini", caption: "gemini.google.com", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
+  { id: "perplexity", name: "Perplexity", caption: "perplexity.ai", group: "soon", why: "Perplexity connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
+  { id: "grok", name: "Grok", caption: "grok.com", group: "soon", why: "Grok has no way to keep a private key for a service yet." },
+];
+export const isSoon = (s: string | null | undefined) => SOON.some((x) => x.id === s);
+
+export const HARNESS_NAMES: Record<Harness, string> = Object.fromEntries(HARNESSES.map((h) => [h, AIS[h].who])) as Record<Harness, string>;
+
+/** Where a visitor came from (`?from=`), reduced to a short slug so it can't carry anything personal. */
+export function sourceTag(raw: string | null | undefined): string {
+  const s = (raw ?? "").trim().toLowerCase();
+  if (!s) return "direct";
+  return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(s) ? s : "other";
+}
+
+/** The page's anonymous step counter: counts only, no ids, no IPs, no cookies. */
+export const EVENTS = ["view", "pick", "soon", "notify", "signin", "connected", "kit", "manage"] as const;
+export type EventName = (typeof EVENTS)[number];
+/** The `ai` field of a counted event: a known AI, a coming-soon one, or "-". */
+export function eventAi(raw: unknown): string {
+  return typeof raw === "string" && (isHarness(raw) || isSoon(raw)) ? raw : "-";
+}
 
 /** What an AI's key may call. Approving, adding and removing checks stay with the user. */
 export const VAULT_AGENT_FUNCTIONS = ["vault-state", "run-check", "propose-check"];
@@ -236,6 +299,41 @@ export function agentName(harness: Harness, now = new Date()): string {
 }
 export const isVaultAgentName = (name: string) => name.startsWith(AGENT_NAME_PREFIX);
 
+/** Which AI a key was made for and when, from its name. Keys from before names carried the AI give null. */
+export function parseAgentName(name: string): { harness: Harness | null; created: string | null } {
+  const m = /^Only Vault AI \(([a-z0-9-]+)\) (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC$/.exec(name);
+  return { harness: m && isHarness(m[1]) ? m[1] : null, created: m ? m[2]! : null };
+}
+
+/** One AI's key with access to the vault, as the manage page lists it. */
+export interface VaultKey {
+  did: string;
+  harness: Harness | null;
+  created: string | null;
+  /** The key's organisation, when it is in one of the user's own (so it can be deleted, not just cut off). */
+  org: string | null;
+  travel: boolean;
+}
+
+/** Every key from this page that still has access, matched to its agent record; oldest first. */
+export function vaultKeys(
+  grants: { grantee: string; contract_id: string; function?: string }[],
+  agents: { did: string; name: string; org: string }[],
+  cfg: AppConfig,
+): VaultKey[] {
+  return vaultKeyGrantees(grants, cfg)
+    .map((did) => {
+      const a = agents.find((x) => x.did === did);
+      const { harness, created } = a ? parseAgentName(a.name) : { harness: null, created: null };
+      const travel = Boolean(cfg.flight) && grants.some((g) => g.grantee === did && g.contract_id === cfg.flight!.contract_id);
+      return { did, harness, created, org: a?.org ?? null, travel };
+    })
+    .sort((x, y) => (x.created ?? "").localeCompare(y.created ?? ""));
+}
+
+/** Connecting an AI replaces only that AI's earlier keys; the user's other AIs keep theirs. */
+export const keysReplacedBy = (keys: VaultKey[], harness: Harness) => keys.filter((k) => k.harness === harness).map((k) => k.did);
+
 /** The most agents one account can grant access to (T3N's MAX_DELEGATEES). */
 export const MAX_DELEGATEES = 10;
 
@@ -243,7 +341,42 @@ const base = (cfg: AppConfig) => cfg.base_url.replace(/\/$/, "");
 
 /** Where each AI reads how to use the vault. */
 export function guideUrl(cfg: AppConfig, harness: Harness): string {
-  return `${base(cfg)}/guides/${harness === "muse" ? "muse" : harness === "minds" ? "minds-skill" : "any-ai"}.md`;
+  return `${base(cfg)}/guides/${AIS[harness].guide}.md`;
+}
+
+/**
+ * The same settings as a file, for AIs and tools that read config rather than
+ * chat. Not secret: the key is never in it, only the name of the variable or
+ * credential to keep it in.
+ */
+export function settingsJson(cfg: AppConfig, harness: Harness, piiDid: string, agentDid: string, travel: boolean, source: DataSource) {
+  const flight = travel && cfg.flight ? cfg.flight : null;
+  return {
+    name: "Only Vault AI",
+    note: "Settings for your AI. Not secret: the agent key is never in this file.",
+    ai: harness,
+    node_url: cfg.node_url,
+    invoke_url: `${cfg.node_url.replace(/\/$/, "")}/api/invoke`,
+    key_header: "X-T3N-Api-Key",
+    key_env: "ONLY_VAULT_KEY",
+    vault: { contract_id: cfg.vault.contract_id, contract_version: cfg.vault.contract_version, functions: VAULT_AGENT_FUNCTIONS },
+    ...(flight
+      ? {
+          flight: {
+            contract_id: flight.contract_id,
+            contract_version: flight.contract_version,
+            functions: FLIGHT_AGENT_FUNCTIONS,
+            pay_base_url: flight.pay_base_url,
+            ...(source.kind === "scan" ? { scanner_request_id: source.requestId } : {}),
+          },
+        }
+      : {}),
+    pii_did: piiDid,
+    agent_did: agentDid,
+    guide_url: guideUrl(cfg, harness),
+    manage_url: `${base(cfg)}/?manage`,
+    data: source.kind === "persona" ? `sample persona "${source.id}" (testnet, not a real person)` : "your scanned passport",
+  };
 }
 
 /** The non-secret settings block every AI keeps. The key is never in it. */
@@ -277,7 +410,16 @@ export function connectMessage(
   cfg: AppConfig, harness: Harness, piiDid: string, agentDid: string, travel: boolean, source: DataSource,
 ): string {
   const what = `you can run yes/no checks on it${travel ? " and hold flights for me" : ""}`;
+  const generic = [
+    `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
+    `Read the guide and follow it: ${guideUrl(cfg, harness)}. Keep the agent key I give you in your secure credential or secret store, never in chat.`,
+  ];
   const intro: Record<Harness, string[]> = {
+    chatgpt: generic,
+    n8n: generic,
+    openclaw: generic,
+    hermes: generic,
+    "claude-code": generic,
     minds: [
       `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
       `If you don't have the "Only Vault AI" skill yet, build it from ${guideUrl(cfg, "minds")} word for word (it uses HTTP_Execute and TENET). I'll give you the key separately; never ask for it again or repeat it.`,
@@ -287,10 +429,7 @@ export function connectMessage(
       `Read its guide first and follow it: ${guideUrl(cfg, "muse")}`,
       `Ask me for the agent key in your secure credential field; don't ask for it in chat.`,
     ],
-    other: [
-      `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
-      `Read the guide and follow it: ${guideUrl(cfg, "other")}. Keep the agent key I give you in your secure credential or secret store, never in chat.`,
-    ],
+    other: generic,
   };
   return [
     ...intro[harness],
@@ -310,7 +449,7 @@ export function errorHint(message: string): string {
     return ` Your Terminal 3 account is out of credits for this step. Testnet accounts get free credits at ${CLAIM_PAGE}.`;
   }
   if (/delegat/i.test(message) && /max|limit|too many|10/i.test(message)) {
-    return ` Your account has reached Terminal 3's limit of ${MAX_DELEGATEES} connected agents. Earlier Only Vault AI keys were retired; remove another in your Terminal 3 dashboard and try again.`;
+    return ` Your account has reached Terminal 3's limit of ${MAX_DELEGATEES} connected agents. Disconnect an AI you no longer use on the manage page, or remove another agent in your Terminal 3 dashboard, and try again.`;
   }
   if (/rate.?limit|429|allowance/i.test(message)) return " You've reached the free sandbox allowance for now. Try again later.";
   return "";

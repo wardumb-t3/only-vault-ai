@@ -7,7 +7,7 @@
   "description": "Only Vault AI, secured by Terminal 3: set up a private data vault for your AI (Minds, Muse or any AI) and fund its key from your own Terminal 3 account.",
   "scripts": {
     "dev": "node scripts/copy-guides.mjs && vite",
-    "build": "node scripts/copy-guides.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/copy-guides.mjs && node scripts/n8n-template.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --port 4175 --strictPort",
     "test": "node --test test/*.test.mjs",
     "start": "node server.ts"
