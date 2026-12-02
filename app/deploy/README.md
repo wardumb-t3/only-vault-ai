@@ -89,6 +89,16 @@ curl -s http://127.0.0.1:3300/api/stats
 
 Steps: `view`, `pick` (chose an AI and pressed Next), `signin`, `connected`, `kit` (downloaded the AI's files), `manage`, `soon` (picked a coming-soon AI) and `notify` (pressed "I want this").
 
+## The launch priority list
+
+People who say yes to their AI's launch offer, or press **I want this launched** while signed in, are kept in the contract's `launch` map. Only the operator can read it:
+
+```bash
+cd /opt/only-vault-ai/setup && sudo npm run operator -- --launch-interest
+```
+
+It prints the totals by AI and by kind of data, and each account on the list.
+
 ## The n8n template
 
 The build writes the generic n8n workflow, for the n8n Creator Hub, to `https://vault.example.com/templates/n8n.json`. It points people to the setup page for their own pre-filled copy.

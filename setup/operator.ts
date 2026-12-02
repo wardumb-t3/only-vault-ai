@@ -3,6 +3,7 @@
  *
  *   npm run operator -- --base-url https://<your domain> [--minds-client-id <oauth client id>] \
  *     [--flight-config <muse-vault.json URL or file>] [--app-id <bazaar app>] [--skill-id <bazaar skill>]
+ *   npm run operator -- --launch-interest      prints who asked for the launch on real data
  *
  * Registers the only-vault-ai contract in the operator's tenant, creates its
  * private maps, seals the sample personas (../app/public/personas.json), and
@@ -52,7 +53,8 @@ function recordEnv(key: string, value: string) {
 
 const baseUrl = arg("--base-url")?.replace(/\/+$/, "");
 const clientId = arg("--minds-client-id");
-if (!baseUrl?.startsWith("https://")) {
+const launchInterest = process.argv.includes("--launch-interest");
+if (!launchInterest && !baseUrl?.startsWith("https://")) {
   throw new Error("usage: npm run operator -- --base-url https://<your domain> [--minds-client-id <id>] [--flight-config <url or file>]");
 }
 
@@ -68,6 +70,13 @@ await t3n.handshake();
 const did = (await t3n.authenticate(createEthAuthInput(address))).value;
 const tenant = new TenantClient({ t3n, baseUrl: getNodeUrl(), tenantDid: did });
 const contractId = `z:${did.slice("did:t3n:".length)}:${TAIL}`;
+
+if (launchInterest) {
+  const version = await getContractVersion(getNodeUrl(), contractId);
+  const out = await t3n.executeAndDecode({ contract_id: contractId, contract_version: version, function_name: "launch-interest", input: {} });
+  console.log(JSON.stringify(out, null, 2));
+  process.exit(0);
+}
 
 let deployed: string | null = null;
 try { deployed = await getContractVersion(getNodeUrl(), contractId); } catch { /* not registered yet */ }
@@ -87,7 +96,7 @@ if (deployed !== VERSION) {
   console.log(`${contractId} ${VERSION} already registered (contract id ${id})`);
 }
 
-for (const tail of ["policies", "checks", "usage", "personas"]) {
+for (const tail of ["policies", "checks", "usage", "personas", "launch"]) {
   const acl = { readers: { only: [id] }, writers: { only: [id] } };
   try {
     await tenant.maps.create({ tail, visibility: "private", ...acl });
@@ -98,8 +107,9 @@ for (const tail of ["policies", "checks", "usage", "personas"]) {
   console.log(`map ${tenant.canonicalName(tail)} → contract ${id}`);
 }
 
-// Sample personas: synthetic passports in the Private Doc Scanner's record format, owned by no one.
-type Persona = { id: string; passport: Record<string, string>; unconfirmed?: string[] };
+// Sample personas: a synthetic passport and bills in the Private Doc Scanner's record format, owned by no one.
+// Bills give the address proof's age, not a date, so the sample never goes stale.
+type Persona = { id: string; passport: Record<string, string>; bills: Record<string, string | number>; unconfirmed?: string[] };
 const personas = JSON.parse(readFileSync(PERSONAS, "utf8")) as Persona[];
 for (const p of personas) {
   const pp = p.passport;
@@ -107,10 +117,14 @@ for (const p of personas) {
     document_number: pp.number, surname: pp.surname, given_names: pp.given_names, nationality: pp.nationality,
     issuing_country: pp.issuing_country, date_of_birth: pp.date_of_birth, sex: pp.sex, date_of_expiry: pp.date_of_expiry,
   };
-  const fields = Object.fromEntries(Object.entries(values).map(([k, value]) => [
-    k, { value, source: "persona", validated: !(p.unconfirmed ?? []).includes(k), user_edited: false },
+  const fieldsOf = (vals: Record<string, string | number>) => Object.fromEntries(Object.entries(vals).map(([k, value]) => [
+    k, { value: String(value), source: "persona", validated: !(p.unconfirmed ?? []).includes(k), user_edited: false },
   ]));
-  const record = { owner: "persona", received_at: 0, submission: { schema: "pde.submission/v1", documents: [{ doc_type: "passport", fields }] } };
+  const documents = [
+    { doc_type: "passport", fields: fieldsOf(values) },
+    { doc_type: "bills", fields: fieldsOf(p.bills) },
+  ];
+  const record = { owner: "persona", received_at: 0, submission: { schema: "pde.submission/v1", documents } };
   await tenant.maps.entrySet("personas", p.id, JSON.stringify(record));
 }
 console.log(`sealed ${personas.length} sample personas: ${personas.map((p) => p.id).join(", ")}`);
@@ -122,7 +136,7 @@ const flight = flightSource
 
 const config = {
   node_url: getNodeUrl(),
-  base_url: baseUrl,
+  base_url: baseUrl!,
   vault: { contract_id: contractId, contract_numeric_id: id, contract_version: VERSION, operator_tenant_did: did },
   ...(flight
     ? {

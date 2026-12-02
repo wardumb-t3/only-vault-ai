@@ -8,13 +8,32 @@
 </head>
 <body>
 <main>
-  <p class="brand">Only Vault AI <span>· secured by Terminal 3</span></p>
-  <h1>Use your favourite AI with your private data</h1>
-  <p class="sub">Your AI gets answers and gets things done, but never sees your data. It can't leak what it can't see. About 3 minutes, once.</p>
-  <p class="testnet"><strong>Testnet preview.</strong> This is still on testnet, so test with sample data only. Keen to bring this to production? Email <a href="mailto:devrel@terminal3.io">devrel@terminal3.io</a>.</p>
+  <header class="top">
+    <p class="brand"><span class="logo" aria-hidden="true">🔒</span> Only Vault AI <span class="by">secured by Terminal 3</span></p>
+    <p class="testnet"><strong>Testnet preview.</strong> This is still on testnet, so test with sample data only. Keen to bring this to production? Email <a href="mailto:devrel@terminal3.io">devrel@terminal3.io</a>.</p>
+  </header>
+
+  <section class="hero" id="hero">
+    <h1>Use your favourite AI with your private data</h1>
+    <p class="sub">Your AI gets answers, never your data. It can't leak what it can't see.</p>
+    <div class="story" aria-label="Your AI asks, your vault answers yes or no, and your details stay hidden">
+      <div class="actor ai"><span class="face" aria-hidden="true">🤖</span><span class="bubble">Am I over 18?</span></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="actor vault"><span class="face" aria-hidden="true">🔒</span><span class="bubble secret-line">Born 19<span class="blur">90-04-12</span></span></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="actor yes"><span class="face" aria-hidden="true">✅</span><span class="bubble">Yes!</span></div>
+    </div>
+  </section>
+
+  <ol class="progress" id="progress" aria-label="Steps">
+    <li data-step="ai"><span>1</span> Your AI</li>
+    <li data-step="data"><span>2</span> Your data</li>
+    <li data-step="signin"><span>3</span> Sign in</li>
+    <li data-step="done"><span>4</span> Connect</li>
+  </ol>
 
   <section id="s-ai" class="step">
-    <h2><span class="n">1</span> Which AI will use your vault?</h2>
+    <h2>Which AI do you use?</h2>
     <p class="hint">Using more than one? Connect one now, then come back for the next: each gets its own key.</p>
     <div id="ai-groups" role="radiogroup" aria-label="Your AI"></div>
     <div id="soon-box" class="soon" hidden>
@@ -25,102 +44,92 @@
     </div>
     <div id="minds-box">
       <p class="hint" id="minds-hint">Sign in with Minds to pick your Mind. We'll send it the (non-secret) settings for you.</p>
-      <button id="minds-signin">Sign in with Minds</button>
+      <button id="minds-signin" class="secondary">Sign in with Minds</button>
       <div id="mind-row" hidden>
         <label for="mind">Your Mind</label>
         <select id="mind"></select>
       </div>
     </div>
-    <button id="ai-next">Next</button>
-    <p class="hint">Already set up? <a href="?manage">Approve checks, top up, or disconnect</a>.</p>
+    <div class="actions"><button id="ai-next">Next</button></div>
+    <p class="hint center">Already set up? <a href="?manage">Manage your vault</a></p>
   </section>
 
   <section id="s-data" class="step" hidden>
-    <h2><span class="n">2</span> Choose the data in your vault</h2>
-    <fieldset>
-      <legend>Sample persona (recommended)</legend>
-      <p class="hint">A made-up traveller, already sealed in the vault. Each is built to give different answers.</p>
-      <div id="personas" class="choices"></div>
-    </fieldset>
-    <details id="scan-box">
-      <summary>Or scan a passport instead</summary>
-      <p class="hint">Only when Only Vault AI leaves testnet. Your passport is read on your phone and sealed to your own Terminal 3 vault; it never goes through your AI or this page.</p>
-      <div class="scan">
-        <canvas id="qr" width="180" height="180" aria-label="QR code for the scanner link"></canvas>
-        <div>
-          <p><a id="scan-link" class="button secondary" target="_blank" rel="noopener">Open the scanner</a></p>
-          <p class="hint">Pick <strong>Passport</strong>, review the fields, then <strong>Seal and send</strong>. Sign in there with the email you'll use next.</p>
-          <label class="check"><input id="use-scan" type="checkbox"> I've sealed my passport; use it instead of a persona</label>
-        </div>
-      </div>
-    </details>
-    <button id="data-next">Next</button>
+    <h2>What would you keep in your vault?</h2>
+    <p class="hint">We'll fill it with sample data to try, so nothing real goes in.</p>
+    <div id="intents" class="intents" role="radiogroup" aria-label="Your data"></div>
+    <div id="intent-preview" class="preview" hidden></div>
+    <div class="actions">
+      <button id="data-back" class="secondary" type="button">Back</button>
+      <button id="data-next">Next</button>
+    </div>
   </section>
 
   <section id="s-signin" class="step" hidden>
-    <h2><span class="n">3</span> Sign in to Terminal 3</h2>
-    <p>Your vault lives in your own Terminal 3 account, and your AI's key is funded from it.</p>
-    <p class="hint">New to Terminal 3? First <a href="https://www.terminal3.io/claim-page" target="_blank" rel="noopener">create your free sandbox account</a>: it comes with test credits. Then sign in here with the same email.</p>
+    <h2>Sign in with your email</h2>
+    <p class="hint">Your vault lives in your own Terminal 3 account.</p>
+    <p class="tip">New here? <a href="https://www.terminal3.io/claim-page" target="_blank" rel="noopener">Get a free Terminal 3 test account</a> first: it takes a minute and comes with free credits. Then come back and sign in with the same email.</p>
     <label for="email">Email</label>
-    <input id="email" type="email" autocomplete="email" inputmode="email">
+    <input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
     <div id="otp-row" hidden>
       <label for="otp">Code from your email</label>
       <input id="otp" inputmode="numeric" autocomplete="one-time-code">
     </div>
-    <button id="signin">Send me a code</button>
-  </section>
-
-  <section id="s-policy" class="step" hidden>
-    <h2><span class="n">4</span> Choose what your AI may ask</h2>
-    <p id="vault-state" class="hint"></p>
-    <p id="balance" class="hint"></p>
-    <p>Your AI only ever gets <strong>yes</strong> or <strong>no</strong>, never your details. Recommended for most people:</p>
-    <p class="summary" id="p-summary"></p>
-    <details id="p-advanced">
-      <summary>Advanced: change what your AI may ask</summary>
-      <p class="hint">Each question you allow lets your AI learn a little, so allow only what you need.</p>
-      <fieldset>
-        <legend>Age checks ("is this person over N?")</legend>
-        <div id="ages" class="choices"></div>
-      </fieldset>
-      <label class="check"><input id="p-validity" type="checkbox" checked> Passport validity ("is the passport valid on this date?")</label>
-      <p class="hint">Need something else, such as a nationality rule for a token launch? Your AI can suggest a check later; nothing runs until you approve it.</p>
-      <label for="p-limit">Most questions per day</label>
-      <input id="p-limit" type="number" min="1" max="100" step="1" inputmode="numeric" value="20">
-      <button id="p-reset" class="secondary small" type="button">Back to recommended</button>
-    </details>
-    <fieldset id="travel-box">
-      <legend>Flight bookings (optional)</legend>
-      <label class="check"><input id="p-travel" type="checkbox"> Let my AI search and hold flights with my passport</label>
-      <div id="travel-fields" hidden>
-        <label for="title">Title</label>
-        <select id="title"><option value="">Choose…</option></select>
-        <label for="phone">Phone (international format)</label>
-        <input id="phone" type="tel" autocomplete="tel" placeholder="+65 9123 4567">
-        <p class="hint">The airline needs these. They're saved inside the enclave; your AI never sees them.</p>
-      </div>
-      <p id="travel-persona" class="hint" hidden>The persona's title and phone are used. Bookings are Duffel test orders; nothing is really booked.</p>
-    </fieldset>
-    <button id="connect">Lock my vault and connect my AI</button>
-    <p class="hint" id="replace-note">This replaces any earlier key this page made for this AI. Your other AIs keep theirs.</p>
+    <div class="actions">
+      <button id="signin-back" class="secondary" type="button">Back</button>
+      <button id="signin">Send me a code</button>
+    </div>
   </section>
 
   <section id="s-done" class="step" hidden>
-    <h2><span class="n">5</span> Connect your AI</h2>
-    <p id="done-summary"></p>
-    <ol id="done-steps"></ol>
-    <p class="hint">The key is shown only once. It can only run checks you approve and hold flights you still have to pay for. Top it up or revoke it any time on the <a href="?manage">manage page</a>.</p>
-    <div class="secret"><code id="agent-key"></code><button id="copy-key" class="small">Copy key</button></div>
-    <div id="kit-box" hidden></div>
-    <details open><summary>Settings for your AI (not secret)</summary><pre id="settings"></pre><button id="copy-settings" class="small">Copy</button> <button id="dl-settings" class="small secondary">Download settings.json</button></details>
-    <p class="hint">Use another AI too? <a href="./" id="another-ai">Connect another AI</a> with the same vault.</p>
+    <div id="setup-box">
+      <h2>Setting up your vault</h2>
+      <ul id="setup-list" class="ticks"></ul>
+      <div id="credits-box" class="tip" hidden>
+        <p><strong>You need free test credits first.</strong> Your account has <span id="credits-have"></span>. Get free credits at the <a href="https://www.terminal3.io/claim-page" target="_blank" rel="noopener">Terminal 3 claim page</a> with the same email, then try again.</p>
+        <button id="setup-retry" type="button">Try again</button>
+      </div>
+    </div>
+    <div id="connect-box" hidden>
+      <h2 id="connect-title">Give your AI its pass</h2>
+      <div class="card-step">
+        <span class="num">1</span>
+        <div>
+          <h3>Copy your AI's pass</h3>
+          <p class="hint">It's shown only once. It can only ask the questions you set up, and you can take it back any time.</p>
+          <div class="secret"><code id="agent-key"></code><button id="copy-key" class="small">Copy</button></div>
+        </div>
+      </div>
+      <div class="card-step">
+        <span class="num">2</span>
+        <div>
+          <h3 id="give-title">Give it to your AI</h3>
+          <ol id="done-steps" class="plain"></ol>
+          <div id="kit-box" hidden></div>
+          <details id="settings-box"><summary>Settings for your AI (not secret)</summary><pre id="settings"></pre><button id="copy-settings" class="small">Copy</button> <button id="dl-settings" class="small secondary">Download settings.json</button></details>
+        </div>
+      </div>
+      <div class="card-step">
+        <span class="num">3</span>
+        <div>
+          <h3>Ask it something</h3>
+          <ul id="try-list" class="try"></ul>
+        </div>
+      </div>
+      <div id="watch" class="watch">
+        <span class="dot" aria-hidden="true"></span>
+        <p id="watch-text">Waiting for your AI's first question…</p>
+      </div>
+      <div id="launch-box" class="launch" hidden></div>
+      <p class="hint center"><a href="./" id="another-ai">Connect another AI</a> · <a href="?manage">Manage your vault</a></p>
+    </div>
   </section>
 
   <section id="s-manage" class="step" hidden>
-    <h2><span class="n">✎</span> Your vault and your AIs</h2>
+    <h2>Your vault</h2>
     <p class="hint" id="m-state"></p>
     <h3>Connected AIs</h3>
-    <p class="hint">Each AI has its own key, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p>
+    <p class="hint">Each AI has its own pass, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p>
     <div id="m-ais"></div>
     <div id="m-settings-box" hidden>
       <p class="hint"><span id="m-settings-key"></span> Paste these into the chat where you use it if it says it doesn't have them.</p>
@@ -133,25 +142,25 @@
       <p class="hint">Your AI suggested these. Check what each would let it learn before you approve.</p>
       <div id="m-pending"></div>
     </div>
-    <h3>Checks your AI may run</h3>
-    <p class="hint">Each answers only yes or no. Terminal 3 limits how many different ages, country lists and dates your checks can cover, so an AI can't narrow down your details.</p>
+    <h3>Questions your AI may ask</h3>
+    <p class="hint">Each gets only yes or no. Terminal 3 limits how many different ages, lists, amounts and dates they can cover, so an AI can't narrow down your details.</p>
     <div id="m-active"></div>
     <label for="m-limit">Most questions per day</label>
     <input id="m-limit" type="number" min="1" max="100" step="1" inputmode="numeric">
     <button id="m-save">Save</button>
+    <div id="m-launch" class="launch"></div>
     <h3>Disconnect everything</h3>
     <button id="m-revoke" class="secondary">Stop every AI using the vault</button>
     <button id="m-forget" class="secondary">Delete my settings from Terminal 3</button>
-    <p class="hint">A scanned passport stays in your own Terminal 3 vault until you delete it in the scanner.</p>
   </section>
 
   <p id="status" role="status" aria-live="polite"></p>
 
   <details class="who">
     <summary>Who sees your data?</summary>
-    <p>Only you. It's sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets a key that can run only the yes/no checks you approve; it never sees a value, so it can't read, keep or leak it. If you turn on flights, your passport goes from the enclave straight to the airline's booking system (Duffel) when you approve a hold. Your AI's company and Terminal 3 staff never see it.</p>
+    <p>Only you. It's sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets a pass that can only ask the yes/no questions you set up; it never sees a value, so it can't read, keep or leak it. If you book a flight, your passport goes from the enclave straight to the airline's booking system (Duffel). Your AI's company and Terminal 3 staff never see it.</p>
   </details>
-  <p class="hint"><a href="privacy.html">Privacy</a> · <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Open source</a></p>
+  <p class="hint center foot"><a href="privacy.html">Privacy</a> · <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Open source</a></p>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>

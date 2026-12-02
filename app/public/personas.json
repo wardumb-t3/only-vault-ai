@@ -1,11 +1,26 @@
 [
   {
     "id": "alex",
-    "label": "Alex: adult, British, passport valid to 2031",
-    "tests": "Over 18 and 21, not a US national, fine for a Schengen trip",
+    "label": "Alex: adult, British, lives in Singapore",
+    "tests": "Over 18 and 21, visa-free in most places, earns SGD 72,000 a year",
     "title": "ms",
     "phone": "+447700900101",
-    "passport": { "given_names": "ALEX", "surname": "SAMPLE", "number": "T3N100001", "nationality": "GBR", "issuing_country": "GBR", "date_of_birth": "1990-04-12", "sex": "F", "date_of_expiry": "2031-04-11" }
+    "passport": {
+      "given_names": "ALEX",
+      "surname": "SAMPLE",
+      "number": "T3N100001",
+      "nationality": "GBR",
+      "issuing_country": "GBR",
+      "date_of_birth": "1990-04-12",
+      "sex": "F",
+      "date_of_expiry": "2031-04-11"
+    },
+    "bills": {
+      "residence_country": "SGP",
+      "address_proof_age_days": 20,
+      "annual_income": 72000,
+      "income_currency": "SGD"
+    }
   },
   {
     "id": "sam",
@@ -13,7 +28,22 @@
     "tests": "Over 18 but not 21; caught by \"no US persons\" rules",
     "title": "mr",
     "phone": "+12025550101",
-    "passport": { "given_names": "SAM", "surname": "SAMPLE", "number": "T3N100002", "nationality": "USA", "issuing_country": "USA", "date_of_birth": "2007-06-01", "sex": "M", "date_of_expiry": "2033-05-31" }
+    "passport": {
+      "given_names": "SAM",
+      "surname": "SAMPLE",
+      "number": "T3N100002",
+      "nationality": "USA",
+      "issuing_country": "USA",
+      "date_of_birth": "2007-06-01",
+      "sex": "M",
+      "date_of_expiry": "2033-05-31"
+    },
+    "bills": {
+      "residence_country": "USA",
+      "address_proof_age_days": 200,
+      "annual_income": 24000,
+      "income_currency": "USD"
+    }
   },
   {
     "id": "kim",
@@ -21,7 +51,22 @@
     "tests": "Under 18: every adult check says no",
     "title": "miss",
     "phone": "+6580000101",
-    "passport": { "given_names": "KIM", "surname": "SAMPLE", "number": "T3N100003", "nationality": "SGP", "issuing_country": "SGP", "date_of_birth": "2009-08-15", "sex": "F", "date_of_expiry": "2030-08-14" }
+    "passport": {
+      "given_names": "KIM",
+      "surname": "SAMPLE",
+      "number": "T3N100003",
+      "nationality": "SGP",
+      "issuing_country": "SGP",
+      "date_of_birth": "2009-08-15",
+      "sex": "F",
+      "date_of_expiry": "2030-08-14"
+    },
+    "bills": {
+      "residence_country": "SGP",
+      "address_proof_age_days": 45,
+      "annual_income": 0,
+      "income_currency": "SGD"
+    }
   },
   {
     "id": "jo",
@@ -29,7 +74,22 @@
     "tests": "Passes age checks; fails 6-month and Schengen validity rules",
     "title": "mr",
     "phone": "+33700000101",
-    "passport": { "given_names": "JO", "surname": "SAMPLE", "number": "T3N100004", "nationality": "FRA", "issuing_country": "FRA", "date_of_birth": "1985-02-03", "sex": "M", "date_of_expiry": "2027-01-20" }
+    "passport": {
+      "given_names": "JO",
+      "surname": "SAMPLE",
+      "number": "T3N100004",
+      "nationality": "FRA",
+      "issuing_country": "FRA",
+      "date_of_birth": "1985-02-03",
+      "sex": "M",
+      "date_of_expiry": "2027-01-20"
+    },
+    "bills": {
+      "residence_country": "FRA",
+      "address_proof_age_days": 40,
+      "annual_income": 45000,
+      "income_currency": "EUR"
+    }
   },
   {
     "id": "ren",
@@ -37,7 +97,25 @@
     "tests": "Checks come back \"can't answer\" and your AI suggests rescanning",
     "title": "mr",
     "phone": "+818000000101",
-    "passport": { "given_names": "REN", "surname": "SAMPLE", "number": "T3N100005", "nationality": "JPN", "issuing_country": "JPN", "date_of_birth": "1995-07-07", "sex": "M", "date_of_expiry": "2032-07-06" },
-    "unconfirmed": ["date_of_birth", "nationality"]
+    "passport": {
+      "given_names": "REN",
+      "surname": "SAMPLE",
+      "number": "T3N100005",
+      "nationality": "JPN",
+      "issuing_country": "JPN",
+      "date_of_birth": "1995-07-07",
+      "sex": "M",
+      "date_of_expiry": "2032-07-06"
+    },
+    "unconfirmed": [
+      "date_of_birth",
+      "nationality"
+    ],
+    "bills": {
+      "residence_country": "JPN",
+      "address_proof_age_days": 30,
+      "annual_income": 6000000,
+      "income_currency": "JPY"
+    }
   }
 ]

@@ -8,8 +8,8 @@ const OWNER: &str = "1111111111111111111111111111111111111111";
 // The specimen passport: born 1990-04-12, GBR, expires 2031-04-11.
 const TODAY: Date = (2026, 11, 26);
 
-fn passport() -> ScannedPassport {
-    passport_from_scan(SCANNED, OWNER).unwrap()
+fn passport() -> VaultData {
+    data_from_scan(SCANNED, OWNER).unwrap()
 }
 
 fn check(json: &str) -> Check {
@@ -26,10 +26,10 @@ fn edit(bytes: &[u8], f: impl FnOnce(&mut serde_json::Value)) -> Vec<u8> {
 fn example_checks_parse_and_answer() {
     let p = passport();
     let launch = parse_check(LAUNCH, "t").unwrap();
-    assert_eq!(run(&launch, &p, TODAY, None), (Some(true), None));
+    assert_eq!(run(&launch, &p, TODAY, &Params::default()), (Some(true), None));
     let schengen = parse_check(SCHENGEN, "t").unwrap();
-    assert_eq!(run(&schengen, &p, TODAY, None).0, Some(true));
-    assert_eq!(run(&schengen, &p, (2031, 1, 1), None).0, Some(false), "105 days past 2031-01-01 is after expiry");
+    assert_eq!(run(&schengen, &p, TODAY, &Params::default()).0, Some(true));
+    assert_eq!(run(&schengen, &p, (2031, 1, 1), &Params::default()).0, Some(false), "105 days past 2031-01-01 is after expiry");
 }
 
 #[test]
@@ -62,25 +62,25 @@ fn all_and_any_return_one_boolean() {
     let p = passport();
     let all = check(r#"{"name":"a-all","purpose":"p","all":[{"age_over":18},{"nationality_in":["FR"]}]}"#);
     let any = check(r#"{"name":"a-any","purpose":"p","any":[{"age_over":18},{"nationality_in":["FR"]}]}"#);
-    assert_eq!(run(&all, &p, TODAY, None).0, Some(false));
-    assert_eq!(run(&any, &p, TODAY, None).0, Some(true));
+    assert_eq!(run(&all, &p, TODAY, &Params::default()).0, Some(false));
+    assert_eq!(run(&any, &p, TODAY, &Params::default()).0, Some(true));
 }
 
 #[test]
 fn age_boundary() {
     let p = passport();
     let c = check(r#"{"name":"over-36","purpose":"p","all":[{"age_over":36}]}"#);
-    assert_eq!(run(&c, &p, (2026, 4, 11), None).0, Some(false));
-    assert_eq!(run(&c, &p, (2026, 4, 12), None).0, Some(true));
+    assert_eq!(run(&c, &p, (2026, 4, 11), &Params::default()).0, Some(false));
+    assert_eq!(run(&c, &p, (2026, 4, 12), &Params::default()).0, Some(true));
 }
 
 #[test]
 fn date_taking_check_needs_a_date_and_compares_with_expiry() {
     let p = passport();
     let c = recommended_checks().into_iter().find(|c| c.name == "passport-valid-for-trip").unwrap();
-    assert_eq!(run(&c, &p, TODAY, Some((2031, 4, 11))).0, Some(true));
-    assert_eq!(run(&c, &p, TODAY, Some((2031, 4, 12))).0, Some(false));
-    let (holds, reason) = run(&c, &p, TODAY, None);
+    assert_eq!(run(&c, &p, TODAY, &Params::date((2031, 4, 11))).0, Some(true));
+    assert_eq!(run(&c, &p, TODAY, &Params::date((2031, 4, 12))).0, Some(false));
+    let (holds, reason) = run(&c, &p, TODAY, &Params::default());
     assert_eq!(holds, None);
     assert!(reason.unwrap().contains("needs a date"));
 }
@@ -103,13 +103,13 @@ fn unconfirmed_fields_give_no_answer_and_no_value() {
         f["validated"] = false.into();
         f["user_edited"] = false.into();
     });
-    let p = passport_from_scan(&rec, OWNER).unwrap();
+    let p = data_from_scan(&rec, OWNER).unwrap();
     let c = check(r#"{"name":"over-18","purpose":"p","all":[{"age_over":18}]}"#);
-    let (holds, reason) = run(&c, &p, TODAY, None);
+    let (holds, reason) = run(&c, &p, TODAY, &Params::default());
     assert_eq!(holds, None);
     let reason = reason.unwrap();
     assert!(reason.contains("date_of_birth") && !reason.contains("1990"));
-    assert!(passport_from_scan(SCANNED, "2222222222222222222222222222222222222222").is_none(), "someone else's scan");
+    assert!(data_from_scan(SCANNED, "2222222222222222222222222222222222222222").is_none(), "someone else's scan");
 }
 
 #[test]
@@ -201,11 +201,11 @@ fn outputs_carry_no_passport_values() {
         set.add(c, TODAY).unwrap();
     }
     set.add(parse_check(LAUNCH, "t").unwrap(), TODAY).unwrap();
-    let mut outs = vec![state_output(Some(&parse_policy(POLICY).unwrap()), true, &set, 20).to_string()];
+    let mut outs = vec![state_output(Some(&parse_policy(POLICY).unwrap()), &["passport"], &set, 20).to_string()];
     for c in set.active() {
-        let given = (c.name == "passport-valid-for-trip").then_some((2027, 1, 1));
-        let (h, r) = run(c, &p, TODAY, given);
-        outs.push(run_output(&c.name, h, r, "document_scan", TODAY, 19).to_string());
+        let params = if c.name == "passport-valid-for-trip" { Params::date((2027, 1, 1)) } else { Params::default() };
+        let (h, r) = run(c, &p, TODAY, &params);
+        outs.push(run_output(&c.name, h, r, "document_scan", TODAY, 19, false).to_string());
     }
     for out in &outs {
         for secret in ["1990", "GBR", "\"GB\"", "2031", "000000000", "EXAMPLE", "ALEX", "vault_"] {
@@ -251,12 +251,12 @@ const PERSONA: &[u8] = include_bytes!("../examples/persona-record.json");
 
 #[test]
 fn personas_are_read_without_an_owner_and_scans_still_need_one() {
-    let p = passport_from_persona(PERSONA).expect("a persona record reads");
+    let p = data_from_persona(PERSONA).expect("a persona record reads");
     let c = check(r#"{"name":"over-18","purpose":"p","all":[{"age_over":18}]}"#);
-    assert_eq!(run(&c, &p, TODAY, None).0, Some(true));
+    assert_eq!(run(&c, &p, TODAY, &Params::default()).0, Some(true));
     // A user's scan can't be passed off as a persona, and a persona isn't anyone's scan.
-    assert!(passport_from_persona(SCANNED).is_none());
-    assert!(passport_from_scan(PERSONA, OWNER).is_none());
+    assert!(data_from_persona(SCANNED).is_none());
+    assert!(data_from_scan(PERSONA, OWNER).is_none());
 }
 
 #[test]

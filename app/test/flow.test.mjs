@@ -51,7 +51,7 @@ test("read grants and the key's grants", () => {
   assert.deepEqual(vaultReadGrants(cfg, false), [{ tenant_contract: { tenant: "did:t3n:op", contract: 7 } }]);
   assert.equal(vaultReadGrants(cfg, true).length, 2);
   const plan = agentGrantPlan(cfg, true);
-  assert.deepEqual(plan[0].functions, ["vault-state", "run-check", "propose-check"]);
+  assert.deepEqual(plan[0].functions, ["vault-state", "run-check", "propose-check", "request-launch"]);
   assert.deepEqual(plan[1].allowed_hosts, ["api.duffel.com"]);
   assert.ok(!plan.flatMap((g) => g.functions).some((f) => ["set-policy", "add-check", "approve-check", "book-offer", "pay-hold"].includes(f)));
 });

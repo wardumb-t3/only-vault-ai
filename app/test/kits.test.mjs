@@ -63,16 +63,16 @@ test("the counter keeps counts only, and refuses unknown steps", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ova-"));
   const c = await Counter.open(dir);
   const day = new Date("2026-12-01T10:00:00Z");
-  assert.ok(c.add({ e: "pick", ai: "n8n", from: "n8n-hub" }, day));
-  assert.ok(c.add({ e: "pick", ai: "n8n", from: "n8n-hub" }, day));
+  assert.ok(c.add({ e: "pick", ai: "n8n", data: "finance", from: "n8n-hub" }, day));
+  assert.ok(c.add({ e: "pick", ai: "n8n", data: "finance", from: "n8n-hub" }, day));
   assert.ok(c.add({ e: "notify", ai: "gemini", email: "me@example.com" }, day));
   assert.ok(!c.add({ e: "rm -rf" }, day));
   assert.ok(!c.add(null, day));
   await c.flush();
   const again = await Counter.open(dir);
   assert.deepEqual(again.rows(), [
-    { day: "2026-12-01", event: "notify", ai: "gemini", from: "direct", count: 1 },
-    { day: "2026-12-01", event: "pick", ai: "n8n", from: "n8n-hub", count: 2 },
+    { day: "2026-12-01", event: "notify", ai: "gemini", data: "-", from: "direct", count: 1 },
+    { day: "2026-12-01", event: "pick", ai: "n8n", data: "finance", from: "n8n-hub", count: 2 },
   ]);
   assert.doesNotMatch(readFileSync(join(dir, "events.json"), "utf8"), /example\.com/);
 });
@@ -91,14 +91,14 @@ test("settings.json has what a tool needs, never a key", () => {
 test("n8n workflow: every tool is wired to the agent and calls the node with the header credential", () => {
   const w = n8nWorkflow(settings("n8n"));
   const tools = w.nodes.filter((n) => n.type === "n8n-nodes-base.httpRequestTool");
-  assert.equal(tools.length, 7);
+  assert.equal(tools.length, 10);
   for (const t of tools) {
     assert.equal(t.parameters.url, "https://node/api/invoke");
     assert.equal(t.parameters.genericAuthType, "httpHeaderAuth");
     assert.match(t.parameters.jsonBody, /pii_did: "did:t3n:user"/);
     assert.deepEqual(w.connections[t.name], { ai_tool: [[{ node: "AI Agent", type: "ai_tool", index: 0 }]] });
   }
-  assert.equal(n8nWorkflow(settings("n8n", false)).nodes.filter((n) => n.type === "n8n-nodes-base.httpRequestTool").length, 4);
+  assert.equal(n8nWorkflow(settings("n8n", false)).nodes.filter((n) => n.type === "n8n-nodes-base.httpRequestTool").length, 7);
   assert.equal(new Set(w.nodes.map((n) => n.name)).size, w.nodes.length, "node names are unique");
   assert.doesNotMatch(JSON.stringify(w), /t3n_key_/);
 });
@@ -143,4 +143,32 @@ test("only AIs with a kit get downloads", () => {
   assert.equal(kitFor(cfg, settings("n8n")).files[0].name, "only-vault-ai-n8n.json");
   assert.equal(kitFor(cfg, settings("hermes")).files[0].type, "application/zip");
   assert.equal(kitFor(cfg, settings("chatgpt")).files.length, 2);
+});
+
+test("each kind of data gets its own sample answers and questions", async () => {
+  const { checksForIntent, previewAnswers, personaFacts, buildPolicy, INTENT_INFO } = await import("../src/flow.ts");
+  const personas = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
+  const alex = personas.find((p) => p.id === "alex");
+  const today = new Date("2026-12-02T00:00:00Z");
+  assert.deepEqual(previewAnswers("passport", alex, today).map((a) => a.yes), [true, true, true]);
+  assert.deepEqual(previewAnswers("finance", alex, today).map((a) => a.yes), [true, true, false, true]);
+  assert.deepEqual(checksForIntent("passport", alex).map((c) => c.name), ["over-18", "passport-valid-for-trip", "visa-free-entry"]);
+  assert.deepEqual(checksForIntent("finance", alex).map((c) => c.name), ["over-21", "lives-in-sgp", "address-proof-recent", "income-at-least"]);
+  assert.ok(personaFacts(alex, "finance").includes("earns SGD 72,000 a year"));
+  assert.equal(buildPolicy({ kind: "persona", id: "alex" }, 20, "finance").intent, "finance");
+  assert.equal(INTENT_INFO.passport.examples[0], "Book me a flight to Tokyo. Do I need a visa?");
+  assert.equal(INTENT_INFO.finance.examples[0], "Am I eligible for any of these loans or credit cards?");
+  for (const p of personas) {
+    assert.ok(p.bills && p.bills.income_currency.length === 3, p.id);
+    for (const i of ["passport", "finance"]) assert.equal(previewAnswers(i, p, today).length > 2, true);
+  }
+});
+
+test("the AI is told about the launch offer and the new questions", () => {
+  const s = settings("chatgpt", true, scan);
+  const text = gptInstructions(s);
+  for (const needle of ["launch_offer", "request-launch", "visa-free-entry", "income-at-least"]) assert.ok(text.includes(needle), needle);
+  assert.ok(text.length < 8000, `${text.length} characters`);
+  const w = n8nWorkflow(settings("n8n", false));
+  assert.ok(w.nodes.some((n) => n.name === "Join launch list" && n.parameters.jsonBody.includes("request-launch")));
 });

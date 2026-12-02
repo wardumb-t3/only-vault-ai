@@ -87,15 +87,23 @@ export function sourceTag(raw: string | null | undefined): string {
 }
 
 /** The page's anonymous step counter: counts only, no ids, no IPs, no cookies. */
-export const EVENTS = ["view", "pick", "soon", "notify", "signin", "connected", "kit", "manage"] as const;
+export const EVENTS = ["view", "pick", "intent", "soon", "notify", "signin", "connected", "answered", "kit", "manage", "launch"] as const;
 export type EventName = (typeof EVENTS)[number];
 /** The `ai` field of a counted event: a known AI, a coming-soon one, or "-". */
 export function eventAi(raw: unknown): string {
   return typeof raw === "string" && (isHarness(raw) || isSoon(raw)) ? raw : "-";
 }
+/** The `data` field of a counted event: a kind of data, or "-". */
+export function eventData(raw: unknown): string {
+  return typeof raw === "string" && (INTENTS as readonly string[]).includes(raw) ? raw : "-";
+}
+
+/** Where people who want the real thing go: the repo to star, and devrel for businesses. */
+export const REPO_URL = "https://github.com/wardumb-t3/only-vault-ai";
+export const DEVREL_EMAIL = "devrel@terminal3.io";
 
 /** What an AI's key may call. Approving, adding and removing checks stay with the user. */
-export const VAULT_AGENT_FUNCTIONS = ["vault-state", "run-check", "propose-check"];
+export const VAULT_AGENT_FUNCTIONS = ["vault-state", "run-check", "propose-check", "request-launch"];
 /** book-offer (instant, paid from the operator's balance) is deliberately left out, as in muse-vault. */
 export const FLIGHT_AGENT_FUNCTIONS = ["search-offers", "hold-offer", "order-status"];
 
@@ -115,7 +123,12 @@ export type Test =
   | { nationality_not_in: string[] }
   | { passport_valid_on: string }
   | { passport_valid_for_days: number }
-  | "passport_valid_on_given_date";
+  | "passport_valid_on_given_date"
+  | "nationality_in_given_list"
+  | { resident_in: string[] }
+  | { address_proof_within_days: number }
+  | { income_at_least: { amount: number; currency: string } }
+  | "income_at_least_given";
 
 /** A named check, as add-check and propose-check take it. */
 export interface Check {
@@ -151,7 +164,74 @@ export interface Persona {
     sex: string;
     date_of_expiry: string;
   };
+  bills: { residence_country: string; address_proof_age_days: number; annual_income: number; income_currency: string };
   unconfirmed?: string[];
+}
+
+/** What the user keeps in their vault. Health and "something else" are previews: counted, not connected. */
+export const INTENTS = ["passport", "finance", "health", "other"] as const;
+export type Intent = (typeof INTENTS)[number];
+export type LiveIntent = "passport" | "finance";
+export const isLiveIntent = (i: string): i is LiveIntent => i === "passport" || i === "finance";
+
+export interface IntentInfo {
+  id: Intent;
+  emoji: string;
+  title: string;
+  caption: string;
+  /** What the user can ask their AI, shown before and after setup. */
+  examples: string[];
+  preview?: boolean;
+}
+
+export const INTENT_INFO: Record<Intent, IntentInfo> = {
+  passport: {
+    id: "passport", emoji: "🛂", title: "ID and passport", caption: "Travel, age checks, sign-ups",
+    examples: ["Book me a flight to Tokyo. Do I need a visa?", "Am I old enough for this 18+ event?"],
+  },
+  finance: {
+    id: "finance", emoji: "🧾", title: "Bills and bank statements", caption: "Loans, credit cards, renting",
+    examples: ["Am I eligible for any of these loans or credit cards?", "Do I have a recent proof of address?"],
+  },
+  health: {
+    id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, appointments", preview: true,
+    examples: ["When is my kid's next vaccination?", "I'm travelling to Ghana. Are our vaccinations up to date?"],
+  },
+  other: { id: "other", emoji: "✨", title: "Something else", caption: "Tell us what you'd keep", preview: true, examples: [] },
+};
+
+/** The checks the page adds for each kind of data. The AI supplies dates, country lists and amounts when it asks. */
+export function checksForIntent(intent: LiveIntent, p: Persona | undefined): Check[] {
+  const over18: Check = { name: "over-18", purpose: "Adult-only signups, events and services", all: [{ age_over: 18 }] };
+  if (intent === "passport") {
+    return [
+      over18,
+      { name: "passport-valid-for-trip", purpose: "Travel: is the passport valid on the return date", all: ["passport_valid_on_given_date"] },
+      { name: "visa-free-entry", purpose: "Travel: can this passport enter the destination without a visa", all: ["nationality_in_given_list"] },
+    ];
+  }
+  const home = p?.bills.residence_country ?? "SGP";
+  return [
+    { name: "over-21", purpose: "Loans and credit cards: minimum age", all: [{ age_over: 21 }] },
+    { name: `lives-in-${home.toLowerCase()}`, purpose: "Loans, cards and renting: where you live", all: [{ resident_in: [home] }] },
+    { name: "address-proof-recent", purpose: "Proof of address from the last 3 months", all: [{ address_proof_within_days: 90 }] },
+    { name: "income-at-least", purpose: "Loans and cards: minimum yearly income", all: ["income_at_least_given"] },
+  ];
+}
+
+const COUNTRY_NAMES: Record<string, string> = {
+  GBR: "British", USA: "American", SGP: "Singaporean", FRA: "French", JPN: "Japanese",
+};
+const PLACE_NAMES: Record<string, string> = { GBR: "the UK", USA: "the US", SGP: "Singapore", FRA: "France", JPN: "Japan" };
+
+/** The sample person, in plain words, for the kind of data picked. Sample data is public, so showing it is fine. */
+export function personaFacts(p: Persona, intent: LiveIntent): string[] {
+  const name = `${p.passport.given_names[0]}${p.passport.given_names.slice(1).toLowerCase()} Sample`;
+  if (intent === "passport") {
+    return [name, `${COUNTRY_NAMES[p.passport.nationality] ?? p.passport.nationality} passport`, `born ${p.passport.date_of_birth.slice(0, 4)}`, `valid to ${p.passport.date_of_expiry.slice(0, 4)}`];
+  }
+  const income = p.bills.annual_income.toLocaleString("en-GB");
+  return [name, `lives in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country}`, `earns ${p.bills.income_currency} ${income} a year`, `latest bill ${p.bills.address_proof_age_days} days old`];
 }
 
 /** The checks the setup page adds for the user's choices. Names match the contract's recommended set. */
@@ -218,11 +298,13 @@ export interface Policy {
   scanner_request_id?: string;
   persona?: string;
   daily_limit: number;
+  intent?: LiveIntent;
 }
 
-export function buildPolicy(source: DataSource, dailyLimit: number): Policy {
+export function buildPolicy(source: DataSource, dailyLimit: number, intent?: LiveIntent): Policy {
   const daily_limit = Math.min(100, Math.max(1, Math.floor(dailyLimit) || 1));
-  return source.kind === "persona" ? { persona: source.id, daily_limit } : { scanner_request_id: source.requestId, daily_limit };
+  const base: Policy = source.kind === "persona" ? { persona: source.id, daily_limit } : { scanner_request_id: source.requestId, daily_limit };
+  return intent ? { ...base, intent } : base;
 }
 
 /** The traveller record the flight contract takes for a persona: its synthetic passport, typed in. */
@@ -456,3 +538,49 @@ export function errorHint(message: string): string {
   if (/rate.?limit|429|allowance/i.test(message)) return " You've reached the free sandbox allowance for now. Try again later.";
   return "";
 }
+
+/** A question the AI could ask, and what the vault would say for the sample person. Shown before setup. */
+export interface PreviewAnswer { q: string; a: string; yes: boolean | null }
+
+/** A few of Japan's visa-free nationalities, enough for the preview's sample people. */
+const JAPAN_VISA_FREE = new Set(["GBR", "USA", "SGP", "FRA", "DEU", "AUS", "NZL", "CAN", "KOR", "ITA", "ESP"]);
+
+export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date()): PreviewAnswer[] {
+  const t = today.toISOString().slice(0, 10);
+  const age = (() => {
+    const dob = p.passport.date_of_birth;
+    let years = Number(t.slice(0, 4)) - Number(dob.slice(0, 4));
+    if (t.slice(5) < dob.slice(5)) years -= 1;
+    return years;
+  })();
+  const yn = (q: string, yes: boolean): PreviewAnswer => ({ q, a: yes ? "Yes" : "No", yes });
+  if (intent === "passport") {
+    const inSixMonths = new Date(today.getTime() + 183 * 86_400_000).toISOString().slice(0, 10);
+    return [
+      yn("Am I over 18?", age >= 18),
+      yn("Can I enter Japan without a visa?", JAPAN_VISA_FREE.has(p.passport.nationality)),
+      yn("Is my passport valid for 6 more months?", p.passport.date_of_expiry >= inSixMonths),
+    ];
+  }
+  const cur = p.bills.income_currency;
+  const band = Math.floor(p.bills.annual_income / 10_000) * 10_000;
+  const low = Math.max(10_000, band - 20_000);
+  const high = band + 30_000;
+  const place = PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country;
+  return [
+    yn(`Do I live in ${place}?`, true),
+    yn(`Is my income at least ${cur} ${low.toLocaleString("en-GB")}?`, p.bills.annual_income >= low),
+    yn(`Is my income at least ${cur} ${high.toLocaleString("en-GB")}?`, p.bills.annual_income >= high),
+    yn("Is my proof of address under 3 months old?", p.bills.address_proof_age_days <= 90),
+  ];
+}
+
+/** The health preview: a sample family record and what the vault would answer. Not connected yet. */
+export const HEALTH_PREVIEW = {
+  facts: ["Mia Sample, age 4", "8 vaccinations on record", "next clinic visit booked"],
+  answers: [
+    { q: "When is Mia's next vaccination?", a: "MMR dose 2, due from 12 March", yes: null },
+    { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
+    { q: "When's our next appointment?", a: "Tuesday 16 December, 10:30", yes: null },
+  ] as PreviewAnswer[],
+};

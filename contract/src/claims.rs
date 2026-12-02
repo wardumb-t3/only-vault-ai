@@ -1,4 +1,6 @@
-//! Named yes/no checks over a passport sealed with the Private Doc Scanner.
+//! Named yes/no checks over the user's sealed data: a passport, and bills and
+//! bank statements (where they live, how recent their address proof is, their
+//! yearly income).
 //!
 //! A check is data, not code: a small description in a fixed format
 //! (`all` or `any` of at most five tests) that this contract evaluates. An
@@ -26,6 +28,8 @@ pub const CHECKS_MAP_TAIL: &str = "checks";
 /// Synthetic sample travellers, written once by the operator; any user may pick one instead of scanning.
 pub const PERSONAS_MAP_TAIL: &str = "personas";
 pub const USAGE_MAP_TAIL: &str = "usage";
+/// Who asked for Only Vault AI to launch on real data, and who was offered it.
+pub const LAUNCH_MAP_TAIL: &str = "launch";
 /// The Private Doc Scanner's vault map, in the user's own tenant.
 pub const SCANNER_INTAKE_MAP_TAIL: &str = "intake";
 
@@ -44,6 +48,23 @@ pub const MAX_VALIDITY_CUTS: usize = 3;
 pub const MAX_DATE_PARAM_CHECKS: usize = 1;
 /// Distinct dates an agent may ask a date-parameter check about per calendar month.
 pub const MAX_DATES_PER_MONTH: usize = 3;
+/// A country list the agent supplies at run time (a destination's visa-free
+/// list) must name at least this many countries, so it can't single one out.
+pub const MIN_GIVEN_LIST: usize = 10;
+pub const MAX_GIVEN_LIST: usize = 250;
+/// Distinct agent-supplied country lists per check per calendar month.
+pub const MAX_LISTS_PER_MONTH: usize = 5;
+/// Income is only ever compared to the nearest band, so repeated thresholds
+/// can't pin it down more finely than this.
+pub const INCOME_BAND: u64 = 10_000;
+/// Distinct agent-supplied amounts per check per calendar month.
+pub const MAX_AMOUNTS_PER_MONTH: usize = 5;
+/// Distinct fixed income thresholds, residence lists and address-proof ages across active checks.
+pub const MAX_INCOME_CUTS: usize = 3;
+pub const MAX_RESIDENCE_LISTS: usize = 3;
+pub const MAX_RECENCY_CUTS: usize = 3;
+/// What the user set the vault up for; only used to count launch interest.
+pub const INTENTS: [&str; 2] = ["passport", "finance"];
 
 /// Where answers come from: a scanned document (not a KYC provider), or a
 /// synthetic sample persona. Every result says which.
@@ -64,6 +85,9 @@ pub struct Policy {
     pub persona: Option<String>,
     /// Check runs per UTC day, across all of the user's agents.
     pub daily_limit: u32,
+    /// One of `INTENTS`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intent: Option<String>,
 }
 
 impl Policy {
@@ -88,6 +112,11 @@ pub fn parse_policy(bytes: &[u8]) -> Result<Policy, String> {
         }
         (Some(_), None) | (None, Some(_)) => {}
         _ => return Err("set-policy: give exactly one of scanner_request_id or persona".to_string()),
+    }
+    if let Some(i) = &p.intent {
+        if !INTENTS.contains(&i.as_str()) {
+            return Err(format!("set-policy: intent: one of {}", INTENTS.join(", ")));
+        }
     }
     if !(1..=MAX_DAILY_LIMIT).contains(&p.daily_limit) {
         return Err(format!("set-policy: daily_limit: must be between 1 and {MAX_DAILY_LIMIT}"));
@@ -117,6 +146,69 @@ pub enum Test {
     /// Valid on a date the agent supplies when it runs the check. Rate-limited
     /// to a few distinct dates a month, so the expiry can't be searched for.
     PassportValidOnGivenDate,
+    /// Nationality is in a list the agent supplies when it runs the check,
+    /// such as a destination's visa-free countries. The list has at least
+    /// `MIN_GIVEN_LIST` countries and few distinct lists are allowed a month.
+    NationalityInGivenList,
+    /// Lives in one of these countries, from the bills on file.
+    ResidentIn(Vec<String>),
+    /// The latest address proof is at most N days old.
+    AddressProofWithinDays(u32),
+    /// Yearly income is at least this amount, compared to the nearest `INCOME_BAND`.
+    IncomeAtLeast(Money),
+    /// Yearly income is at least an amount the agent supplies at run time.
+    IncomeAtLeastGiven,
+}
+
+/// An amount in a currency's main unit (dollars, not cents).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Money {
+    pub amount: u64,
+    pub currency: String,
+}
+
+/// What a check needs from the agent when it runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Param {
+    Date,
+    Countries,
+    Amount,
+}
+
+impl Param {
+    pub fn name(self) -> &'static str {
+        match self {
+            Param::Date => "date",
+            Param::Countries => "countries",
+            Param::Amount => "amount",
+        }
+    }
+}
+
+impl Test {
+    pub fn param(&self) -> Option<Param> {
+        match self {
+            Test::PassportValidOnGivenDate => Some(Param::Date),
+            Test::NationalityInGivenList => Some(Param::Countries),
+            Test::IncomeAtLeastGiven => Some(Param::Amount),
+            _ => None,
+        }
+    }
+}
+
+/// What the agent supplied when it ran a check, validated by `run_params`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Params {
+    pub date: Option<Date>,
+    pub countries: Option<Vec<String>>,
+    pub amount: Option<Money>,
+}
+
+impl Params {
+    pub fn date(d: Date) -> Self {
+        Params { date: Some(d), ..Params::default() }
+    }
 }
 
 /// A named check in the fixed format: every test must hold (`all`), or at
@@ -160,6 +252,22 @@ impl Check {
     pub fn tests(&self) -> &[Test] {
         self.all.as_deref().or(self.any.as_deref()).unwrap_or(&[])
     }
+
+    pub fn params(&self) -> BTreeSet<Param> {
+        self.tests().iter().filter_map(Test::param).collect()
+    }
+}
+
+fn valid_currency(c: &str) -> bool {
+    c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase())
+}
+
+fn normalise_countries(list: &[String], op: &str) -> Result<Vec<String>, String> {
+    let mut norm = BTreeSet::new();
+    for code in list {
+        norm.insert(alpha2(code).ok_or_else(|| format!("{op}: {code:?} is not an ISO country code"))?.to_string());
+    }
+    Ok(norm.into_iter().collect())
 }
 
 fn valid_name(n: &str) -> bool {
@@ -190,15 +298,17 @@ pub fn parse_check(bytes: &[u8], op: &str) -> Result<Check, String> {
     for t in tests.iter_mut() {
         match t {
             Test::AgeOver(n) if !(1..=120).contains(n) => return Err(format!("{op}: age_over: between 1 and 120")),
-            Test::NationalityIn(list) | Test::NationalityNotIn(list) => {
+            Test::NationalityIn(list) | Test::NationalityNotIn(list) | Test::ResidentIn(list) => {
                 if list.is_empty() || list.len() > MAX_COUNTRIES_PER_LIST {
                     return Err(format!("{op}: a country list has 1 to {MAX_COUNTRIES_PER_LIST} countries"));
                 }
-                let mut norm = BTreeSet::new();
-                for code in list.iter() {
-                    norm.insert(alpha2(code).ok_or_else(|| format!("{op}: {code:?} is not an ISO country code"))?.to_string());
-                }
-                *list = norm.into_iter().collect();
+                *list = normalise_countries(list, op)?;
+            }
+            Test::AddressProofWithinDays(n) if !(1..=730).contains(n) => {
+                return Err(format!("{op}: address_proof_within_days: between 1 and 730"));
+            }
+            Test::IncomeAtLeast(m) if m.amount == 0 || !valid_currency(&m.currency) => {
+                return Err(format!("{op}: income_at_least: {{ amount: a whole number above 0, currency: like \"SGD\" }}"));
             }
             Test::PassportValidOn(d) if parse_date(d).is_none() => {
                 return Err(format!("{op}: passport_valid_on: YYYY-MM-DD"));
@@ -209,6 +319,10 @@ pub fn parse_check(bytes: &[u8], op: &str) -> Result<Check, String> {
             _ => {}
         }
     }
+    let params: Vec<Param> = tests.iter().filter_map(Test::param).collect();
+    if params.len() != params.iter().collect::<BTreeSet<_>>().len() {
+        return Err(format!("{op}: a check takes each run-time value (date, countries, amount) at most once"));
+    }
     Ok(c)
 }
 
@@ -218,13 +332,18 @@ struct Cuts {
     ages: BTreeSet<u32>,
     nationality_lists: BTreeSet<Vec<String>>,
     validity: BTreeSet<String>,
-    date_param_checks: usize,
+    residence_lists: BTreeSet<Vec<String>>,
+    recency: BTreeSet<u32>,
+    incomes: BTreeSet<Money>,
+    param_checks: BTreeMap<Param, usize>,
 }
 
 fn cuts<'a>(checks: impl Iterator<Item = &'a Check>) -> Cuts {
     let mut c = Cuts::default();
     for check in checks {
-        let mut has_param = false;
+        for p in check.params() {
+            *c.param_checks.entry(p).or_default() += 1;
+        }
         for t in check.tests() {
             match t {
                 Test::AgeOver(n) => {
@@ -239,10 +358,18 @@ fn cuts<'a>(checks: impl Iterator<Item = &'a Check>) -> Cuts {
                 Test::PassportValidForDays(n) => {
                     c.validity.insert(format!("days:{n}"));
                 }
-                Test::PassportValidOnGivenDate => has_param = true,
+                Test::ResidentIn(l) => {
+                    c.residence_lists.insert(l.clone());
+                }
+                Test::AddressProofWithinDays(n) => {
+                    c.recency.insert(*n);
+                }
+                Test::IncomeAtLeast(m) => {
+                    c.incomes.insert(m.clone());
+                }
+                Test::PassportValidOnGivenDate | Test::NationalityInGivenList | Test::IncomeAtLeastGiven => {}
             }
         }
-        c.date_param_checks += usize::from(has_param);
     }
     c
 }
@@ -266,8 +393,19 @@ pub fn within_budget(active: &[&Check], candidate: &Check) -> Result<(), String>
     if c.validity.len() > MAX_VALIDITY_CUTS {
         return over("different passport-validity dates or periods", MAX_VALIDITY_CUTS);
     }
-    if c.date_param_checks > MAX_DATE_PARAM_CHECKS {
-        return over("check that takes a date when it runs", MAX_DATE_PARAM_CHECKS);
+    if c.residence_lists.len() > MAX_RESIDENCE_LISTS {
+        return over("different lists of countries you might live in", MAX_RESIDENCE_LISTS);
+    }
+    if c.recency.len() > MAX_RECENCY_CUTS {
+        return over("different address-proof ages", MAX_RECENCY_CUTS);
+    }
+    if c.incomes.len() > MAX_INCOME_CUTS {
+        return over("different income thresholds", MAX_INCOME_CUTS);
+    }
+    for (p, n) in &c.param_checks {
+        if *n > MAX_DATE_PARAM_CHECKS {
+            return over(&format!("check that takes a {} when it runs", p.name()), MAX_DATE_PARAM_CHECKS);
+        }
     }
     Ok(())
 }
@@ -291,6 +429,21 @@ pub fn learns(check: &Check) -> Vec<String> {
             Test::PassportValidForDays(n) => format!("whether your passport is valid for at least {n} more days"),
             Test::PassportValidOnGivenDate => format!(
                 "whether your passport is valid on a date your agent picks (at most {MAX_DATES_PER_MONTH} dates a month)"
+            ),
+            Test::NationalityInGivenList => format!(
+                "whether you are a citizen of one of the countries in a list your agent gives, such as a destination's visa-free list \
+                 (at least {MIN_GIVEN_LIST} countries; at most {MAX_LISTS_PER_MONTH} different lists a month)"
+            ),
+            Test::ResidentIn(l) if l.len() == 1 => format!("whether you live in {}", l[0]),
+            Test::ResidentIn(l) => format!("whether you live in one of: {}", l.join(", ")),
+            Test::AddressProofWithinDays(n) => format!("whether your latest address proof is at most {n} days old"),
+            Test::IncomeAtLeast(m) => format!(
+                "whether your yearly income is at least {} {}, to the nearest {INCOME_BAND}",
+                m.amount, m.currency
+            ),
+            Test::IncomeAtLeastGiven => format!(
+                "whether your yearly income is at least an amount your agent gives, to the nearest {INCOME_BAND} \
+                 (at most {MAX_AMOUNTS_PER_MONTH} different amounts a month)"
             ),
         })
         .collect();
@@ -380,7 +533,8 @@ impl CheckSet {
                         "name": c.check.name,
                         "purpose": c.check.purpose,
                         "status": c.status,
-                        "takes_date": c.check.tests().contains(&Test::PassportValidOnGivenDate),
+                        "takes_date": c.check.params().contains(&Param::Date),
+                        "takes": c.check.params().into_iter().map(Param::name).collect::<Vec<_>>(),
                         "learns": learns(&c.check),
                     })
                 })
@@ -416,26 +570,48 @@ pub enum Field {
     Missing,
 }
 
-/// The passport fields tests read. Nothing else is kept.
+/// The fields tests read. Nothing else is kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ScannedPassport {
+pub struct VaultData {
+    pub has_passport: bool,
+    pub has_bills: bool,
     pub date_of_birth: Field,
     pub nationality: Field,
     pub date_of_expiry: Field,
+    pub residence_country: Field,
+    pub address_proof_date: Field,
+    /// Sample personas give the proof's age instead of a date, so they never go stale.
+    pub address_proof_age_days: Option<i64>,
+    pub annual_income: Field,
+    pub income_currency: Field,
 }
 
-/// Reads the passport from a scanner record. The record must belong to the
-/// calling user; a record owned by anyone else reads as "no passport".
-pub fn passport_from_scan(record: &[u8], caller_hex: &str) -> Option<ScannedPassport> {
-    passport_from_record(record, Some(caller_hex))
+impl VaultData {
+    /// What is on file, for `vault-state`: kinds of document, never values.
+    pub fn on_file(&self) -> Vec<&'static str> {
+        let mut v = Vec::new();
+        if self.has_passport {
+            v.push("passport");
+        }
+        if self.has_bills {
+            v.push("bills");
+        }
+        v
+    }
 }
 
-/// Reads the passport from a sample persona record, which belongs to no one.
-pub fn passport_from_persona(record: &[u8]) -> Option<ScannedPassport> {
-    passport_from_record(record, None)
+/// Reads the user's data from a scanner record. The record must belong to the
+/// calling user; a record owned by anyone else reads as "nothing on file".
+pub fn data_from_scan(record: &[u8], caller_hex: &str) -> Option<VaultData> {
+    data_from_record(record, Some(caller_hex))
 }
 
-fn passport_from_record(record: &[u8], owner: Option<&str>) -> Option<ScannedPassport> {
+/// Reads a sample persona's record, which belongs to no one.
+pub fn data_from_persona(record: &[u8]) -> Option<VaultData> {
+    data_from_record(record, None)
+}
+
+fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
     #[derive(Deserialize)]
     struct Record {
         owner: String,
@@ -464,21 +640,117 @@ fn passport_from_record(record: &[u8], owner: Option<&str>) -> Option<ScannedPas
         None if record.owner != "persona" => return None,
         _ => {}
     }
-    let doc = record.submission.documents.into_iter().find(|d| d.doc_type == "passport")?;
-    let field = |key: &str| match doc.fields.get(key) {
+    let docs = record.submission.documents;
+    let passport = docs.iter().find(|d| d.doc_type == "passport");
+    let bills = docs.iter().find(|d| d.doc_type == "bills");
+    if passport.is_none() && bills.is_none() {
+        return None;
+    }
+    let field = |doc: Option<&Document>, key: &str| match doc.and_then(|d| d.fields.get(key)) {
         Some(f) if f.validated || f.user_edited => Field::Confirmed(f.value.clone()),
         Some(_) => Field::Unconfirmed,
         None => Field::Missing,
     };
-    Some(ScannedPassport {
-        date_of_birth: field("date_of_birth"),
-        nationality: field("nationality"),
-        date_of_expiry: field("date_of_expiry"),
+    let proof_age = match (owner, field(bills, "address_proof_age_days")) {
+        (None, Field::Confirmed(v)) => v.parse().ok(),
+        _ => None,
+    };
+    Some(VaultData {
+        has_passport: passport.is_some(),
+        has_bills: bills.is_some(),
+        date_of_birth: field(passport, "date_of_birth"),
+        nationality: field(passport, "nationality"),
+        date_of_expiry: field(passport, "date_of_expiry"),
+        residence_country: field(bills, "residence_country"),
+        address_proof_date: field(bills, "address_proof_date"),
+        address_proof_age_days: proof_age,
+        annual_income: field(bills, "annual_income"),
+        income_currency: field(bills, "income_currency"),
     })
 }
 
+/// Validates what the agent supplied for a run against what the check takes.
+pub fn run_params(
+    check: &Check,
+    date: Option<&str>,
+    countries: Option<&[String]>,
+    amount: Option<u64>,
+    currency: Option<&str>,
+) -> Result<Params, String> {
+    let wants = check.params();
+    let mut out = Params::default();
+    match (wants.contains(&Param::Date), date) {
+        (true, Some(d)) => out.date = Some(parse_date(d).ok_or("run-check: date must be YYYY-MM-DD")?),
+        (true, None) => return Err("run-check: this check needs a date (YYYY-MM-DD)".to_string()),
+        (false, Some(_)) => return Err("run-check: this check takes no date".to_string()),
+        (false, None) => {}
+    }
+    match (wants.contains(&Param::Countries), countries) {
+        (true, Some(list)) => {
+            let norm = normalise_countries(list, "run-check")?;
+            if !(MIN_GIVEN_LIST..=MAX_GIVEN_LIST).contains(&norm.len()) {
+                return Err(format!(
+                    "run-check: countries: give the full list, {MIN_GIVEN_LIST} to {MAX_GIVEN_LIST} different countries"
+                ));
+            }
+            out.countries = Some(norm);
+        }
+        (true, None) => return Err("run-check: this check needs countries (a list of ISO country codes)".to_string()),
+        (false, Some(_)) => return Err("run-check: this check takes no countries".to_string()),
+        (false, None) => {}
+    }
+    match (wants.contains(&Param::Amount), amount, currency) {
+        (true, Some(a), Some(c)) if a > 0 && valid_currency(c) => {
+            out.amount = Some(Money { amount: a, currency: c.to_string() });
+        }
+        (true, _, _) => {
+            return Err("run-check: this check needs amount (a whole number above 0) and currency (like \"SGD\")".to_string())
+        }
+        (false, None, None) => {}
+        (false, _, _) => return Err("run-check: this check takes no amount".to_string()),
+    }
+    Ok(out)
+}
+
+/// The run-time values a run used, each with its monthly allowance, for `note_param`.
+pub fn param_log(p: &Params) -> Vec<(Param, String, usize)> {
+    let mut v = Vec::new();
+    if let Some(d) = p.date {
+        v.push((Param::Date, format_date(d), MAX_DATES_PER_MONTH));
+    }
+    if let Some(l) = &p.countries {
+        v.push((Param::Countries, l.join(","), MAX_LISTS_PER_MONTH));
+    }
+    if let Some(m) = &p.amount {
+        v.push((Param::Amount, format!("{} {}", m.amount, m.currency), MAX_AMOUNTS_PER_MONTH));
+    }
+    v
+}
+
+/// Compares income with `min` to the nearest band: certain yes, certain no,
+/// or `Err("income_close")` when the band straddles the threshold.
+fn income_at_least(p: &VaultData, min: &Money) -> Result<bool, &'static str> {
+    let confirmed = |f: &Field| match f {
+        Field::Confirmed(v) => Some(v.clone()),
+        _ => None,
+    };
+    let income: u64 = confirmed(&p.annual_income).and_then(|v| v.parse().ok()).ok_or("annual_income")?;
+    let currency = confirmed(&p.income_currency).ok_or("income_currency")?;
+    if currency != min.currency {
+        return Err("income_other_currency");
+    }
+    let floor = income / INCOME_BAND * INCOME_BAND;
+    if floor >= min.amount {
+        Ok(true)
+    } else if floor + INCOME_BAND <= min.amount {
+        Ok(false)
+    } else {
+        Err("income_close")
+    }
+}
+
 /// One test's outcome: `Err(field)` when the passport can't answer it.
-fn evaluate(t: &Test, p: &ScannedPassport, today: Date, given: Option<Date>) -> Result<bool, &'static str> {
+fn evaluate(t: &Test, p: &VaultData, today: Date, params: &Params) -> Result<bool, &'static str> {
     let confirmed = |f: &Field| match f {
         Field::Confirmed(v) => Some(v.clone()),
         _ => None,
@@ -494,22 +766,49 @@ fn evaluate(t: &Test, p: &ScannedPassport, today: Date, given: Option<Date>) -> 
             let member = l.iter().any(|c| c == nat);
             Ok(if matches!(t, Test::NationalityIn(_)) { member } else { !member })
         }
+        Test::NationalityInGivenList => {
+            let l = params.countries.as_ref().ok_or("countries")?;
+            let nat = confirmed(&p.nationality).as_deref().and_then(alpha2).ok_or("nationality")?;
+            Ok(l.iter().any(|c| c == nat))
+        }
+        Test::ResidentIn(l) => {
+            let home = confirmed(&p.residence_country).as_deref().and_then(alpha2).ok_or("residence_country")?;
+            Ok(l.iter().any(|c| c == home))
+        }
+        Test::AddressProofWithinDays(n) => {
+            let age = match p.address_proof_age_days {
+                Some(a) => a,
+                None => {
+                    let d = confirmed(&p.address_proof_date).and_then(|v| parse_date(&v)).ok_or("address_proof_date")?;
+                    days_from_civil(today) - days_from_civil(d)
+                }
+            };
+            Ok((0..=i64::from(*n)).contains(&age))
+        }
+        Test::IncomeAtLeast(m) => income_at_least(p, m),
+        Test::IncomeAtLeastGiven => income_at_least(p, params.amount.as_ref().ok_or("amount")?),
         Test::PassportValidOn(d) => Ok(parse_date(d).ok_or("date")? <= expiry()?),
         Test::PassportValidForDays(n) => Ok(add_days(today, i64::from(*n)) <= expiry()?),
-        Test::PassportValidOnGivenDate => Ok(given.ok_or("date")? <= expiry()?),
+        Test::PassportValidOnGivenDate => Ok(params.date.ok_or("date")? <= expiry()?),
     }
 }
 
-/// Runs a check. `holds` is `None` when the passport can't answer; the
-/// reason names the field only.
-pub fn run(check: &Check, p: &ScannedPassport, today: Date, given: Option<Date>) -> (Option<bool>, Option<String>) {
+/// Runs a check. `holds` is `None` when the data can't answer; the reason
+/// names the field only.
+pub fn run(check: &Check, p: &VaultData, today: Date, params: &Params) -> (Option<bool>, Option<String>) {
     let mut results = Vec::new();
     for t in check.tests() {
-        match evaluate(t, p, today, given) {
+        match evaluate(t, p, today, params) {
             Ok(b) => results.push(b),
             Err(field) => {
                 let why = match field {
                     "date" => "this check needs a date (YYYY-MM-DD) when it runs".to_string(),
+                    "countries" => "this check needs a country list when it runs".to_string(),
+                    "amount" => "this check needs an amount and currency when it runs".to_string(),
+                    "income_close" => format!(
+                        "the income is too close to this amount to tell; the vault only compares to the nearest {INCOME_BAND}"
+                    ),
+                    "income_other_currency" => "the statements are in a different currency from this amount".to_string(),
                     f => format!("{f} is missing or was not verified by the scanner or confirmed by the user"),
                 };
                 return (None, Some(why));
@@ -528,6 +827,7 @@ pub fn run_output(
     source: &str,
     today: Date,
     checks_left_today: u32,
+    launch_offer: bool,
 ) -> Value {
     let mut v = json!({
         "check": name,
@@ -539,38 +839,54 @@ pub fn run_output(
     if let Some(r) = reason {
         v["reason"] = Value::String(r);
     }
+    if launch_offer {
+        v["launch_offer"] = Value::String(LAUNCH_OFFER.to_string());
+    }
     v
 }
 
-/// Records a date asked of a date-parameter check this month. Refuses a new
-/// date once the month's allowance is used; repeating a date is free.
-pub fn note_date(asked: &mut Vec<String>, date: &str) -> Result<(), String> {
-    if asked.iter().any(|d| d == date) {
+/// Records a run-time value (date, country list, amount) asked of a check this
+/// month. Refuses a new one once the month's allowance is used; repeating one is free.
+pub fn note_param(asked: &mut Vec<String>, value: &str, max: usize, kind: Param) -> Result<(), String> {
+    if asked.iter().any(|d| d == value) {
         return Ok(());
     }
-    if asked.len() >= MAX_DATES_PER_MONTH {
+    if asked.len() >= max {
+        let what = match kind {
+            Param::Date => "dates",
+            Param::Countries => "country lists",
+            Param::Amount => "amounts",
+        };
         return Err(format!(
-            "run-check: this check has been asked about {MAX_DATES_PER_MONTH} different dates this month; \
+            "run-check: this check has been asked about {max} different {what} this month; \
              ask about one of those again, or wait until next month"
         ));
     }
-    asked.push(date.to_string());
+    asked.push(value.to_string());
     Ok(())
 }
 
-/// The `vault-state` output: whether the vault is ready and the user's checks. No passport values.
-pub fn state_output(policy: Option<&Policy>, passport_on_file: bool, checks: &CheckSet, checks_left_today: u32) -> Value {
+/// Dates only, as before; kept for callers that log a date.
+pub fn note_date(asked: &mut Vec<String>, date: &str) -> Result<(), String> {
+    note_param(asked, date, MAX_DATES_PER_MONTH, Param::Date)
+}
+
+/// The `vault-state` output: whether the vault is ready, what kinds of data are on file, and the user's checks. No values.
+pub fn state_output(policy: Option<&Policy>, on_file: &[&str], checks: &CheckSet, checks_left_today: u32) -> Value {
+    let passport_on_file = on_file.contains(&"passport");
     match policy {
         None => json!({
             "ready": false,
             "passport_on_file": false,
+            "on_file": [],
             "checks": [],
             "checks_left_today": 0,
             "next_step": "The user has not connected a vault yet; send them the setup link.",
         }),
         Some(p) => json!({
-            "ready": passport_on_file,
+            "ready": !on_file.is_empty(),
             "passport_on_file": passport_on_file,
+            "on_file": on_file,
             "checks": checks.view(),
             "checks_left_today": checks_left_today,
             "source": p.source(),
@@ -584,6 +900,73 @@ pub fn usage_key(caller_hex: &str, today: Date) -> String {
 
 pub fn dates_key(caller_hex: &str, check: &str, today: Date) -> String {
     format!("{caller_hex}:dates:{check}:{:04}-{:02}", today.0, today.1)
+}
+
+/// The monthly log of one kind of run-time value. Dates keep their old key.
+pub fn param_key(caller_hex: &str, kind: Param, check: &str, today: Date) -> String {
+    match kind {
+        Param::Date => dates_key(caller_hex, check, today),
+        k => format!("{caller_hex}:{}:{check}:{:04}-{:02}", k.name(), today.0, today.1),
+    }
+}
+
+// ---------------------------------------------------------------- launch interest
+
+/// What the agent adds after its first answer from sample data, once per user.
+pub const LAUNCH_OFFER: &str =
+    "That was sample data. Want this with your real data? Say yes and I'll get your account on the priority list for launch day.";
+/// What the agent tells the user once they're on the list.
+pub const LAUNCH_DONE: &str =
+    "Done! 🎉 Your account is on the priority list. When Only Vault AI launches live, you'll be among the first in.";
+/// Key of the single record listing who asked; the per-user offered flags use `offered_key`.
+pub const LAUNCH_LIST_KEY: &str = "list";
+
+pub fn offered_key(caller_hex: &str) -> String {
+    format!("offered:{caller_hex}")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LaunchEntry {
+    /// The account, `did:t3n:<hex>`.
+    pub account: String,
+    pub ai: String,
+    pub data: String,
+    pub on: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LaunchList {
+    pub entries: Vec<LaunchEntry>,
+}
+
+/// The `ai` a request names: a short slug, or "unknown".
+pub fn launch_ai(raw: Option<&str>) -> String {
+    match raw.map(str::trim) {
+        Some(a) if (1..=20).contains(&a.len()) && a.bytes().all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-')) => a.to_string(),
+        _ => "unknown".to_string(),
+    }
+}
+
+impl LaunchList {
+    /// Adds the account once. Returns false if it was already on the list.
+    pub fn join(&mut self, entry: LaunchEntry) -> bool {
+        if self.entries.iter().any(|e| e.account == entry.account) {
+            return false;
+        }
+        self.entries.push(entry);
+        true
+    }
+
+    /// Totals and the priority list, for the operator only.
+    pub fn summary(&self) -> Value {
+        let mut by_ai: BTreeMap<&str, u32> = BTreeMap::new();
+        let mut by_data: BTreeMap<&str, u32> = BTreeMap::new();
+        for e in &self.entries {
+            *by_ai.entry(&e.ai).or_default() += 1;
+            *by_data.entry(&e.data).or_default() += 1;
+        }
+        json!({ "total": self.entries.len(), "by_ai": by_ai, "by_data": by_data, "accounts": self.entries })
+    }
 }
 
 pub type Date = (i64, u32, u32);

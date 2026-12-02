@@ -1,7 +1,7 @@
 // Host interface packages from the Terminal 3 testnet-v1.0.12 release:
 // host:interfaces@2.4.0 and host:tenant@2.0.0. No http import: this contract
 // makes no outbound calls, so no data can leave the enclave through it.
-package z:only-vault-ai@0.3.0;
+package z:only-vault-ai@0.4.0;
 
 world only-vault-ai {
     import host:tenant/tenant-context@2.0.0;
@@ -51,11 +51,21 @@ interface contracts {
     /// Input: a check. Output: { name, status: "pending", learns }
     propose-check: func(req: generic-input) -> result<list<u8>, string>;
 
-    /// Whether the vault is connected, and the user's checks. No values.
-    /// Output: { ready, passport_on_file, checks: [{ name, purpose, status, takes_date, learns }], checks_left_today }
+    /// Whether the vault is connected, what kinds of data are on file, and the user's checks. No values.
+    /// Output: { ready, passport_on_file, on_file, checks: [{ name, purpose, status, takes_date, takes, learns }], checks_left_today }
     vault-state: func(req: generic-input) -> result<list<u8>, string>;
 
     /// Runs an approved check by name. One yes or no, never which test failed.
-    /// Input: { name, date? }. Output: { check, holds, reason?, source, checked_on, checks_left_today }
+    /// Input: { name, date?, countries?, amount?, currency? }.
+    /// Output: { check, holds, reason?, source, checked_on, checks_left_today, launch_offer? }
     run-check: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// Puts the user's account on the priority list for the launch on real
+    /// data. The user, or their agent after the user said yes.
+    /// Input: { ai? }. Output: { on_priority_list, already, message }
+    request-launch: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// The priority list and its totals. Only the operator, for itself.
+    /// Output: { total, by_ai, by_data, accounts }
+    launch-interest: func(req: generic-input) -> result<list<u8>, string>;
 }

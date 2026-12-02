@@ -1,10 +1,10 @@
-// The setup page's anonymous funnel: one count per (day, step, AI, source tag).
+// The setup page's anonymous funnel: one count per (day, step, AI, kind of data, source tag).
 // No ids, IPs, user agents or cookies are kept, so it can't tell who did what,
 // only how many got how far. Anyone can post a count, so treat it as a rough
 // signal, not an audit.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { EVENTS, eventAi, sourceTag } from "../src/flow.ts";
+import { EVENTS, eventAi, eventData, sourceTag } from "../src/flow.ts";
 
 /** Stops junk posts from growing memory without bound: ~10 steps × 14 AIs × a few sources × days. */
 const MAX_KEYS = 20_000;
@@ -33,21 +33,21 @@ export class Counter {
 
   /** Counts one event from the page's JSON. Returns false for anything that isn't a known step. */
   add(raw: unknown, now = new Date()): boolean {
-    const o = raw as { e?: unknown; ai?: unknown; from?: unknown } | null;
+    const o = raw as { e?: unknown; ai?: unknown; data?: unknown; from?: unknown } | null;
     if (!o || typeof o.e !== "string" || !(EVENTS as readonly string[]).includes(o.e)) return false;
-    const key = [now.toISOString().slice(0, 10), o.e, eventAi(o.ai), sourceTag(typeof o.from === "string" ? o.from : "")].join("|");
+    const key = [now.toISOString().slice(0, 10), o.e, eventAi(o.ai), sourceTag(typeof o.from === "string" ? o.from : ""), eventData(o.data)].join("|");
     if (!this.counts.has(key) && this.counts.size >= MAX_KEYS) return false;
     this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
     this.dirty = true;
     return true;
   }
 
-  /** Rows of { day, event, ai, from, count }, oldest first. */
+  /** Rows of { day, event, ai, data, from, count }, oldest first. Counts saved before `data` existed read as "-". */
   rows() {
     return [...this.counts]
       .map(([k, count]) => {
-        const [day, event, ai, from] = k.split("|");
-        return { day, event, ai, from, count };
+        const [day, event, ai, from, data = "-"] = k.split("|");
+        return { day, event, ai, data, from, count };
       })
       .sort((a, b) => (a.day! + a.event).localeCompare(b.day! + b.event));
   }

@@ -160,6 +160,25 @@ export class Session {
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /**
+   * Whether this AI key has had a check answered since `sinceMs`: the moment
+   * the user's AI first uses the vault. Null when the activity log can't be
+   * read (for example, an account in several organisations).
+   */
+  async firstAnswer(agentDid: string, sinceMs: number): Promise<boolean | null> {
+    try {
+      const page = await this.client.getActivityLog({ did: agentDid, function: "run-check", outcome: "success", from_ms: sinceMs, limit: 1 });
+      return page.entries.length > 0;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Puts the user's own account on the priority list for the launch on real data. */
+  requestLaunch(cfg: AppConfig, ai: string) {
+    return this.call(cfg.vault, "request-launch", { ai });
+  }
+
   /** Grants the AI's key exactly the agent functions, and for flights only the airline host. */
   async grantAgent(cfg: AppConfig, agentDid: string, travel: boolean): Promise<void> {
     for (const g of agentGrantPlan(cfg, travel)) {

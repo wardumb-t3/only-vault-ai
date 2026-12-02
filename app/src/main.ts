@@ -1,10 +1,10 @@
-import QRCode from "qrcode";
 import {
-  AGE_CHOICES, AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, HARNESSES, KEEP_FOR_USER, RECOMMENDED, SOON, TITLES, buildPolicy,
-  checksFor, connectMessage, conversationAlias, describePolicy, errorHint, fundingPlan, guideUrl, isHarness, isSoon,
-  keysReplacedBy, newRequestId, normalisePhone, passportReceived, personaTraveller, scanLink, settingsJson, sourceTag,
-  validEmail, validRequestId,
-  type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Persona, type Policy, type VaultKey,
+  AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, HEALTH_PREVIEW, INTENTS, INTENT_INFO, KEEP_FOR_USER,
+  REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
+  isHarness, isLiveIntent, isSoon, keysReplacedBy, personaFacts, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  validEmail,
+  type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
+  type Policy, type PreviewAnswer, type VaultKey,
 } from "./flow.ts";
 import { kitFor } from "./kits.ts";
 import type { Minds } from "./minds.ts";
@@ -22,10 +22,19 @@ const store = {
   set: (k: string, v: string) => { try { localStorage.setItem(`only-vault:${k}`, v); } catch { /* private mode */ } },
 };
 
-const STEPS = ["ai", "data", "signin", "policy", "done", "manage"] as const;
-function show(step: (typeof STEPS)[number]) {
+const STEPS = ["ai", "data", "signin", "done", "manage"] as const;
+type Step = (typeof STEPS)[number];
+function show(step: Step, scroll = true) {
   for (const s of STEPS) $(`s-${s}`).hidden = s !== step;
-  $(`s-${step}`).scrollIntoView({ block: "start", behavior: "smooth" });
+  $("hero").hidden = step === "done" || step === "manage";
+  const progress = $("progress");
+  progress.hidden = step === "manage";
+  const at = STEPS.indexOf(step);
+  for (const li of progress.querySelectorAll<HTMLLIElement>("li")) {
+    const i = STEPS.indexOf(li.dataset.step as Step);
+    li.className = i < at ? "past" : i === at ? "now" : "";
+  }
+  if (scroll) $("progress").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 function download(name: string, data: BlobPart, type: string) {
@@ -37,18 +46,16 @@ function download(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-function ageBoxes(containerId: string, prefix: string, checked: number[]) {
-  const box = $(containerId);
-  box.textContent = "";
-  for (const a of AGE_CHOICES) {
-    const input = el("input", { type: "checkbox", id: `${prefix}-${a}`, value: String(a), checked: checked.includes(a) });
-    const label = el("label", { className: "check" });
-    label.append(input, ` over ${a}`);
-    box.append(label);
-  }
+/** A question and the vault's answer, as a little chat pair. Text only: nothing here is HTML. */
+function answerRow(x: PreviewAnswer): HTMLElement {
+  const row = el("div", { className: "qa" });
+  const mark = x.yes === true ? "✓ " : x.yes === false ? "✗ " : "";
+  row.append(
+    el("span", { className: "q", textContent: x.q }),
+    el("span", { className: `a ${x.yes === false ? "no" : "yes"}`, textContent: mark + x.a }),
+  );
+  return row;
 }
-const checkedAges = (prefix: string) =>
-  AGE_CHOICES.filter((a) => $<HTMLInputElement>(`${prefix}-${a}`).checked).map(Number);
 
 async function main() {
   const [cfg, personas] = await Promise.all([
@@ -65,38 +72,54 @@ async function main() {
   // Where the visitor came from (?from=), kept for this browser so the counts can say which channel brought them.
   const from = sourceTag(params.get("from") ?? store.get("from"));
   if (params.has("from")) store.set("from", from);
-  /** Counts a step for the anonymous funnel. Fire and forget: a page served without the counter (Vercel) just doesn't count. */
-  const track = (e: EventName, ai = "-") => {
-    try { navigator.sendBeacon("/api/event", JSON.stringify({ e, ai, from })); } catch { /* counting is best effort */ }
-  };
 
   const wanted = params.get("ai");
   let choice: string = isHarness(wanted) || isSoon(wanted) ? wanted! : isHarness(store.get("ai")) ? store.get("ai")! : "minds";
-  let harness: Harness = isHarness(choice) ? choice : "other";
+  let harness: Harness = isHarness(choice) ? choice : "minds";
   let mindId = store.get("mind") ?? "";
-  track(manageMode ? "manage" : "view", wanted ?? "-");
+  const storedIntent = store.get("intent") ?? "";
+  let intent: Intent = (INTENTS as readonly string[]).includes(storedIntent) ? (storedIntent as Intent) : "passport";
+  let personaId = store.get("persona") ?? "alex";
+  const persona = () => personas.find((p) => p.id === personaId) ?? personas[0];
 
-  let requestId = params.get("req") ?? store.get("req") ?? "";
-  if (!validRequestId(requestId)) requestId = newRequestId();
-  store.set("req", requestId);
+  /** Counts a step for the anonymous funnel. Fire and forget: a page served without the counter (Vercel) just doesn't count. */
+  const track = (e: EventName, ai = "-", data: string = intent) => {
+    try { navigator.sendBeacon("/api/event", JSON.stringify({ e, ai, data, from })); } catch { /* counting is best effort */ }
+  };
+  track(manageMode ? "manage" : "view", wanted ?? "-", "-");
 
-  // 1. Which AI: live ones by group, then the ones people ask for that we can't connect yet.
+  // 1. Which AI: chat apps up front, builders' tools folded away, then the ones we can't connect yet.
   const groups = $("ai-groups");
+  const card = (id: string, name: string, caption: string, soon: boolean) => {
+    const label = el("label", { className: soon ? "card soon-card" : "card" });
+    const input = el("input", { type: "radio", name: "ai", value: id, checked: id === choice });
+    const badge = el("span", { className: `badge b-${id}`, textContent: name[0]!.toUpperCase(), ariaHidden: "true" });
+    const text = el("span", { className: "card-text" });
+    text.append(el("strong", { textContent: name }));
+    if (caption) text.append(el("small", { textContent: caption }));
+    label.append(input, badge, text);
+    return label;
+  };
   for (const g of AI_GROUPS) {
     const cards = [
-      ...HARNESSES.filter((h) => AIS[h].group === g.id).map((h) => ({ id: h, name: AIS[h].name, caption: AIS[h].caption, soon: false })),
-      ...SOON.filter((s) => s.group === g.id).map((s) => ({ id: s.id, name: s.name, caption: "", soon: true })),
+      ...HARNESSES.filter((h) => AIS[h].group === g.id).map((h) => card(h, AIS[h].name, AIS[h].caption, false)),
+      ...SOON.filter((s) => s.group === g.id).map((s) => card(s.id, s.name, "", true)),
     ];
     if (!cards.length) continue;
     const box = el("div", { className: "choices cards" });
-    for (const c of cards) {
-      const label = el("label", { className: c.soon ? "card soon-card" : "card" });
-      const input = el("input", { type: "radio", name: "ai", value: c.id, checked: c.id === choice });
-      label.append(input, el("strong", { textContent: c.name }));
-      if (c.caption) label.append(el("span", { textContent: c.caption }));
-      box.append(label);
+    box.append(...cards);
+    if (g.id === "automation" || g.id === "computer") {
+      let builders = groups.querySelector<HTMLDetailsElement>("details.builders");
+      if (!builders) {
+        builders = el("details", { className: "builders" });
+        builders.append(el("summary", { textContent: "For builders: n8n, OpenClaw, Hermes Agent, Claude Code" }));
+        groups.append(builders);
+      }
+      builders.append(el("p", { className: "group-title", textContent: g.title }), box);
+      if (cards.some((c) => c.querySelector("input")!.checked)) builders.open = true;
+    } else {
+      groups.append(el("p", { className: "group-title", textContent: g.id === "personal" ? "Chat apps" : g.title }), box);
     }
-    groups.append(el("p", { className: "group-title", textContent: g.title }), box);
   }
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="ai"]')];
   if (!radios.some((r) => r.checked)) radios[0]!.checked = true;
@@ -113,19 +136,18 @@ async function main() {
       store.set("ai", harness);
     }
     $("minds-box").hidden = choice !== "minds";
-    showSummary();
   };
   for (const r of radios) {
     r.addEventListener("change", () => {
       syncAi();
-      if (isSoon(r.value)) track("soon", r.value);
+      if (isSoon(r.value)) track("soon", r.value, "-");
     });
   }
   // A plain link to the repo, so it opens even where pop-ups are blocked; the click is only counted.
-  $("soon-notify").addEventListener("click", () => track("notify", choice));
+  $("soon-notify").addEventListener("click", () => track("notify", choice, "-"));
   if (!mindsSignIn) {
     $("minds-signin").hidden = true;
-    $("minds-hint").textContent = "You'll paste the settings into your Mind at the end.";
+    $("minds-hint").textContent = "You'll paste a short message into your Mind at the end.";
   }
   async function pickMind() {
     say("Loading your Minds…");
@@ -148,41 +170,109 @@ async function main() {
       mindId = $<HTMLSelectElement>("mind").value;
       store.set("mind", mindId);
     }
-    track("pick", harness);
+    track("pick", harness, "-");
+    say("");
     show("data");
   });
 
-  // 2. Data: a sample persona, or the user's own scan.
-  let personaId = store.get("persona") ?? personas[0]?.id ?? "";
-  const personaBox = $("personas");
-  for (const p of personas) {
-    const input = el("input", { type: "radio", name: "persona", value: p.id, checked: p.id === personaId });
-    input.addEventListener("change", () => { personaId = p.id; store.set("persona", p.id); });
-    const label = el("label", { className: "check persona" });
-    const text = el("span");
-    text.append(el("strong", { textContent: p.label }), el("br"), el("small", { textContent: p.tests }));
-    label.append(input, text);
-    personaBox.append(label);
+  // 2. What they'd keep in the vault. Sample data and questions follow from it.
+  const intentBox = $("intents");
+  for (const id of INTENTS) {
+    const info = INTENT_INFO[id];
+    const label = el("label", { className: "intent" });
+    const input = el("input", { type: "radio", name: "intent", value: id, checked: id === intent });
+    const text = el("span", { className: "card-text" });
+    text.append(el("strong", { textContent: info.title }), el("small", { textContent: info.caption }));
+    if (info.preview && id !== "other") text.append(el("em", { className: "tag", textContent: "Preview" }));
+    label.append(input, el("span", { className: "emoji", textContent: info.emoji, ariaHidden: "true" }), text);
+    input.addEventListener("change", () => {
+      intent = id;
+      store.set("intent", id);
+      track("intent", harness, id);
+      renderPreview();
+    });
+    intentBox.append(label);
   }
-  const link = scanLink(requestId);
-  $<HTMLAnchorElement>("scan-link").href = link;
-  QRCode.toCanvas($<HTMLCanvasElement>("qr"), link, { width: 180, margin: 1 }).catch(() => { $("qr").hidden = true; });
-  const source = (): DataSource =>
-    $<HTMLInputElement>("use-scan").checked ? { kind: "scan", requestId } : { kind: "persona", id: personaId };
-  const persona = () => personas.find((p) => p.id === personaId);
+
+  /** The launch call to action: counted, puts a signed-in user on the priority list, and opens the repo to star. */
+  function launchCta(box: HTMLElement, data: string) {
+    box.textContent = "";
+    box.append(
+      el("h3", { textContent: "Want to use this with your real data?" }),
+      el("p", { textContent: "This is a testnet preview with sample data. Tell us if you want to use this for real, and we'll launch it!" }),
+    );
+    const btn = el("a", { className: "button", href: REPO_URL, target: "_blank", rel: "noopener", textContent: "I want this launched" });
+    const done = el("p", { className: "hint", hidden: true });
+    btn.addEventListener("click", () => {
+      track("launch", isHarness(choice) ? choice : "-", data);
+      if (session && isLiveIntent(data)) {
+        session.requestLaunch(cfg, harness).then(
+          () => { done.textContent = "🎉 Your account is on the priority list. When Only Vault AI launches live, you'll be among the first in."; done.hidden = false; },
+          () => { /* the count above still records the interest */ },
+        );
+      }
+    });
+    const mail = el("p", { className: "hint" });
+    mail.append("Building with this or want it for your business? Email ", el("a", { href: `mailto:${DEVREL_EMAIL}`, textContent: DEVREL_EMAIL }), ".");
+    box.append(btn, done, mail);
+    box.hidden = false;
+  }
+
+  function renderPreview() {
+    const box = $("intent-preview");
+    box.textContent = "";
+    const live = isLiveIntent(intent);
+    $("data-next").hidden = !live;
+    if (intent === "other") {
+      box.append(el("p", { textContent: "What would you keep? Tell us you want more kinds of data: we count these to decide what to support next." }));
+      const div = el("div", { className: "launch" });
+      box.append(div);
+      launchCta(div, "other");
+      box.hidden = false;
+      return;
+    }
+    const facts = live ? personaFacts(persona()!, intent as LiveIntent) : HEALTH_PREVIEW.facts;
+    const answers = live ? previewAnswers(intent as LiveIntent, persona()!) : HEALTH_PREVIEW.answers;
+    const who = el("div", { className: "sample" });
+    who.append(el("span", { className: "face", textContent: intent === "health" ? "👧" : "🧑", ariaHidden: "true" }));
+    const chips = el("div", { className: "chips" });
+    for (const f of facts) chips.append(el("span", { className: "chip", textContent: f }));
+    who.append(chips);
+    box.append(el("p", { className: "label", textContent: "Your sample data" }), who);
+    box.append(el("p", { className: "label", textContent: `What ${AIS[harness].who} could ask, and what it gets back` }));
+    for (const a of answers) box.append(answerRow(a));
+    if (live) {
+      box.append(el("p", { className: "hint", textContent: "It gets the answer, never the details behind it." }));
+      if (personas.length > 1) {
+        const more = el("details", { className: "more" });
+        more.append(el("summary", { textContent: "Try a different sample person" }));
+        const sel = el("select", { ariaLabel: "Sample person" });
+        for (const p of personas) sel.add(new Option(p.label, p.id, false, p.id === personaId));
+        sel.addEventListener("change", () => { personaId = sel.value; store.set("persona", personaId); renderPreview(); });
+        more.append(sel);
+        box.append(more);
+      }
+    } else {
+      box.append(el("p", { className: "hint", textContent: "Health and family isn't connected yet. Here's what it will do." }));
+      const div = el("div", { className: "launch" });
+      box.append(div);
+      launchCta(div, "health");
+    }
+    box.hidden = false;
+  }
+  renderPreview();
+  $("data-back").addEventListener("click", () => show("ai"));
   $("data-next").addEventListener("click", () => {
-    if (source().kind === "persona" && !persona()) return say("Pick a sample persona, or use your scan.", true);
-    const isPersona = source().kind === "persona";
-    $("travel-fields").hidden = isPersona || !$<HTMLInputElement>("p-travel").checked;
-    $("travel-persona").hidden = !isPersona;
+    if (!isLiveIntent(intent)) return;
     show("signin");
     $<HTMLInputElement>("email").focus();
   });
 
-  // 3. Sign in to Terminal 3 with an email code.
+  // 3. Sign in to Terminal 3 with an email code, then everything else happens by itself.
   const emailEl = $<HTMLInputElement>("email");
   emailEl.value = store.get("email") ?? "";
   let resolveCode: ((code: string) => void) | null = null;
+  $("signin-back").addEventListener("click", () => show(manageMode ? "ai" : "data"));
   $("signin").addEventListener("click", async () => {
     const btn = $<HTMLButtonElement>("signin");
     if (resolveCode) {
@@ -197,7 +287,7 @@ async function main() {
     if (!validEmail(email)) return say("Enter a valid email.", true);
     store.set("email", email);
     btn.disabled = true;
-    say("Checking the Terminal 3 enclave and sending your code…");
+    say("Sending your code…");
     try {
       const { Session } = await import("./t3n.ts");
       session = await Session.signIn(email, () => new Promise<string>((resolve) => {
@@ -208,10 +298,10 @@ async function main() {
         $<HTMLInputElement>("otp").focus();
         say("We've emailed you a code.");
       }));
-      say("Signed in to Terminal 3.");
+      say("");
       track("signin", manageMode ? "-" : harness);
       if (manageMode) await loadManage();
-      else await checkVault();
+      else await setUp();
     } catch (err) {
       resolveCode = null;
       btn.textContent = "Send me a code";
@@ -221,139 +311,123 @@ async function main() {
     }
   });
 
-  // 4. What the AI may ask; flights; connect.
-  const policyChoices = () => ({
-    ages: checkedAges("age"),
-    passportValidity: $<HTMLInputElement>("p-validity").checked,
-    dailyLimit: Number($<HTMLInputElement>("p-limit").value) || DEFAULT_DAILY_LIMIT,
-  });
-  function showSummary() {
-    const who = AIS[harness].who;
-    $("p-summary").textContent = describePolicy(policyChoices(), who[0]!.toUpperCase() + who.slice(1));
-  }
-  const applyRecommended = () => {
-    ageBoxes("ages", "age", [...RECOMMENDED.ages]);
-    $<HTMLInputElement>("p-validity").checked = RECOMMENDED.passportValidity;
-    $<HTMLInputElement>("p-limit").value = String(RECOMMENDED.dailyLimit);
-    showSummary();
+  // 4. Set everything up with the defaults, then show how to give the AI its pass.
+  let connected: { harness: Harness; agentDid: string; travel: boolean; src: DataSource; at: number } | null = null;
+  const ticks = $("setup-list");
+  const tick = (text: string) => {
+    for (const li of ticks.querySelectorAll("li.doing")) li.className = "done";
+    ticks.append(el("li", { className: "doing", textContent: text }));
   };
-  applyRecommended();
-  $("p-advanced").addEventListener("input", showSummary);
-  $("p-reset").addEventListener("click", applyRecommended);
-  for (const t of TITLES) $<HTMLSelectElement>("title").add(new Option(t[0]!.toUpperCase() + t.slice(1), t));
-  if (!cfg.flight) $("travel-box").hidden = true;
-  $<HTMLInputElement>("p-travel").addEventListener("change", (e) => {
-    $("travel-fields").hidden = source().kind === "persona" || !(e.target as HTMLInputElement).checked;
-  });
 
-  async function checkVault() {
-    show("policy");
-    $("replace-note").textContent = `This replaces any earlier key this page made for ${AIS[harness].name}. Your other AIs keep theirs.`;
-    const state = $("vault-state");
-    const src = source();
-    const credits = await session!.availableCredits().catch(() => null);
-    $("balance").textContent = credits === null ? "" : fundingPlan(credits).enough
-      ? `Your Terminal 3 account has ${Math.floor(credits)} credits. Your AI's key gets ${fundingPlan(credits).amount} of them.`
-      : `Your Terminal 3 account has ${Math.floor(credits)} credits, not enough to fund your AI's key. Get free sandbox credits at ${CLAIM_PAGE} with this email.`;
-    if (src.kind === "persona") {
-      state.textContent = `Using the sample persona ${persona()?.label ?? src.id}. Not a real person.`;
-      return;
-    }
-    state.textContent = "Looking for your sealed passport…";
-    try {
-      const status = await session!.scannerStatus(src.requestId);
-      state.textContent = status !== null && passportReceived(status)
-        ? "✓ Passport found in your vault (checked by the enclave; this page never sees its values)."
-        : "Your vault doesn't have this passport scan yet. Finish 'Seal and send' in the scanner, signed in with this same email.";
-    } catch (err) {
-      state.textContent = `Couldn't check the vault: ${(err as Error).message}`;
-    }
-  }
-
-  /** What step 5 shows; kept so the downloads match what was just connected. */
-  let connected: { harness: Harness; agentDid: string; travel: boolean; src: DataSource } | null = null;
-
-  $("connect").addEventListener("click", async () => {
-    const btn = $<HTMLButtonElement>("connect");
-    const travel = Boolean(cfg.flight) && $<HTMLInputElement>("p-travel").checked;
-    const src = source();
-    const choices = policyChoices();
-    const policy = buildPolicy(src, choices.dailyLimit);
-    const checks = checksFor(choices);
-    const p = persona();
-    let traveller: { title: string; phone_number: string; passport?: Record<string, string> } | null = null;
-    if (travel && src.kind === "persona" && p) traveller = personaTraveller(p);
-    if (travel && src.kind === "scan") {
-      const title = $<HTMLSelectElement>("title").value;
-      const phone = normalisePhone($<HTMLInputElement>("phone").value);
-      if (!title) return say("Choose your title for flight bookings.", true);
-      if (!phone) return say("Enter your phone in international format, e.g. +6591234567.", true);
-      traveller = { title, phone_number: phone };
-    }
-
-    btn.disabled = true;
+  async function setUp() {
+    if (!isLiveIntent(intent) || !session) return;
+    show("done");
+    $("setup-box").hidden = false;
+    $("connect-box").hidden = true;
+    $("credits-box").hidden = true;
+    ticks.textContent = "";
+    const live: LiveIntent = intent;
+    const p = persona()!;
+    const src: DataSource = { kind: "persona", id: p.id };
+    const travel = live === "passport" && Boolean(cfg.flight);
     let step = "";
-    const at = (name: string, text: string) => { step = name; say(text); };
+    const at = (name: string, text: string) => { step = name; tick(text); };
     try {
-      if (src.kind === "scan") {
-        at("checking the passport scan", "Checking the passport scan…");
-        const st = await session!.scannerStatus(src.requestId).catch(() => null);
-        if (st === null || !passportReceived(st)) {
-          btn.disabled = false;
-          return say("Your vault doesn't have this passport scan yet. Finish 'Seal and send' in the scanner first, or use a sample persona.", true);
-        }
-        at("granting read access to your vault", "Letting the vault read your passport, inside the enclave…");
-        await session!.grantVaultRead(cfg, travel);
-      }
-      at("saving what your AI may ask", "Saving what your AI may ask…");
-      await session!.setPolicy(cfg, policy);
-      // Re-running setup keeps checks the user already approved.
-      const have = new Set((await session!.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name));
-      for (const c of checks) if (!have.has(c.name)) await session!.addCheck(cfg, c);
-      if (traveller) {
-        at("saving your traveller details", "Saving the traveller details inside the enclave…");
-        await session!.saveTraveller(cfg, traveller);
-      }
-      const signedInMinds = harness === "minds" && minds?.signedIn();
-      // The key is funded from the user's own Terminal 3 account (on testnet, the free sandbox account).
-      at("checking your credits", "Checking your Terminal 3 credits…");
-      const credits = await session!.availableCredits();
+      at("checking your credits", "Checking your free credits");
+      const credits = await session.availableCredits();
       const plan = fundingPlan(credits);
       if (!plan.enough) {
-        btn.disabled = false;
-        return say(`Your Terminal 3 account has ${Math.floor(credits)} credits; your AI's key needs at least ${KEEP_FOR_USER + 100}. Get free sandbox credits at ${CLAIM_PAGE} with this same email, then press the button again.`, true);
+        $("credits-have").textContent = `${Math.floor(credits)} credits; you need at least ${KEEP_FOR_USER + 100}`;
+        $("credits-box").hidden = false;
+        return;
       }
-      at(`retiring ${AIS[harness].name}'s earlier key`, `Retiring any earlier ${AIS[harness].name} key…`);
-      await session!.retireKeys(cfg, keysReplacedBy(await session!.vaultKeys(cfg), harness));
-      at("creating your AI's key", "Creating your AI's key…");
-      const agent = { ...(await session!.createVaultAgent(harness)), credits: plan.amount };
+      at("filling your vault", "Filling your vault with sample data");
+      await session.setPolicy(cfg, buildPolicy(src, RECOMMENDED.dailyLimit, live));
+      const have = new Set((await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name));
+      at("choosing what your AI may ask", "Choosing what your AI may ask");
+      for (const c of checksForIntent(live, p)) if (!have.has(c.name)) await session.addCheck(cfg, c);
+      if (travel) await session.saveTraveller(cfg, personaTraveller(p));
+      at("making your AI's pass", `Making ${AIS[harness].name}'s pass`);
+      await session.retireKeys(cfg, keysReplacedBy(await session.vaultKeys(cfg), harness));
+      const agent = await session.createVaultAgent(harness);
       // Show the key before anything else can fail: it can't be fetched again.
       $("agent-key").textContent = agent.apiKey;
       store.set(`agent:${harness}`, agent.agentDid);
-      show("done");
-      at("granting your AI's key", "Granting the key only the functions you chose…");
-      await session!.grantAgent(cfg, agent.agentDid, travel);
-      at("funding your AI's key", `Moving ${plan.amount} credits from your account to your AI's key…`);
-      await session!.fundAgent(agent.agentDid, plan.amount);
-      connected = { harness, agentDid: agent.agentDid, travel, src };
-      const message = connectMessage(cfg, harness, session!.did, agent.agentDid, travel, src);
+      await session.grantAgent(cfg, agent.agentDid, travel);
+      at("adding credits", "Adding credits to the pass");
+      await session.fundAgent(agent.agentDid, plan.amount);
+      connected = { harness, agentDid: agent.agentDid, travel, src, at: Date.now() - 60_000 };
+      const message = connectMessage(cfg, harness, session.did, agent.agentDid, travel, src);
       $("settings").textContent = message;
       let sent = false;
-      if (signedInMinds && mindId) {
-        at("connecting your Mind", "Sending your Mind its settings…");
-        await minds!.equip(cfg, mindId).catch(() => [] as string[]);
-        sent = await minds!.tell(mindId, message).then(() => true, () => false);
+      if (harness === "minds" && minds?.signedIn() && mindId) {
+        at("telling your Mind", "Sending your Mind its settings");
+        await minds.equip(cfg, mindId).catch(() => [] as string[]);
+        sent = await minds.tell(mindId, message).then(() => true, () => false);
       }
-      doneSteps(harness, sent, agent.credits);
-      showKit();
+      tick("All set");
+      showConnect(sent);
       track("connected", harness);
-      say("Done. Follow the steps above to give your AI its key.");
     } catch (err) {
-      btn.disabled = false;
       const msg = (err as Error).message;
       say(`Setup stopped while ${step}: ${msg}.${errorHint(msg)}`, true);
+      $("credits-box").hidden = true;
+      const retry = el("button", { type: "button", textContent: "Try again" });
+      retry.addEventListener("click", () => { say(""); void setUp(); });
+      ticks.append(el("li", { className: "retry" }));
+      ticks.lastElementChild!.append(retry);
     }
-  });
+  }
+  $("setup-retry").addEventListener("click", () => void setUp());
+
+  function showConnect(sent: boolean) {
+    $("setup-box").hidden = true;
+    $("connect-box").hidden = false;
+    const name = AIS[harness].name;
+    $("connect-title").textContent = `Give ${name} its pass`;
+    $("give-title").textContent = `Give it to ${name}`;
+    doneSteps(harness, sent);
+    showKit();
+    // AIs without a download are given the settings by paste, so show them.
+    $<HTMLDetailsElement>("settings-box").open = !AIS[harness].kit;
+    const tries = $("try-list");
+    tries.textContent = "";
+    for (const ex of INTENT_INFO[intent].examples) tries.append(el("li", { textContent: `"${ex}"` }));
+    $("launch-box").hidden = true;
+    void watchFirstAnswer();
+  }
+
+  /** Waits for the AI's first answer from the vault, then celebrates and offers the launch. */
+  async function watchFirstAnswer() {
+    const text = $("watch-text");
+    const watch = $("watch");
+    watch.className = "watch";
+    text.textContent = `Waiting for ${AIS[harness].name}'s first question…`;
+    const c = connected;
+    if (!c || !session) return;
+    for (let i = 0; i < 180 && connected === c; i++) {
+      const answered = await session.firstAnswer(c.agentDid, c.at);
+      if (answered === null) {
+        text.textContent = `When ${AIS[harness].name} has answered, come back here.`;
+        watch.className = "watch idle";
+        launchCta($("launch-box"), intent);
+        return;
+      }
+      if (answered) {
+        watch.className = "watch yay";
+        text.textContent = `🎉 ${AIS[harness].name} just answered from your vault, without seeing a thing.`;
+        track("answered", harness);
+        launchCta($("launch-box"), intent);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+    if (connected === c) {
+      watch.className = "watch idle";
+      text.textContent = `No question from ${AIS[harness].name} yet. Ask it one of the questions above.`;
+      launchCta($("launch-box"), intent);
+    }
+  }
 
   /** The per-AI download (workflow, skill folder, GPT instructions), built here from the settings. Never holds the key. */
   function showKit() {
@@ -373,33 +447,25 @@ async function main() {
     box.hidden = false;
   }
 
-  function doneSteps(h: Harness, sent: boolean, credits: number) {
-    $("done-summary").textContent = `Your AI's key has ${credits} credits from your Terminal 3 account. Top it up from the manage page when it runs low.`;
+  function doneSteps(h: Harness, sent: boolean) {
     const list = $("done-steps");
     list.textContent = "";
     const step = (...parts: (string | Node)[]) => { const li = el("li"); li.append(...parts); list.append(li); };
-    const guide = el("a", { href: guideUrl(cfg, h), target: "_blank", rel: "noopener", textContent: "its guide" });
-    const ask = () => step("Ask it: ", el("strong", { textContent: "\"Use Only Vault AI: am I over 18?\"" }));
+    const guide = el("a", { href: guideUrl(cfg, h), target: "_blank", rel: "noopener", textContent: "the guide" });
     if (h === "minds") {
       step(sent
-        ? `We've sent your Mind the settings below, in a new conversation called "${conversationAlias(mindId)}". If you talk to your Mind somewhere else (the Builder chat or Telegram), paste them there too: each conversation only knows what was said in it.`
-        : "Paste the settings below into the chat where you talk to your Mind (the Builder chat or Telegram).");
-      step("If your Mind doesn't have the Only Vault AI skill yet, the settings tell it to build it from ", guide, ".");
-      step("Then send it the key, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <key>" }), ". Delete that message once it says it's saved.");
-      ask();
-      step("Lost the settings later? The manage page always shows them again.");
+        ? `We've sent your Mind a message in a conversation called "${conversationAlias(mindId)}". Talk to it somewhere else? Paste the settings below there too.`
+        : "Paste the settings below into the chat where you talk to your Mind.");
+      step("Then send it the pass, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <pass>" }), ". Delete that message once it says it's saved.");
     } else if (h === "muse") {
-      step("Paste the settings below into Muse. They ask it to create the Only Vault AI custom connector and read ", guide, ".");
-      step("When Muse asks for the key, press Copy key below and paste it into Muse's secure credential field, not the chat. Paste it exactly: about 73 characters, one dot in the middle, no spaces.");
-      ask();
+      step("Paste the settings below into Muse. It will set up the Only Vault AI connector.");
+      step("When Muse asks for the key, paste the pass into its secure credential field, not the chat.");
     } else if (AIS[h].kit) {
-      step("Download the files below and follow ", guide, ". The settings are already filled in.");
-      step("Put the key where the guide says, never in a chat or a file you share.");
-      ask();
+      step("Download the file below. Your settings are already in it.");
+      step("Follow ", guide, " to add it and put the pass where it says. Never in a chat.");
     } else {
-      step("Give your AI the settings below and ", guide, ": the API, the rules and the calls.");
-      step("Put the key in your AI's secret store, used only as the X-T3N-Api-Key header to the node.");
-      ask();
+      step("Give your AI the settings below and ", guide, ".");
+      step("Put the pass in your AI's secret store.");
     }
   }
 
@@ -411,13 +477,12 @@ async function main() {
   $("another-ai").addEventListener("click", (e) => {
     e.preventDefault();
     connected = null;
-    $<HTMLButtonElement>("connect").disabled = false;
     $("agent-key").textContent = "";
     show("ai");
-    say("Pick the next AI. Your vault, your checks and your other AIs stay as they are.");
+    say("Pick the next AI. Your vault and your other AIs stay as they are.");
   });
 
-  // Manage: each connected AI (settings, top-up, disconnect), checks, daily limit, forget.
+  // Manage: each connected AI (settings, top-up, disconnect), questions, daily limit, forget.
   let managePolicy: Policy | null = null;
   let manageSettings: object | null = null;
   async function loadManage() {
@@ -426,11 +491,12 @@ async function main() {
       const { policy, checks } = await session!.getPolicy(cfg);
       managePolicy = policy;
       $("m-state").textContent = policy
-        ? `Your vault is set up${policy.persona ? `, using the sample persona "${policy.persona}"` : ""}.`
-        : "No vault set up on this account yet. Start setup from the beginning.";
+        ? `Your vault is set up${policy.persona ? ` with sample data (${policy.persona})` : ""}.`
+        : "No vault set up on this account yet. Start from the beginning.";
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
       renderAis(await session!.vaultKeys(cfg));
+      launchCta($("m-launch"), policy?.intent ?? "-");
     } catch (err) {
       $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
     }
@@ -443,36 +509,38 @@ async function main() {
     const box = $("m-ais");
     box.textContent = "";
     $("m-settings-box").hidden = true;
-    if (!keys.length) box.append(el("p", { className: "hint", textContent: "No AI is connected. Connect one to give it a key." }));
+    if (!keys.length) box.append(el("p", { className: "hint", textContent: "No AI is connected. Connect one to give it a pass." }));
     for (const k of keys) {
-      const card = el("div", { className: "ai-row" });
-      const name = k.harness ? AIS[k.harness].name : "Older key";
+      const row = el("div", { className: "ai-row" });
+      const name = k.harness ? AIS[k.harness].name : "Older pass";
       const meta = [
-        k.created ? `connected ${k.created} UTC` : "made before this page named its keys",
-        `key …${k.did.slice(-6)}`,
-        k.travel ? "flights on" : "checks only",
+        k.created ? `connected ${k.created} UTC` : "made before this page named its passes",
+        `pass …${k.did.slice(-6)}`,
       ].join(" · ");
-      card.append(el("strong", { textContent: name }), el("p", { className: "hint", textContent: meta }));
+      row.append(el("span", { className: `badge b-${k.harness ?? "other"}`, textContent: name[0]!, ariaHidden: "true" }));
+      const body = el("div");
+      body.append(el("strong", { textContent: name }), el("p", { className: "hint", textContent: meta }));
       const button = (label: string, run: () => unknown, secondary = true) => {
         const b = el("button", { className: secondary ? "small secondary" : "small", type: "button", textContent: label });
         b.addEventListener("click", () => void run());
-        card.append(b, " ");
+        body.append(b, " ");
       };
       button("Settings", () => showSettings(k), false);
       button("Add credits", () => topUp(k));
       button("Disconnect", () => disconnect(k, name));
-      box.append(card);
+      row.append(body);
+      box.append(row);
     }
   }
 
   /** One AI's settings, rebuilt from the account, so a user who lost the setup page's copy can paste them again. Never the key. */
   function showSettings(k: VaultKey) {
-    if (!managePolicy) return say("No vault set up yet. Start setup from the beginning.", true);
+    if (!managePolicy) return say("No vault set up yet. Start from the beginning.", true);
     const h = k.harness ?? "other";
     const src = policySource(managePolicy);
     $("m-settings").textContent = connectMessage(cfg, h, session!.did, k.did, k.travel, src);
     manageSettings = settingsJson(cfg, h, session!.did, k.did, k.travel, src);
-    $("m-settings-key").textContent = `Settings for ${k.harness ? AIS[k.harness].name : "the older key"} (key …${k.did.slice(-6)}).`;
+    $("m-settings-key").textContent = `Settings for ${k.harness ? AIS[k.harness].name : "the older pass"} (pass …${k.did.slice(-6)}).`;
     $("m-settings-box").hidden = false;
     $("m-settings-box").scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
@@ -480,15 +548,14 @@ async function main() {
     if (manageSettings) download("only-vault-settings.json", JSON.stringify(manageSettings, null, 2) + "\n", "application/json");
   });
 
-  /** Tops up one AI's key from the user's own balance. */
   async function topUp(k: VaultKey) {
     try {
       const credits = await session!.availableCredits();
       const amount = Math.min(500, Math.floor(credits - KEEP_FOR_USER));
-      if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free sandbox credits at ${CLAIM_PAGE}.`, true);
+      if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free test credits at ${CLAIM_PAGE}.`, true);
       say("Adding credits from your account…");
       await session!.fundAgent(k.did, amount);
-      say(`Added ${amount} credits to the key …${k.did.slice(-6)}. Ask your AI to try again.`);
+      say(`Added ${amount} credits to the pass …${k.did.slice(-6)}. Ask your AI to try again.`);
     } catch (err) {
       const msg = (err as Error).message;
       say(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
@@ -496,7 +563,7 @@ async function main() {
   }
 
   async function disconnect(k: VaultKey, name: string) {
-    if (!confirm(`Stop ${name} (key …${k.did.slice(-6)}) using your vault? Your other AIs keep their keys.`)) return;
+    if (!confirm(`Stop ${name} (pass …${k.did.slice(-6)}) using your vault? Your other AIs keep theirs.`)) return;
     try {
       await session!.retireKeys(cfg, [k.did]);
       say(`${name} can no longer use your vault.`);
@@ -518,10 +585,10 @@ async function main() {
   }
   /** A check as the user sees it. Built with textContent only: names and purposes come from an AI. */
   function checkCard(c: CheckView): HTMLElement {
-    const card = el("div", { className: `check-card ${c.status}` });
+    const box = el("div", { className: `check-card ${c.status}` });
     const learn = el("ul");
     for (const l of c.learns) learn.append(el("li", { textContent: l }));
-    card.append(
+    box.append(
       el("strong", { textContent: c.name }),
       el("p", { textContent: c.purpose }),
       el("p", { className: "hint", textContent: "Your AI could learn:" }),
@@ -533,59 +600,65 @@ async function main() {
     };
     if (c.status === "pending") {
       const yes = el("button", { className: "small", textContent: "Approve" });
-      yes.addEventListener("click", () => void act("Approve", () => session!.approveCheck(cfg, c.name), `Approved. Your AI can now run ${c.name}.`));
-      card.append(yes);
+      yes.addEventListener("click", () => void act("Approve", () => session!.approveCheck(cfg, c.name), `Approved. Your AI can now ask ${c.name}.`));
+      box.append(yes);
     }
     const no = el("button", { className: "small secondary", textContent: c.status === "pending" ? "Decline" : "Remove" });
     no.addEventListener("click", () => void act("Remove", () => session!.removeCheck(cfg, c.name), `Removed ${c.name}.`));
-    card.append(no);
-    return card;
+    box.append(no);
+    return box;
   }
   $("m-save").addEventListener("click", async () => {
     try {
       const { policy } = await session!.getPolicy(cfg);
-      if (!policy) return say("No vault set up yet. Start setup from the beginning.", true);
-      await session!.setPolicy(cfg, buildPolicy(policySource(policy), Number($<HTMLInputElement>("m-limit").value) || DEFAULT_DAILY_LIMIT));
+      if (!policy) return say("No vault set up yet. Start from the beginning.", true);
+      const limit = Number($<HTMLInputElement>("m-limit").value) || DEFAULT_DAILY_LIMIT;
+      await session!.setPolicy(cfg, buildPolicy(policySource(policy), limit, policy.intent));
       say("Saved.");
     } catch (err) {
       say(`Couldn't save: ${(err as Error).message}`, true);
     }
   });
   $("m-revoke").addEventListener("click", async () => {
-    if (!confirm("Stop every AI key made by this page from using your vault?")) return;
+    if (!confirm("Stop every AI pass made by this page from using your vault?")) return;
     try {
       const n = await session!.retireVaultKeys(cfg);
-      say(n ? `Done. ${n} key(s) can no longer use your vault.` : "No AI keys had access.");
+      say(n ? `Done. ${n} pass(es) can no longer use your vault.` : "No AI passes had access.");
       await loadManage();
     } catch (err) {
       say(`Couldn't disconnect: ${(err as Error).message}`, true);
     }
   });
   $("m-forget").addEventListener("click", async () => {
-    if (!confirm("Delete your vault settings and travel details from Terminal 3, and disconnect every AI key?")) return;
+    if (!confirm("Delete your vault settings from Terminal 3, and disconnect every AI?")) return;
     try {
       await session!.retireVaultKeys(cfg);
       await session!.forget(cfg);
       renderChecks([]);
       renderAis([]);
-      say("Deleted. A scanned passport is still in your own vault; delete it in the scanner if you want it gone.");
+      say("Deleted.");
     } catch (err) {
       say(`Couldn't delete: ${(err as Error).message}`, true);
     }
   });
 
-  $("copy-key").addEventListener("click", copy("agent-key", "Key"));
+  $("copy-key").addEventListener("click", copy("agent-key", "Pass"));
   $("copy-settings").addEventListener("click", copy("settings", "Settings"));
   $("m-copy-settings").addEventListener("click", copy("m-settings", "Settings"));
 
   syncAi();
-  if (manageMode) show("signin");
+  if (manageMode) {
+    $("signin-back").hidden = true;
+    show("signin", false);
+    $("progress").hidden = true;
+    $("hero").hidden = true;
+  } else {
+    show("ai", false);
+  }
   // Resume after the Minds sign-in redirect.
   try {
     await minds?.completeRedirect();
-    if (minds?.signedIn() && !manageMode) {
-      await pickMind();
-    }
+    if (minds?.signedIn() && !manageMode) await pickMind();
   } catch (err) {
     say(`Minds sign-in didn't complete: ${(err as Error).message}`, true);
   }

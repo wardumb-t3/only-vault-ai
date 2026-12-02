@@ -1,10 +1,11 @@
 //! Only Vault AI, secured by Terminal 3: a personal data vault any AI can use
 //! without seeing the data. It can't leak what it can't see.
 //!
-//! The user scans their passport with the Private Doc Scanner, which seals it
-//! in their own tenant (`z:<user>:intake`), and lets this contract read that
-//! map with a cross-tenant `extraReadGrants` entry. On testnet they may pick a
-//! synthetic sample persona instead, which the operator wrote to `personas`. Questions are named checks
+//! The user scans their documents (a passport; bills and bank statements) with
+//! the Private Doc Scanner, which seals them in their own tenant
+//! (`z:<user>:intake`), and lets this contract read that map with a
+//! cross-tenant `extraReadGrants` entry. On testnet they may pick a synthetic
+//! sample persona instead, which the operator wrote to `personas`. Questions are named checks
 //! (see `claims`): data in a fixed format that this contract evaluates. An
 //! agent may propose a check; only the user approves it; then the agent runs it
 //! by name and gets one boolean. The contract imports no http interface, so
@@ -12,14 +13,15 @@
 //!
 //! Maps in the hosting tenant (create before first use, readable and writable
 //! by this contract): `policies` and `checks` (one record per user), `usage`
-//! (daily run counts, and dates asked of date-taking checks) and `personas`.
+//! (daily run counts, and run-time values asked each month), `personas`, and
+//! `launch` (who asked for a launch on real data; readable only by the operator).
 #![warn(clippy::style, missing_debug_implementations)]
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 extern crate alloc;
 
-/// Sample personas, and the Only Vault AI name. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.3.0";
+/// Bills and statements, run-time country lists and amounts, launch interest. MINOR while 0.x; MAJOR on a breaking change after 1.0.
+pub const CONTRACT_VERSION: &str = "0.4.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -42,7 +44,7 @@ mod vault {
     use alloc::string::{String, ToString};
     use alloc::vec::Vec;
 
-    use crate::claims::{self, CheckSet, Policy, Status};
+    use crate::claims::{self, CheckSet, LaunchList, Policy, Status};
     use crate::host::interfaces::{kv_store, logging};
     use crate::host::tenant::tenant_context;
 
@@ -106,19 +108,19 @@ mod vault {
         Ok(read::<u32>(claims::USAGE_MAP_TAIL, &claims::usage_key(user, today()), "usage counter")?.unwrap_or(0))
     }
 
-    /// The user's passport: their own scan from their intake map, or the
-    /// sample persona they picked. `None` when there is no scan, the read is
-    /// not granted, the scan is not theirs, or the persona doesn't exist.
-    fn scanned(user: &str, policy: &Policy) -> Result<Option<claims::ScannedPassport>, String> {
+    /// The user's data: their own scan from their intake map, or the sample
+    /// persona they picked. `None` when there is no scan, the read is not
+    /// granted, the scan is not theirs, or the persona doesn't exist.
+    fn scanned(user: &str, policy: &Policy) -> Result<Option<claims::VaultData>, String> {
         if let Some(name) = &policy.persona {
             return Ok(kv_store::get(&map(claims::PERSONAS_MAP_TAIL), name.as_bytes())?
-                .and_then(|record| claims::passport_from_persona(&record)));
+                .and_then(|record| claims::data_from_persona(&record)));
         }
         let Some(request_id) = &policy.scanner_request_id else { return Ok(None) };
         let vault = format!("z:{user}:{}", claims::SCANNER_INTAKE_MAP_TAIL);
         let key = claims::intake_key(request_id);
         match kv_store::get(&vault, key.as_bytes()) {
-            Ok(Some(record)) => Ok(claims::passport_from_scan(&record, user)),
+            Ok(Some(record)) => Ok(claims::data_from_scan(&record, user)),
             Ok(None) => Ok(None),
             Err(e) => {
                 // A missing read grant is the usual cause; the user re-runs setup.
@@ -211,10 +213,13 @@ mod vault {
         let policy: Option<Policy> = read(claims::POLICIES_MAP_TAIL, &user, "policy")?;
         let checks = load_checks(&user)?;
         let (on_file, left) = match &policy {
-            Some(p) => (scanned(&user, p)?.is_some(), p.daily_limit.saturating_sub(used_today(&user)?)),
-            None => (false, 0),
+            Some(p) => (
+                scanned(&user, p)?.map(|d| d.on_file()).unwrap_or_default(),
+                p.daily_limit.saturating_sub(used_today(&user)?),
+            ),
+            None => (Vec::new(), 0),
         };
-        to_json(&claims::state_output(policy.as_ref(), on_file, &checks, left))
+        to_json(&claims::state_output(policy.as_ref(), &on_file, &checks, left))
     }
 
     #[derive(serde::Deserialize)]
@@ -223,11 +228,18 @@ mod vault {
         name: String,
         #[serde(default)]
         date: Option<String>,
+        #[serde(default)]
+        countries: Option<Vec<String>>,
+        #[serde(default)]
+        amount: Option<u64>,
+        #[serde(default)]
+        currency: Option<String>,
     }
 
     pub fn run_check(input: &[u8]) -> Result<Vec<u8>, String> {
         let user = subject_hex("run-check")?;
-        let req: RunReq = serde_json::from_slice(input).map_err(|_| "run-check: input is { name, date? }".to_string())?;
+        let req: RunReq = serde_json::from_slice(input)
+            .map_err(|_| "run-check: input is { name, date?, countries?, amount?, currency? }".to_string())?;
         let policy: Policy = read(claims::POLICIES_MAP_TAIL, &user, "policy")?
             .ok_or("run-check: the user has not connected a vault; send them the setup link")?;
         let set = load_checks(&user)?;
@@ -236,14 +248,14 @@ mod vault {
             return Err(format!("run-check: {} is waiting for the user's approval", req.name));
         }
         let check = &stored.check;
-        let takes_date = check.tests().contains(&claims::Test::PassportValidOnGivenDate);
         let day = today();
-        let given = match (takes_date, req.date.as_deref()) {
-            (true, Some(d)) => Some(claims::parse_date(d).ok_or("run-check: date must be YYYY-MM-DD")?),
-            (true, None) => return Err("run-check: this check needs a date (YYYY-MM-DD)".to_string()),
-            (false, Some(_)) => return Err("run-check: this check takes no date".to_string()),
-            (false, None) => None,
-        };
+        let params = claims::run_params(
+            check,
+            req.date.as_deref(),
+            req.countries.as_deref(),
+            req.amount,
+            req.currency.as_deref(),
+        )?;
         let used = used_today(&user)?;
         if used >= policy.daily_limit {
             return Err(format!(
@@ -251,18 +263,75 @@ mod vault {
                 policy.daily_limit
             ));
         }
-        if let (Some(_), Some(d)) = (given, req.date.as_deref()) {
-            let key = claims::dates_key(&user, &check.name, day);
-            let mut asked: Vec<String> = read(claims::USAGE_MAP_TAIL, &key, "date log")?.unwrap_or_default();
-            claims::note_date(&mut asked, d)?;
+        for (kind, value, max) in claims::param_log(&params) {
+            let key = claims::param_key(&user, kind, &check.name, day);
+            let mut asked: Vec<String> = read(claims::USAGE_MAP_TAIL, &key, "run-time value log")?.unwrap_or_default();
+            claims::note_param(&mut asked, &value, max, kind)?;
             write(claims::USAGE_MAP_TAIL, &key, &asked)?;
         }
-        let passport = scanned(&user, &policy)?
-            .ok_or("run-check: no scanned passport is readable; the user re-runs setup to scan or reconnect it")?;
+        let data = scanned(&user, &policy)?
+            .ok_or("run-check: no scanned document is readable; the user re-runs setup to scan or reconnect it")?;
         write(claims::USAGE_MAP_TAIL, &claims::usage_key(&user, day), &(used + 1))?;
-        let (holds, reason) = claims::run(check, &passport, day, given);
+        let (holds, reason) = claims::run(check, &data, day, &params);
+        let offer = holds.is_some() && policy.persona.is_some() && first_offer(&user)?;
         logging::info("run-check: answered")?;
-        to_json(&claims::run_output(&check.name, holds, reason, policy.source(), day, policy.daily_limit - used - 1))
+        to_json(&claims::run_output(&check.name, holds, reason, policy.source(), day, policy.daily_limit - used - 1, offer))
+    }
+
+    /// True the first time a user on sample data gets an answer, unless they're already on the launch list.
+    fn first_offer(user: &str) -> Result<bool, String> {
+        let key = claims::offered_key(user);
+        if kv_store::get(&map(claims::LAUNCH_MAP_TAIL), key.as_bytes())?.is_some() {
+            return Ok(false);
+        }
+        write(claims::LAUNCH_MAP_TAIL, &key, &true)?;
+        let list: LaunchList = read(claims::LAUNCH_MAP_TAIL, claims::LAUNCH_LIST_KEY, "launch list")?.unwrap_or_default();
+        Ok(!list.entries.iter().any(|e| e.account == account(user)))
+    }
+
+    fn account(user_hex: &str) -> String {
+        format!("did:t3n:{user_hex}")
+    }
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct LaunchReq {
+        #[serde(default)]
+        ai: Option<String>,
+    }
+
+    /// The user (or their agent, when they said yes) asks for a launch on real data.
+    pub fn request_launch(input: &[u8]) -> Result<Vec<u8>, String> {
+        let user = subject_hex("request-launch")?;
+        let req: LaunchReq = if input.is_empty() {
+            LaunchReq { ai: None }
+        } else {
+            serde_json::from_slice(input).map_err(|_| "request-launch: input is { ai? }".to_string())?
+        };
+        let policy: Option<Policy> = read(claims::POLICIES_MAP_TAIL, &user, "policy")?;
+        let data = policy.and_then(|p| p.intent).unwrap_or_else(|| "unknown".to_string());
+        let mut list: LaunchList = read(claims::LAUNCH_MAP_TAIL, claims::LAUNCH_LIST_KEY, "launch list")?.unwrap_or_default();
+        let added = list.join(claims::LaunchEntry {
+            account: account(&user),
+            ai: claims::launch_ai(req.ai.as_deref()),
+            data,
+            on: claims::format_date(today()),
+        });
+        if added {
+            write(claims::LAUNCH_MAP_TAIL, claims::LAUNCH_LIST_KEY, &list)?;
+        }
+        logging::info("request-launch: recorded")?;
+        to_json(&serde_json::json!({ "on_priority_list": true, "already": !added, "message": claims::LAUNCH_DONE }))
+    }
+
+    /// The priority list and its totals. Only the operator, calling for itself.
+    pub fn launch_interest() -> Result<Vec<u8>, String> {
+        let user = self_hex("launch-interest")?;
+        if user != hex::encode(tenant_context::tenant_did()) {
+            return Err("launch-interest: only the operator can read this".to_string());
+        }
+        let list: LaunchList = read(claims::LAUNCH_MAP_TAIL, claims::LAUNCH_LIST_KEY, "launch list")?.unwrap_or_default();
+        to_json(&list.summary())
     }
 }
 
@@ -302,6 +371,14 @@ impl exports::z::only_vault_ai::contracts::Guest for Component {
 
     fn run_check(req: exports::z::only_vault_ai::contracts::GenericInput) -> Result<alloc::vec::Vec<u8>, alloc::string::String> {
         vault::run_check(&req.input.ok_or("run-check: missing input")?)
+    }
+
+    fn request_launch(req: exports::z::only_vault_ai::contracts::GenericInput) -> Result<alloc::vec::Vec<u8>, alloc::string::String> {
+        vault::request_launch(&req.input.unwrap_or_default())
+    }
+
+    fn launch_interest(_req: exports::z::only_vault_ai::contracts::GenericInput) -> Result<alloc::vec::Vec<u8>, alloc::string::String> {
+        vault::launch_interest()
     }
 
 }
