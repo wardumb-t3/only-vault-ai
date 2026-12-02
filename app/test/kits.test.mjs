@@ -151,6 +151,9 @@ test("each kind of data gets its own sample answers and questions", async () => 
   const alex = personas.find((p) => p.id === "alex");
   const today = new Date("2026-12-02T00:00:00Z");
   assert.deepEqual(previewAnswers("passport", alex, today).map((a) => a.yes), [true, true, true]);
+  assert.match(previewAnswers("passport", alex, today)[0].a, /^Cheapest: 14 Jan/);
+  const jo = personas.find((p) => p.id === "jo");
+  assert.match(previewAnswers("passport", jo, today)[0].a, /Renew it first/, "Jo's passport runs out on 20 Jan 2027");
   const fin = previewAnswers("finance", alex, today);
   assert.equal(fin[0].a, "You qualify for Everyday Card and Rewards Card. Not Premier Card: it needs SGD 100,000 a year.");
   assert.match(fin[1].a, /^Merlion Bank and Lion Home Loans would consider you\. About SGD 315,000 to SGD 360,000/);
@@ -166,7 +169,7 @@ test("each kind of data gets its own sample answers and questions", async () => 
   const { personaTitle } = await import("../src/flow.ts");
   assert.equal(personaTitle(alex), "Persona: Alex");
   assert.equal(buildPolicy({ kind: "persona", id: "alex" }, 20, "finance").intent, "finance");
-  assert.equal(INTENT_INFO.passport.examples[0], "Book me a flight to Tokyo. Do I need a visa?");
+  assert.match(INTENT_INFO.passport.examples[0], /cheapest flight from Singapore to Tokyo/);
   assert.equal(INTENT_INFO.finance.examples[0], "Find me the credit cards I'm eligible for.");
   for (const p of personas) {
     assert.ok(p.bills && p.bills.income_currency.length === 3, p.id);

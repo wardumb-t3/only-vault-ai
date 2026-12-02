@@ -205,7 +205,7 @@ export interface IntentInfo {
 export const INTENT_INFO: Record<Intent, IntentInfo> = {
   passport: {
     id: "passport", emoji: "🛂", title: "ID and passport", caption: "Travel, age checks, sign-ups",
-    examples: ["Book me a flight to Tokyo. Do I need a visa?", "Am I old enough for this 18+ event?"],
+    examples: ["Find me the cheapest flight from Singapore to Tokyo in January 2027 and book me on it.", "Do I need a visa for Japan?"],
   },
   finance: {
     id: "finance", emoji: "🧾", title: "Bills and bank statements", caption: "Loans, credit cards, renting",
@@ -717,16 +717,34 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
     if (t.slice(5) < dob.slice(5)) years -= 1;
     return years;
   })();
-  const yn = (q: string, yes: boolean): PreviewAnswer => ({ q, a: yes ? "Yes" : "No", yes });
-  if (intent === "passport") {
-    const inSixMonths = new Date(today.getTime() + 183 * 86_400_000).toISOString().slice(0, 10);
-    return [
-      yn("Am I over 18?", age >= 18),
-      yn("Can I enter Japan without a visa?", JAPAN_VISA_FREE.has(p.passport.nationality)),
-      yn("Is my passport valid for 6 more months?", p.passport.date_of_expiry >= inSixMonths),
-    ];
-  }
+  if (intent === "passport") return passportAnswers(p, age);
   return financeAnswers(p, age);
+}
+
+/**
+ * The passport preview: a booking, a visa question and an age check. The
+ * flight is a made-up test fare; on testnet holds are Duffel test orders.
+ */
+function passportAnswers(p: Persona, age: number): PreviewAnswer[] {
+  const tick = (ok: boolean) => (ok ? "✓" : "✗");
+  const returnDate = "2027-01-21";
+  const valid = p.passport.date_of_expiry >= returnDate;
+  const visaFree = JAPAN_VISA_FREE.has(p.passport.nationality);
+  const flightA = !valid
+    ? "Your passport runs out before you'd fly back, so I haven't booked. Renew it first."
+    : !visaFree
+      ? "Your passport needs a visa for Japan, so I haven't booked yet. Want help with the visa first?"
+      : "Cheapest: 14 Jan, Duffel Airways, SGD 386 return. Held on your passport: pay by 16 Jan to confirm.";
+  return [
+    {
+      q: "Find me the cheapest flight from Singapore to Tokyo in January 2027 and book me on it.",
+      a: flightA,
+      yes: valid && visaFree,
+      how: `Asked the vault: passport valid on the return date? ${tick(valid)} · visa-free for Japan? ${tick(visaFree)}. Your passport went from the vault to the airline, never through your AI`,
+    },
+    { q: "Do I need a visa for Japan?", a: visaFree ? "No visa needed for your passport" : "Yes, your passport needs a visa", yes: visaFree },
+    { q: "Am I old enough for this 18+ event?", a: age >= 18 ? "Yes" : "No", yes: age >= 18 },
+  ];
 }
 
 /**
