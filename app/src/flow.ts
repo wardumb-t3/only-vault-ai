@@ -165,6 +165,13 @@ export interface Persona {
     date_of_expiry: string;
   };
   bills: { residence_country: string; address_proof_age_days: number; annual_income: number; income_currency: string };
+  /** Shown on the page only, so the sample reads like real documents. Not sealed: no check reads it. */
+  details: {
+    address: string[];
+    utility: { provider: string; account: string };
+    bank: { name: string; account_ending: string; employer: string };
+    place_of_birth: string;
+  };
   unconfirmed?: string[];
 }
 
@@ -219,22 +226,82 @@ export function checksForIntent(intent: LiveIntent, p: Persona | undefined): Che
   ];
 }
 
-const COUNTRY_NAMES: Record<string, string> = {
-  GBR: "British", USA: "American", SGP: "Singaporean", FRA: "French", JPN: "Japanese",
-};
 const PLACE_NAMES: Record<string, string> = { GBR: "the UK", USA: "the US", SGP: "Singapore", FRA: "France", JPN: "Japan" };
 
-/** How the page names a sample person: "Sample Persona Alex". */
+/** How the page names a sample person: "Persona: Alex". */
 export const personaTitle = (p: Persona) =>
-  `Sample Persona ${p.passport.given_names[0]}${p.passport.given_names.slice(1).toLowerCase()}`;
+  `Persona: ${p.passport.given_names[0]}${p.passport.given_names.slice(1).toLowerCase()}`;
 
-/** The sample person, in plain words, for the kind of data picked. Sample data is public, so showing it is fine. */
-export function personaFacts(p: Persona, intent: LiveIntent): string[] {
-  if (intent === "passport") {
-    return [`${COUNTRY_NAMES[p.passport.nationality] ?? p.passport.nationality} passport`, `born ${p.passport.date_of_birth.slice(0, 4)}`, `valid to ${p.passport.date_of_expiry.slice(0, 4)}`];
-  }
-  const income = p.bills.annual_income.toLocaleString("en-GB");
-  return [`lives in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country}`, `earns ${p.bills.income_currency} ${income} a year`, `latest bill ${p.bills.address_proof_age_days} days old`];
+/** A sample document as the page shows it: a title and its fields, as read from the document. */
+export interface SampleDoc {
+  kind: "passport" | "bill" | "bank" | "health" | "birth";
+  title: string;
+  issuer: string;
+  fields: [string, string][];
+  /** The machine-readable line at the foot of a passport. */
+  mrz?: string;
+}
+
+const COUNTRY_FULL: Record<string, string> = {
+  GBR: "United Kingdom", USA: "United States", SGP: "Singapore", FRA: "France", JPN: "Japan",
+};
+
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const daysBefore = (today: Date, n: number) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+const money = (cur: string, n: number) => `${cur} ${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The sample person's documents for the kind of data picked, filled in as if read from the real thing. Sample data is public. */
+export function sampleDocuments(p: Persona, intent: LiveIntent, today = new Date()): SampleDoc[] {
+  const pp = p.passport;
+  const name = `${pp.given_names[0]}${pp.given_names.slice(1).toLowerCase()} ${pp.surname[0]}${pp.surname.slice(1).toLowerCase()}`;
+  const passport: SampleDoc = {
+    kind: "passport",
+    title: "Passport",
+    issuer: COUNTRY_FULL[pp.issuing_country] ?? pp.issuing_country,
+    fields: [
+      ["Surname", pp.surname],
+      ["Given names", pp.given_names],
+      ["Nationality", COUNTRY_FULL[pp.nationality] ?? pp.nationality],
+      ["Date of birth", longDate(pp.date_of_birth)],
+      ["Sex", pp.sex],
+      ["Place of birth", p.details.place_of_birth],
+      ["Passport no.", pp.number],
+      ["Date of expiry", longDate(pp.date_of_expiry)],
+    ],
+    mrz: `P<${pp.issuing_country}${pp.surname}<<${pp.given_names}`.padEnd(44, "<").slice(0, 44),
+  };
+  if (intent === "passport") return [passport];
+  const b = p.bills;
+  const d = p.details;
+  const billDate = daysBefore(today, b.address_proof_age_days);
+  const monthly = b.annual_income / 12;
+  const periodEnd = daysBefore(today, today.getUTCDate());
+  const bill: SampleDoc = {
+    kind: "bill",
+    title: "Electricity bill",
+    issuer: d.utility.provider,
+    fields: [
+      ["Account holder", name],
+      ["Service address", d.address.join(", ")],
+      ["Account no.", d.utility.account],
+      ["Bill date", longDate(billDate)],
+      ["Amount due", money(b.income_currency, b.income_currency === "JPY" ? 9840 : 86.4)],
+    ],
+  };
+  const bank: SampleDoc = {
+    kind: "bank",
+    title: "Bank statement",
+    issuer: d.bank.name,
+    fields: [
+      ["Account holder", name],
+      ["Account", `Savings ····${d.bank.account_ending}`],
+      ["Period", `${longDate(periodEnd.slice(0, 8) + "01")} – ${longDate(periodEnd)}`],
+      ["Salary credit", monthly > 0 ? `${money(b.income_currency, monthly)} from ${d.bank.employer}` : "None this month"],
+      ["Yearly income", monthly > 0 ? money(b.income_currency, b.annual_income) : "None"],
+    ],
+  };
+  return [bill, bank, passport];
 }
 
 /** The checks the setup page adds for the user's choices. Names match the contract's recommended set. */
@@ -580,11 +647,28 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
 
 /** The health preview: a sample family record and what the vault would answer. Not connected yet. */
 export const HEALTH_PREVIEW = {
-  title: "Sample Persona Mia",
-  facts: ["age 4", "8 vaccinations on record", "next clinic visit booked"],
+  title: "Persona: Mia",
+  documents: [
+    {
+      kind: "birth", title: "Birth certificate", issuer: "Registry of Births (sample)",
+      fields: [["Name", "Mia Sample"], ["Date of birth", "12 Mar 2022"], ["Place of birth", "Sample General Hospital"], ["Parent", "Alex Sample"]],
+    },
+    {
+      kind: "health", title: "Vaccination record", issuer: "Sample Family Clinic",
+      fields: [
+        ["Hepatitis B", "3 doses · last 12 Sep 2022"],
+        ["DTaP-IPV-Hib", "3 doses + booster · last 20 Jun 2023"],
+        ["Pneumococcal", "3 doses · last 18 Mar 2023"],
+        ["MMR", "dose 1 · 15 Mar 2023"],
+        ["Varicella", "dose 1 · 15 Mar 2023"],
+        ["Yellow fever", "not given"],
+        ["Next appointment", "Wed 16 Dec 2026, 10:30"],
+      ],
+    },
+  ] as SampleDoc[],
   answers: [
     { q: "When is Mia's next vaccination?", a: "MMR dose 2, due from 12 March", yes: null },
     { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
-    { q: "When's our next appointment?", a: "Tuesday 16 December, 10:30", yes: null },
+    { q: "When's our next appointment?", a: "Wednesday 16 December, 10:30", yes: null },
   ] as PreviewAnswer[],
 };

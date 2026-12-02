@@ -146,7 +146,7 @@ test("only AIs with a kit get downloads", () => {
 });
 
 test("each kind of data gets its own sample answers and questions", async () => {
-  const { checksForIntent, previewAnswers, personaFacts, buildPolicy, INTENT_INFO } = await import("../src/flow.ts");
+  const { checksForIntent, previewAnswers, sampleDocuments, buildPolicy, INTENT_INFO } = await import("../src/flow.ts");
   const personas = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
   const alex = personas.find((p) => p.id === "alex");
   const today = new Date("2026-12-02T00:00:00Z");
@@ -154,9 +154,13 @@ test("each kind of data gets its own sample answers and questions", async () => 
   assert.deepEqual(previewAnswers("finance", alex, today).map((a) => a.yes), [true, true, false, true]);
   assert.deepEqual(checksForIntent("passport", alex).map((c) => c.name), ["over-18", "passport-valid-for-trip", "visa-free-entry"]);
   assert.deepEqual(checksForIntent("finance", alex).map((c) => c.name), ["over-21", "lives-in-sgp", "address-proof-recent", "income-at-least"]);
-  assert.ok(personaFacts(alex, "finance").includes("earns SGD 72,000 a year"));
+  const docs = sampleDocuments(alex, "finance", today);
+  assert.deepEqual(docs.map((d) => d.kind), ["bill", "bank", "passport"]);
+  assert.deepEqual(Object.fromEntries(docs[1].fields)["Yearly income"], "SGD 72,000.00");
+  assert.equal(Object.fromEntries(docs[0].fields)["Bill date"], "12 Nov 2026", "20 days before today");
+  assert.equal(sampleDocuments(alex, "passport", today)[0].mrz.length, 44);
   const { personaTitle } = await import("../src/flow.ts");
-  assert.equal(personaTitle(alex), "Sample Persona Alex");
+  assert.equal(personaTitle(alex), "Persona: Alex");
   assert.equal(buildPolicy({ kind: "persona", id: "alex" }, 20, "finance").intent, "finance");
   assert.equal(INTENT_INFO.passport.examples[0], "Book me a flight to Tokyo. Do I need a visa?");
   assert.equal(INTENT_INFO.finance.examples[0], "Am I eligible for any of these loans or credit cards?");

@@ -134,6 +134,18 @@ label.intent strong { font-size: .98rem; }
 .sample { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .sample-head { display: flex; align-items: center; gap: 10px; }
 .sample-head strong { font-size: 1rem; }
+.docs { display: grid; gap: 10px; }
+.doc { border-radius: 16px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+.doc-top { display: flex; align-items: baseline; gap: 8px; padding: .55rem .8rem; background: var(--sky-soft); }
+.doc-passport .doc-top { background: var(--accent-soft); }
+.doc-bill .doc-top { background: var(--peach-soft); }
+.doc-bank .doc-top { background: var(--mint-soft); }
+.doc-health .doc-top, .doc-birth .doc-top { background: var(--pink-soft); }
+.doc-top small { margin-left: auto; color: var(--muted); font-size: .78rem; text-align: right; }
+.doc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px 14px; margin: 0; padding: .7rem .8rem; }
+.doc-fields dt { font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.doc-fields dd { margin: 1px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+.mrz { display: block; margin: 0 .8rem .7rem; padding: .35rem .5rem; font-size: .72rem; letter-spacing: .08em; color: var(--muted); overflow-wrap: anywhere; }
 .sample .face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--pink-soft); font-size: 1.4rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { padding: 3px 10px; border-radius: 999px; background: var(--card); font-size: .82rem; box-shadow: var(--shadow); }

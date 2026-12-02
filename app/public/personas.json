@@ -20,6 +20,22 @@
       "address_proof_age_days": 20,
       "annual_income": 72000,
       "income_currency": "SGD"
+    },
+    "details": {
+      "address": [
+        "8 Sample Lane, #12-04",
+        "Singapore 238859"
+      ],
+      "utility": {
+        "provider": "Lion City Power",
+        "account": "5512 0441 09"
+      },
+      "bank": {
+        "name": "Merlion Bank",
+        "account_ending": "4821",
+        "employer": "Bright Labs Pte Ltd"
+      },
+      "place_of_birth": "London"
     }
   },
   {
@@ -43,6 +59,22 @@
       "address_proof_age_days": 200,
       "annual_income": 24000,
       "income_currency": "USD"
+    },
+    "details": {
+      "address": [
+        "221 Example Street, Apt 3B",
+        "Springfield, IL 62701"
+      ],
+      "utility": {
+        "provider": "Riverside Electric",
+        "account": "88-201-554"
+      },
+      "bank": {
+        "name": "Harbor Savings Bank",
+        "account_ending": "0937",
+        "employer": "Corner Cafe LLC"
+      },
+      "place_of_birth": "Chicago"
     }
   },
   {
@@ -66,6 +98,22 @@
       "address_proof_age_days": 45,
       "annual_income": 0,
       "income_currency": "SGD"
+    },
+    "details": {
+      "address": [
+        "15 Sample Rise, #03-11",
+        "Singapore 560215"
+      ],
+      "utility": {
+        "provider": "Lion City Power",
+        "account": "5512 0870 33"
+      },
+      "bank": {
+        "name": "Merlion Bank",
+        "account_ending": "7710",
+        "employer": ""
+      },
+      "place_of_birth": "Singapore"
     }
   },
   {
@@ -89,6 +137,22 @@
       "address_proof_age_days": 40,
       "annual_income": 45000,
       "income_currency": "EUR"
+    },
+    "details": {
+      "address": [
+        "14 rue de l'Exemple",
+        "75011 Paris"
+      ],
+      "utility": {
+        "provider": "Énergie Exemple",
+        "account": "FR-0042-1189"
+      },
+      "bank": {
+        "name": "Banque Exemple",
+        "account_ending": "3054",
+        "employer": "Atelier Lumière SARL"
+      },
+      "place_of_birth": "Lyon"
     }
   },
   {
@@ -116,6 +180,22 @@
       "address_proof_age_days": 30,
       "annual_income": 6000000,
       "income_currency": "JPY"
+    },
+    "details": {
+      "address": [
+        "2-8-1 Sample-cho, Minato-ku",
+        "Tokyo 105-0011"
+      ],
+      "utility": {
+        "provider": "Sakura Power",
+        "account": "0312-778-021"
+      },
+      "bank": {
+        "name": "Kaede Bank",
+        "account_ending": "6629",
+        "employer": "Hoshi Design K.K."
+      },
+      "place_of_birth": "Osaka"
     }
   }
 ]

@@ -1,10 +1,10 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, HEALTH_PREVIEW, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  isHarness, isLiveIntent, isSoon, keysReplacedBy, personaFacts, personaTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  isHarness, isLiveIntent, isSoon, keysReplacedBy, personaTitle, sampleDocuments, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
-  type Policy, type PreviewAnswer, type VaultKey,
+  type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
 } from "./flow.ts";
 import { kitFor } from "./kits.ts";
 import type { Minds } from "./minds.ts";
@@ -44,6 +44,24 @@ function download(name: string, data: BlobPart, type: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
+
+/** A sample document, laid out like the real thing. Text only. */
+function docCard(d: SampleDoc): HTMLElement {
+  const card = el("div", { className: `doc doc-${d.kind}` });
+  const top = el("div", { className: "doc-top" });
+  top.append(el("span", { textContent: DOC_EMOJI[d.kind], ariaHidden: "true" }), el("strong", { textContent: d.title }), el("small", { textContent: d.issuer }));
+  const grid = el("dl", { className: "doc-fields" });
+  for (const [k, v] of d.fields) {
+    const row = el("div");
+    row.append(el("dt", { textContent: k }), el("dd", { textContent: v }));
+    grid.append(row);
+  }
+  card.append(top, grid);
+  if (d.mrz) card.append(el("code", { className: "mrz", textContent: d.mrz }));
+  return card;
 }
 
 /** A question and the vault's answer, as a little chat pair. Text only: nothing here is HTML. */
@@ -254,7 +272,7 @@ async function main() {
       box.hidden = false;
       return;
     }
-    const facts = live ? personaFacts(persona()!, intent as LiveIntent) : HEALTH_PREVIEW.facts;
+    const docs = live ? sampleDocuments(persona()!, intent as LiveIntent) : HEALTH_PREVIEW.documents;
     const answers = live ? previewAnswers(intent as LiveIntent, persona()!) : HEALTH_PREVIEW.answers;
     const who = el("div", { className: "sample" });
     const head = el("div", { className: "sample-head" });
@@ -262,9 +280,9 @@ async function main() {
       el("span", { className: "face", textContent: intent === "health" ? "👧" : "🧑", ariaHidden: "true" }),
       el("strong", { textContent: live ? personaTitle(persona()!) : HEALTH_PREVIEW.title }),
     );
-    const chips = el("div", { className: "chips" });
-    for (const f of facts) chips.append(el("span", { className: "chip", textContent: f }));
-    who.append(head, chips);
+    const stack = el("div", { className: "docs" });
+    for (const d of docs) stack.append(docCard(d));
+    who.append(head, stack);
     box.append(el("p", { className: "label", textContent: "Your sample data" }), who);
     box.append(el("p", { className: "label", textContent: `What ${AIS[harness].who} could ask, and what it gets back` }));
     for (const a of answers) box.append(answerRow(a));
