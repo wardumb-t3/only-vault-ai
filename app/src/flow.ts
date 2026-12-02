@@ -209,7 +209,7 @@ export const INTENT_INFO: Record<Intent, IntentInfo> = {
   },
   finance: {
     id: "finance", emoji: "🧾", title: "Bills and bank statements", caption: "Loans, credit cards, renting",
-    examples: ["Am I eligible for any of these loans or credit cards?", "Do I have a recent proof of address?"],
+    examples: ["Find me the credit cards I'm eligible for.", "Which mortgage providers would lend to me, and how much?"],
   },
   health: {
     id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, travel health",
@@ -647,7 +647,13 @@ export function errorHint(message: string): string {
 }
 
 /** A question the AI could ask, and what the vault would say for the sample person. Shown before setup. */
-export interface PreviewAnswer { q: string; a: string; yes: boolean | null }
+export interface PreviewAnswer {
+  q: string;
+  a: string;
+  yes: boolean | null;
+  /** The yes/no questions the AI asked the vault to get there, when it took more than one. */
+  how?: string;
+}
 
 /** A few of Japan's visa-free nationalities, enough for the preview's sample people. */
 const JAPAN_VISA_FREE = new Set(["GBR", "USA", "SGP", "FRA", "DEU", "AUS", "NZL", "CAN", "KOR", "ITA", "ESP"]);
@@ -720,16 +726,67 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
       yn("Is my passport valid for 6 more months?", p.passport.date_of_expiry >= inSixMonths),
     ];
   }
-  const cur = p.bills.income_currency;
-  const band = Math.floor(p.bills.annual_income / 10_000) * 10_000;
-  const low = Math.max(10_000, band - 20_000);
-  const high = band + 30_000;
-  const place = PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country;
+  return financeAnswers(p, age);
+}
+
+/**
+ * Made-up offers for the preview, priced around the sample person's income so
+ * some fit and some don't. Three thresholds plus one for the estimate: within
+ * the vault's five amounts a month.
+ */
+function financeAnswers(p: Persona, age: number): PreviewAnswer[] {
+  const b = p.bills;
+  const cur = b.income_currency;
+  const band = Math.floor(b.annual_income / 10_000) * 10_000;
+  const amt = (n: number) => `${cur} ${n.toLocaleString("en-GB")}`;
+  const place = PLACE_NAMES[b.residence_country] ?? b.residence_country;
+  const lo = Math.max(10_000, band - 20_000), mid = Math.max(10_000, band), hi = band + 30_000;
+  const earns = (min: number) => b.annual_income > 0 && band >= min;
+  const tick = (ok: boolean) => (ok ? "✓" : "✗");
+  const adult = age >= 21;
+  const recent = b.address_proof_age_days <= 90;
+  const incomeHow = `income at least ${amt(lo)}? ${tick(earns(lo))} · ${amt(mid).replace(`${cur} `, "")}? ${tick(earns(mid))} · ${amt(hi).replace(`${cur} `, "")}? ${tick(earns(hi))}`;
+
+  const cards = [
+    { name: "Everyday Card", min: lo },
+    { name: "Rewards Card", min: mid },
+    { name: "Premier Card", min: hi },
+  ];
+  const okCards = adult ? cards.filter((c) => earns(c.min)) : [];
+  const notCard = cards.find((c) => !okCards.includes(c));
+  const cardsA = !adult
+    ? "None yet: these cards are for over-21s."
+    : !okCards.length
+      ? "None yet: they all need a yearly income."
+      : `You qualify for ${okCards.map((c) => c.name).join(" and ")}.${notCard ? ` Not ${notCard.name}: it needs ${amt(notCard.min)} a year.` : ""}`;
+
+  const lenders = [
+    { name: "Merlion Bank", min: lo },
+    { name: "Lion Home Loans", min: mid },
+    { name: "Harbour Bank", min: hi },
+  ];
+  const okLenders = adult && recent ? lenders.filter((l) => earns(l.min)) : [];
+  const lendersA = !adult
+    ? "None yet: lenders need you to be over 21."
+    : !recent
+      ? "First you need a proof of address from the last 3 months: yours is older."
+      : !okLenders.length
+        ? "None yet: they all need a yearly income."
+        : `${okLenders.map((l) => l.name).join(" and ")} would consider you. About ${amt(band * 4.5)} to ${amt((band + 10_000) * 4.5)}, at the usual 4.5 times yearly income.`;
+
   return [
-    yn(`Do I live in ${place}?`, true),
-    yn(`Is my income at least ${cur} ${low.toLocaleString("en-GB")}?`, p.bills.annual_income >= low),
-    yn(`Is my income at least ${cur} ${high.toLocaleString("en-GB")}?`, p.bills.annual_income >= high),
-    yn("Is my proof of address under 3 months old?", p.bills.address_proof_age_days <= 90),
+    {
+      q: "Find me the credit cards I'm eligible for.",
+      a: cardsA,
+      yes: okCards.length ? true : false,
+      how: `Asked the vault: over 21? ${tick(adult)} · lives in ${place}? ✓ · ${incomeHow}`,
+    },
+    {
+      q: "Which mortgage providers would lend to me, and how much?",
+      a: lendersA,
+      yes: okLenders.length ? true : false,
+      how: `Asked the vault: proof of address under 3 months old? ${tick(recent)} · income at least ${amt(band + 10_000)}? ${tick(earns(band + 10_000))}, plus the answers above`,
+    },
   ];
 }
 

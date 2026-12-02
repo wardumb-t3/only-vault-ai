@@ -15,7 +15,8 @@ It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, or ag
 | You say | Your AI | What it sees |
 |---|---|---|
 | "Book me a flight to Tokyo. Do I need a visa?" | Looks up Japan's visa-free list and asks the vault whether your nationality is on it, then searches flights | One yes or no, then offers |
-| "Am I eligible for any of these loans or credit cards?" | Asks the vault each offer's rules: age, where you live, yearly income | A yes or no per rule; income only to the nearest 10,000 |
+| "Find me the credit cards I'm eligible for." | Asks the vault each card's rules: age, where you live, yearly income | A yes or no per rule; income only to the nearest 10,000 |
+| "Which mortgage providers would lend to me, and how much?" | The same per lender, then the lender's rule (say 4.5 times income) on the income band | Yes or no per rule, so a range, not a figure |
 | "Remind me when my kid's next vaccination is due." | Checks weekly with the national schedule: "is anything due in the next 14 days?" | Yes or no each week, never the date |
 | "We're going to Ghana. Are our vaccinations up to date?" | Names the vaccines Ghana requires | Which of those are missing, and nothing else |
 | "Am I old enough for this 18+ service?" | Runs your `over-18` check | `holds: true` |

@@ -72,6 +72,7 @@ function answerRow(x: PreviewAnswer): HTMLElement {
     el("span", { className: "q", textContent: x.q }),
     el("span", { className: `a ${x.yes === false ? "no" : "yes"}`, textContent: mark + x.a }),
   );
+  if (x.how) row.append(el("small", { className: "how", textContent: x.how }));
   return row;
 }
 
@@ -288,7 +289,7 @@ async function main() {
     for (const d of docs) stack.append(docCard(d));
     who.append(head, stack);
     box.append(el("p", { className: "label", textContent: "Your sample data" }), who);
-    box.append(el("p", { className: "label", textContent: `What ${AIS[harness].who} could ask, and what it gets back` }));
+    box.append(el("p", { className: "label", textContent: `What you could ask ${AIS[harness].who}` }));
     for (const a of answers) box.append(answerRow(a));
     if (live) {
       box.append(el("p", { className: "hint", textContent: "It gets the answer, never the details behind it." }));
