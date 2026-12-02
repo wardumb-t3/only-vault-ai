@@ -201,7 +201,7 @@ export const INTENT_INFO: Record<Intent, IntentInfo> = {
     examples: ["Am I eligible for any of these loans or credit cards?", "Do I have a recent proof of address?"],
   },
   health: {
-    id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, appointments", preview: true,
+    id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, travel health", preview: true,
     examples: ["When is my kid's next vaccination?", "I'm travelling to Ghana. Are our vaccinations up to date?"],
   },
   other: { id: "other", emoji: "✨", title: "Something else", caption: "Tell us what you'd keep", preview: true, examples: [] },
@@ -662,13 +662,12 @@ export const HEALTH_PREVIEW = {
         ["MMR", "dose 1 · 15 Mar 2023"],
         ["Varicella", "dose 1 · 15 Mar 2023"],
         ["Yellow fever", "not given"],
-        ["Next appointment", "Wed 16 Dec 2026, 10:30"],
       ],
     },
   ] as SampleDoc[],
   answers: [
     { q: "When is Mia's next vaccination?", a: "MMR dose 2, due from 12 March", yes: null },
     { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
-    { q: "When's our next appointment?", a: "Wednesday 16 December, 10:30", yes: null },
+    { q: "Is Mia due for a vaccination before our trip on 20 March?", a: "Yes", yes: true },
   ] as PreviewAnswer[],
 };
