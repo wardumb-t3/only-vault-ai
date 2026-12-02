@@ -224,10 +224,21 @@ async function main() {
     const live = isLiveIntent(intent);
     $("data-next").hidden = !live;
     if (intent === "other") {
-      box.append(el("p", { textContent: "What would you keep? Tell us you want more kinds of data: we count these to decide what to support next." }));
       const div = el("div", { className: "launch" });
+      const subject = "Only Vault AI: data I'd like to keep in my vault";
+      const body = "Hi Terminal 3,\n\nI'd like to keep this in my vault and use it with my AI:\n\nWhat I'd ask my AI to do with it:\n\n";
+      const mail = el("a", {
+        className: "button",
+        href: `mailto:${DEVREL_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+        textContent: `Email ${DEVREL_EMAIL}`,
+      });
+      mail.addEventListener("click", () => track("notify", isHarness(choice) ? choice : "-", "other"));
+      div.append(
+        el("h3", { textContent: "What else would you keep in your vault?" }),
+        el("p", { textContent: "Email us the kind of data you'd like to store and use with your AI, and what you'd ask it to do." }),
+        mail,
+      );
       box.append(div);
-      launchCta(div, "other");
       box.hidden = false;
       return;
     }
