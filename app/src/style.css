@@ -42,7 +42,10 @@ h3 { margin: 18px 0 4px; font-size: 1.02rem; }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 800; }
 .brand .logo { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 12px; background: var(--accent-soft); font-size: 1rem; }
 .brand .by { color: var(--muted); font-weight: 500; font-size: .88rem; }
-.testnet { margin: 0; padding: .6rem .9rem; border-radius: 14px; font-size: .9rem; background: var(--peach-soft); }
+.testnet { display: flex; align-items: center; gap: 12px; margin: 0; padding: .6rem .7rem .6rem .9rem; border-radius: 14px; font-size: .9rem; background: var(--peach-soft); }
+.testnet p { margin: 0; flex: 1; }
+.testnet .button { flex: none; white-space: nowrap; }
+@media (max-width: 460px) { .testnet { flex-direction: column; align-items: stretch; text-align: left; } .testnet .button { text-align: center; } }
 
 /* Hero and its little story */
 .hero { text-align: center; padding: 6px 0 4px; }

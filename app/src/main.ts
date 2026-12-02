@@ -194,6 +194,26 @@ async function main() {
     intentBox.append(label);
   }
 
+  /**
+   * Someone pressed "I want this launched": counted, and a signed-in user with
+   * a vault is put on the priority list. The link itself opens the repo to star.
+   */
+  function wantLaunch(data: string, done?: HTMLElement) {
+    track("launch", isHarness(choice) ? choice : "-", data);
+    if (session && isLiveIntent(data)) {
+      session.requestLaunch(cfg, harness).then(
+        () => {
+          if (!done) return;
+          done.textContent = "🎉 Your account is on the priority list. When Only Vault AI launches live, you'll be among the first in.";
+          done.hidden = false;
+        },
+        () => { /* the count still records the interest */ },
+      );
+    }
+  }
+  // Before sign-in no kind of data has been chosen for real, so the count says "-".
+  $("banner-launch").addEventListener("click", () => wantLaunch(session ? intent : "-"));
+
   /** The launch call to action: counted, puts a signed-in user on the priority list, and opens the repo to star. */
   function launchCta(box: HTMLElement, data: string) {
     box.textContent = "";
@@ -203,15 +223,7 @@ async function main() {
     );
     const btn = el("a", { className: "button", href: REPO_URL, target: "_blank", rel: "noopener", textContent: "I want this launched" });
     const done = el("p", { className: "hint", hidden: true });
-    btn.addEventListener("click", () => {
-      track("launch", isHarness(choice) ? choice : "-", data);
-      if (session && isLiveIntent(data)) {
-        session.requestLaunch(cfg, harness).then(
-          () => { done.textContent = "🎉 Your account is on the priority list. When Only Vault AI launches live, you'll be among the first in."; done.hidden = false; },
-          () => { /* the count above still records the interest */ },
-        );
-      }
-    });
+    btn.addEventListener("click", () => wantLaunch(data, done));
     const mail = el("p", { className: "hint" });
     mail.append("Building with this or want it for your business? Email ", el("a", { href: `mailto:${DEVREL_EMAIL}`, textContent: DEVREL_EMAIL }), ".");
     box.append(btn, done, mail);
