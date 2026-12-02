@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, HEALTH_PREVIEW, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  isHarness, isLiveIntent, isSoon, keysReplacedBy, personaFacts, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  isHarness, isLiveIntent, isSoon, keysReplacedBy, personaFacts, personaTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type VaultKey,
@@ -257,10 +257,14 @@ async function main() {
     const facts = live ? personaFacts(persona()!, intent as LiveIntent) : HEALTH_PREVIEW.facts;
     const answers = live ? previewAnswers(intent as LiveIntent, persona()!) : HEALTH_PREVIEW.answers;
     const who = el("div", { className: "sample" });
-    who.append(el("span", { className: "face", textContent: intent === "health" ? "👧" : "🧑", ariaHidden: "true" }));
+    const head = el("div", { className: "sample-head" });
+    head.append(
+      el("span", { className: "face", textContent: intent === "health" ? "👧" : "🧑", ariaHidden: "true" }),
+      el("strong", { textContent: live ? personaTitle(persona()!) : HEALTH_PREVIEW.title }),
+    );
     const chips = el("div", { className: "chips" });
     for (const f of facts) chips.append(el("span", { className: "chip", textContent: f }));
-    who.append(chips);
+    who.append(head, chips);
     box.append(el("p", { className: "label", textContent: "Your sample data" }), who);
     box.append(el("p", { className: "label", textContent: `What ${AIS[harness].who} could ask, and what it gets back` }));
     for (const a of answers) box.append(answerRow(a));

@@ -155,6 +155,8 @@ test("each kind of data gets its own sample answers and questions", async () => 
   assert.deepEqual(checksForIntent("passport", alex).map((c) => c.name), ["over-18", "passport-valid-for-trip", "visa-free-entry"]);
   assert.deepEqual(checksForIntent("finance", alex).map((c) => c.name), ["over-21", "lives-in-sgp", "address-proof-recent", "income-at-least"]);
   assert.ok(personaFacts(alex, "finance").includes("earns SGD 72,000 a year"));
+  const { personaTitle } = await import("../src/flow.ts");
+  assert.equal(personaTitle(alex), "Sample Persona Alex");
   assert.equal(buildPolicy({ kind: "persona", id: "alex" }, 20, "finance").intent, "finance");
   assert.equal(INTENT_INFO.passport.examples[0], "Book me a flight to Tokyo. Do I need a visa?");
   assert.equal(INTENT_INFO.finance.examples[0], "Am I eligible for any of these loans or credit cards?");

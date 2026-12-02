@@ -224,14 +224,17 @@ const COUNTRY_NAMES: Record<string, string> = {
 };
 const PLACE_NAMES: Record<string, string> = { GBR: "the UK", USA: "the US", SGP: "Singapore", FRA: "France", JPN: "Japan" };
 
+/** How the page names a sample person: "Sample Persona Alex". */
+export const personaTitle = (p: Persona) =>
+  `Sample Persona ${p.passport.given_names[0]}${p.passport.given_names.slice(1).toLowerCase()}`;
+
 /** The sample person, in plain words, for the kind of data picked. Sample data is public, so showing it is fine. */
 export function personaFacts(p: Persona, intent: LiveIntent): string[] {
-  const name = `${p.passport.given_names[0]}${p.passport.given_names.slice(1).toLowerCase()} Sample`;
   if (intent === "passport") {
-    return [name, `${COUNTRY_NAMES[p.passport.nationality] ?? p.passport.nationality} passport`, `born ${p.passport.date_of_birth.slice(0, 4)}`, `valid to ${p.passport.date_of_expiry.slice(0, 4)}`];
+    return [`${COUNTRY_NAMES[p.passport.nationality] ?? p.passport.nationality} passport`, `born ${p.passport.date_of_birth.slice(0, 4)}`, `valid to ${p.passport.date_of_expiry.slice(0, 4)}`];
   }
   const income = p.bills.annual_income.toLocaleString("en-GB");
-  return [name, `lives in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country}`, `earns ${p.bills.income_currency} ${income} a year`, `latest bill ${p.bills.address_proof_age_days} days old`];
+  return [`lives in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country}`, `earns ${p.bills.income_currency} ${income} a year`, `latest bill ${p.bills.address_proof_age_days} days old`];
 }
 
 /** The checks the setup page adds for the user's choices. Names match the contract's recommended set. */
@@ -577,7 +580,8 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
 
 /** The health preview: a sample family record and what the vault would answer. Not connected yet. */
 export const HEALTH_PREVIEW = {
-  facts: ["Mia Sample, age 4", "8 vaccinations on record", "next clinic visit booked"],
+  title: "Sample Persona Mia",
+  facts: ["age 4", "8 vaccinations on record", "next clinic visit booked"],
   answers: [
     { q: "When is Mia's next vaccination?", a: "MMR dose 2, due from 12 March", yes: null },
     { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
