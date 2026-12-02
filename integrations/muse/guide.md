@@ -10,7 +10,7 @@ Create a custom connector called **Only Vault AI** and follow this guide.
 - Don't call the vault on your own after setup. Every call uses the user's credits; wait until they ask for something.
 
 ## What this is
-The user's private data (a passport, and bills and bank statements) is sealed in their own Terminal 3 vault, inside a hardware enclave. You run named yes/no **checks** the user has approved and, if they allowed it, hold **flights** with the passport. You never see the data, so you can't read, keep or leak it. That is the point.
+The user's private data (a passport, bills and bank statements, and their family's vaccination records) is sealed in their own Terminal 3 vault, inside a hardware enclave. You run named yes/no **checks** the user has approved and, if they allowed it, hold **flights** with the passport. You never see the data, so you can't read, keep or leak it. That is the point.
 
 On testnet the vault holds a **sample persona**, a made-up person, instead of real documents. Answers then say `source: sample_persona`.
 
@@ -34,7 +34,7 @@ The response body is the function's JSON result.
 | Function | Contract | `input` | Returns |
 |---|---|---|---|
 | `vault-state` | vault | `{}` | `{ ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source }` |
-| `run-check` | vault | `{ "name": "<check>" }`, plus what the check `takes`: `"date": "YYYY-MM-DD"`; `"countries": ["GB", ...]` (the full list, at least 10); `"amount": 30000, "currency": "SGD"` (yearly, whole units) | `{ check, holds: true / false / null, reason?, source, checked_on, checks_left_today, launch_offer? }` |
+| `run-check` | vault | `{ "name": "<check>" }`, plus what the check `takes`: `"date": "YYYY-MM-DD"`; `"countries": ["GB", ...]` (the full list, at least 10); `"amount": 30000, "currency": "SGD"` (yearly, whole units); `"days": 14`; `"schedule": [{ "vaccine", "dose", "age_months" }]`; `"vaccines": ["Yellow fever", ...]` | `{ check, holds: true / false / null, reason?, details?, source, checked_on, checks_left_today, launch_offer? }` |
 | `propose-check` | vault | a check (see "Suggesting a check") | `{ name, status: "pending", learns, next_step }` |
 | `request-launch` | vault | `{ "ai": "<your settings' ai, or your name>" }` | `{ on_priority_list, already, message }` |
 | `search-offers` | flight | `{ origin, destination, departure_date: "YYYY-MM-DD", cabin_class: "economy", adult_count: 1 }` | `{ offers: [{ id, total_amount, total_currency, holdable, payment_required_by, airline, departing_at, arriving_at, passenger_ids }] }` |
@@ -88,6 +88,14 @@ When the user asks whether they're eligible for offers:
 3. For each offer's income rule, run `income-at-least` with its yearly `amount` and `currency`.
 4. Tell the user which offers they qualify for. If an answer is `null` because the income is too close to tell, say you can't tell for that offer.
 
+## Health and family
+When the user asks about their family's vaccinations:
+- **"When is the next vaccination?"** Look up the current national childhood schedule and run `next-vaccination` with it as `schedule`: `[{"vaccine": "MMR", "dose": 2, "age_months": 60}, ...]`. The answer's `details.next` gives the vaccine, dose and the date it's due from.
+- **"Are we up to date for a trip?"** Look up the destination's required and recommended vaccines and run `vaccinated-for-trip` with them as `vaccines`. `details.missing` lists which of those aren't on record.
+- **"Remind me when it's due."** Don't keep the date. Set up a weekly reminder in your own tools that runs `vaccine-due-soon` with `days: 14` and the schedule, and tell the user only when it says yes: "<name> is due a vaccination in the next two weeks. Want help booking it?" If you can't run anything on a schedule, say so.
+
+Vaccine names: use the names on the schedule, like "Hepatitis B", "DTaP-IPV-Hib", "Pneumococcal", "MMR", "Varicella", "Yellow fever". Case and spacing don't matter.
+
 ## Suggesting a check
 1. Build the narrowest check that matches the rule: `{"name": "<a-z0-9->", "purpose": "<service>: <rule>", "all": [tests]}`, or `"any"` only when the terms say "either". Use 1 to 5 tests from:
    - `{"age_over": N}`
@@ -101,6 +109,9 @@ When the user asks whether they're eligible for offers:
    - `{"address_proof_within_days": N}`
    - `{"income_at_least": {"amount": N, "currency": "SGD"}}`
    - `"income_at_least_given"`: you give the amount and currency when you run it
+   - `"vaccine_due_within_given_days"`: you give `days` and `schedule`
+   - `"vaccinated_against_given_list"`: you give `vaccines`
+   - `"next_vaccination_given_schedule"`: you give `schedule`
 2. Call `propose-check`. Tell the user in one line what you'd learn, using the returned `learns`, and send them to `manage_url` to approve it. Run it only after they say they've approved it.
 3. If it's refused as "would let your agent learn too much", don't rephrase it to get around the limit. Offer to reuse an existing check, or ask the user to remove one.
 

@@ -36,6 +36,39 @@
         "employer": "Bright Labs Pte Ltd"
       },
       "place_of_birth": "London"
+    },
+    "health": {
+      "child_name": "Mia",
+      "child_date_of_birth": "2022-03-12",
+      "place_of_birth": "Sample General Hospital",
+      "clinic": "Sample Family Clinic",
+      "vaccinations": [
+        {
+          "vaccine": "Hepatitis B",
+          "dose": 3,
+          "date": "2022-09-12"
+        },
+        {
+          "vaccine": "DTaP-IPV-Hib",
+          "dose": 4,
+          "date": "2023-06-20"
+        },
+        {
+          "vaccine": "Pneumococcal",
+          "dose": 3,
+          "date": "2023-03-18"
+        },
+        {
+          "vaccine": "MMR",
+          "dose": 1,
+          "date": "2023-03-15"
+        },
+        {
+          "vaccine": "Varicella",
+          "dose": 1,
+          "date": "2023-03-15"
+        }
+      ]
     }
   },
   {

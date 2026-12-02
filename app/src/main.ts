@@ -1,7 +1,7 @@
 import {
-  AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, HEALTH_PREVIEW, INTENTS, INTENT_INFO, KEEP_FOR_USER,
+  AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  isHarness, isLiveIntent, isSoon, keysReplacedBy, personaTitle, sampleDocuments, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  isHarness, isLiveIntent, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -98,7 +98,11 @@ async function main() {
   const storedIntent = store.get("intent") ?? "";
   let intent: Intent = (INTENTS as readonly string[]).includes(storedIntent) ? (storedIntent as Intent) : "passport";
   let personaId = store.get("persona") ?? "alex";
-  const persona = () => personas.find((p) => p.id === personaId) ?? personas[0];
+  /** The chosen sample person; for health, one who has a child's records. */
+  const persona = () => {
+    const p = personas.find((x) => x.id === personaId) ?? personas[0];
+    return intent === "health" && !p?.health ? personas.find((x) => x.health) ?? p : p;
+  };
 
   /** Counts a step for the anonymous funnel. Fire and forget: a page served without the counter (Vercel) just doesn't count. */
   const track = (e: EventName, ai = "-", data: string = intent) => {
@@ -272,13 +276,13 @@ async function main() {
       box.hidden = false;
       return;
     }
-    const docs = live ? sampleDocuments(persona()!, intent as LiveIntent) : HEALTH_PREVIEW.documents;
-    const answers = live ? previewAnswers(intent as LiveIntent, persona()!) : HEALTH_PREVIEW.answers;
+    const docs = sampleDocuments(persona()!, intent as LiveIntent);
+    const answers = previewAnswers(intent as LiveIntent, persona()!);
     const who = el("div", { className: "sample" });
     const head = el("div", { className: "sample-head" });
     head.append(
       el("span", { className: "face", textContent: intent === "health" ? "👧" : "🧑", ariaHidden: "true" }),
-      el("strong", { textContent: live ? personaTitle(persona()!) : HEALTH_PREVIEW.title }),
+      el("strong", { textContent: sampleTitle(persona()!, intent as LiveIntent) }),
     );
     const stack = el("div", { className: "docs" });
     for (const d of docs) stack.append(docCard(d));
@@ -288,7 +292,7 @@ async function main() {
     for (const a of answers) box.append(answerRow(a));
     if (live) {
       box.append(el("p", { className: "hint", textContent: "It gets the answer, never the details behind it." }));
-      if (personas.length > 1) {
+      if (personas.length > 1 && intent !== "health") {
         const more = el("details", { className: "more" });
         more.append(el("summary", { textContent: "Try a different sample person" }));
         const sel = el("select", { ariaLabel: "Sample person" });
@@ -297,11 +301,6 @@ async function main() {
         more.append(sel);
         box.append(more);
       }
-    } else {
-      box.append(el("p", { className: "hint", textContent: "Health and family isn't connected yet. Here's what it will do." }));
-      const div = el("div", { className: "launch" });
-      box.append(div);
-      launchCta(div, "health");
     }
     box.hidden = false;
   }

@@ -205,7 +205,7 @@ fn outputs_carry_no_passport_values() {
     for c in set.active() {
         let params = if c.name == "passport-valid-for-trip" { Params::date((2027, 1, 1)) } else { Params::default() };
         let (h, r) = run(c, &p, TODAY, &params);
-        outs.push(run_output(&c.name, h, r, "document_scan", TODAY, 19, false).to_string());
+        outs.push(run_output(&c.name, h, r, "document_scan", TODAY, 19, false, None).to_string());
     }
     for out in &outs {
         for secret in ["1990", "GBR", "\"GB\"", "2031", "000000000", "EXAMPLE", "ALEX", "vault_"] {

@@ -128,7 +128,10 @@ export type Test =
   | { resident_in: string[] }
   | { address_proof_within_days: number }
   | { income_at_least: { amount: number; currency: string } }
-  | "income_at_least_given";
+  | "income_at_least_given"
+  | "vaccine_due_within_given_days"
+  | "vaccinated_against_given_list"
+  | "next_vaccination_given_schedule";
 
 /** A named check, as add-check and propose-check take it. */
 export interface Check {
@@ -172,14 +175,22 @@ export interface Persona {
     bank: { name: string; account_ending: string; employer: string };
     place_of_birth: string;
   };
+  /** A child's records, for the health and family vault. Only the birth date and doses are sealed. */
+  health?: {
+    child_name: string;
+    child_date_of_birth: string;
+    place_of_birth: string;
+    clinic: string;
+    vaccinations: { vaccine: string; dose: number; date: string }[];
+  };
   unconfirmed?: string[];
 }
 
 /** What the user keeps in their vault. Health and "something else" are previews: counted, not connected. */
 export const INTENTS = ["passport", "finance", "health", "other"] as const;
 export type Intent = (typeof INTENTS)[number];
-export type LiveIntent = "passport" | "finance";
-export const isLiveIntent = (i: string): i is LiveIntent => i === "passport" || i === "finance";
+export type LiveIntent = "passport" | "finance" | "health";
+export const isLiveIntent = (i: string): i is LiveIntent => i === "passport" || i === "finance" || i === "health";
 
 export interface IntentInfo {
   id: Intent;
@@ -201,8 +212,8 @@ export const INTENT_INFO: Record<Intent, IntentInfo> = {
     examples: ["Am I eligible for any of these loans or credit cards?", "Do I have a recent proof of address?"],
   },
   health: {
-    id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, travel health", preview: true,
-    examples: ["When is my kid's next vaccination?", "I'm travelling to Ghana. Are our vaccinations up to date?"],
+    id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, travel health",
+    examples: ["When is my kid's next vaccination?", "We're going to Ghana. Are our vaccinations up to date?", "Remind me when my kid's next vaccination is due."],
   },
   other: { id: "other", emoji: "✨", title: "Something else", caption: "Tell us what you'd keep", preview: true, examples: [] },
 };
@@ -215,6 +226,13 @@ export function checksForIntent(intent: LiveIntent, p: Persona | undefined): Che
       over18,
       { name: "passport-valid-for-trip", purpose: "Travel: is the passport valid on the return date", all: ["passport_valid_on_given_date"] },
       { name: "visa-free-entry", purpose: "Travel: can this passport enter the destination without a visa", all: ["nationality_in_given_list"] },
+    ];
+  }
+  if (intent === "health") {
+    return [
+      { name: "vaccine-due-soon", purpose: "Reminders: is a vaccination due soon", all: ["vaccine_due_within_given_days"] },
+      { name: "vaccinated-for-trip", purpose: "Travel: which required vaccines are missing", all: ["vaccinated_against_given_list"] },
+      { name: "next-vaccination", purpose: "Planning: which vaccination is next, and from when", all: ["next_vaccination_given_schedule"] },
     ];
   }
   const home = p?.bills.residence_country ?? "SGP";
@@ -246,8 +264,8 @@ const COUNTRY_FULL: Record<string, string> = {
   GBR: "United Kingdom", USA: "United States", SGP: "Singapore", FRA: "France", JPN: "Japan",
 };
 
-const longDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const longDate = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const daysBefore = (today: Date, n: number) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10);
 const money = (cur: string, n: number) => `${cur} ${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -272,6 +290,25 @@ export function sampleDocuments(p: Persona, intent: LiveIntent, today = new Date
     mrz: `P<${pp.issuing_country}<<${pp.given_names}`.padEnd(44, "<").slice(0, 44),
   };
   if (intent === "passport") return [passport];
+  if (intent === "health") {
+    const h = p.health;
+    if (!h) return [];
+    const latest = new Map<string, { dose: number; date: string }>();
+    for (const v of h.vaccinations) if ((latest.get(v.vaccine)?.dose ?? 0) < v.dose) latest.set(v.vaccine, v);
+    return [
+      {
+        kind: "birth", title: "Birth certificate", issuer: "Registry of Births (sample)",
+        fields: [["Name", h.child_name], ["Date of birth", longDate(h.child_date_of_birth)], ["Place of birth", h.place_of_birth], ["Parent", name]],
+      },
+      {
+        kind: "health", title: "Vaccination record", issuer: h.clinic,
+        fields: [
+          ...[...latest].map(([v, x]) => [v, `${x.dose === 1 ? "dose 1" : `${x.dose} doses`} · last ${longDate(x.date)}`] as [string, string]),
+          ["Yellow fever", "not given"],
+        ],
+      },
+    ];
+  }
   const b = p.bills;
   const d = p.details;
   const billDate = daysBefore(today, b.address_proof_age_days);
@@ -615,7 +652,58 @@ export interface PreviewAnswer { q: string; a: string; yes: boolean | null }
 /** A few of Japan's visa-free nationalities, enough for the preview's sample people. */
 const JAPAN_VISA_FREE = new Set(["GBR", "USA", "SGP", "FRA", "DEU", "AUS", "NZL", "CAN", "KOR", "ITA", "ESP"]);
 
+/**
+ * A common childhood schedule, as an AI might pass it in: each dose at an age
+ * in months. Used for the page's preview and as the guides' example.
+ */
+export const SAMPLE_SCHEDULE = [
+  { vaccine: "Hepatitis B", dose: 3, age_months: 6 },
+  { vaccine: "DTaP-IPV-Hib", dose: 4, age_months: 18 },
+  { vaccine: "Pneumococcal", dose: 3, age_months: 12 },
+  { vaccine: "MMR", dose: 1, age_months: 12 },
+  { vaccine: "MMR", dose: 2, age_months: 60 },
+  { vaccine: "Varicella", dose: 1, age_months: 12 },
+  { vaccine: "Varicella", dose: 2, age_months: 60 },
+];
+
+const addMonths = (iso: string, months: number) => {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12), nm = (total % 12) + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+};
+
+/** The same "next dose not on record" the contract computes, for the preview. */
+export function nextDose(h: NonNullable<Persona["health"]>, schedule = SAMPLE_SCHEDULE) {
+  const given = (v: string, dose: number) => h.vaccinations.some((x) => x.vaccine.toLowerCase() === v.toLowerCase() && x.dose >= dose);
+  return schedule
+    .filter((i) => !given(i.vaccine, i.dose))
+    .map((i) => ({ ...i, due: addMonths(h.child_date_of_birth, i.age_months) }))
+    .sort((a, b) => a.due.localeCompare(b.due) || a.vaccine.localeCompare(b.vaccine))[0];
+}
+
+/** The page's name for the person the sample data is about: the child, for health. */
+export function sampleTitle(p: Persona, intent: LiveIntent): string {
+  return intent === "health" && p.health ? `Persona: ${p.health.child_name}` : personaTitle(p);
+}
+
 export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date()): PreviewAnswer[] {
+  if (intent === "health") {
+    const h = p.health;
+    if (!h) return [];
+    const next = nextDose(h);
+    const kid = h.child_name;
+    const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const weekOf = next ? new Date(new Date(`${next.due}T00:00:00Z`).getTime() - 14 * 86_400_000).toISOString().slice(0, 10) : "";
+    return [
+      { q: `When is ${kid}'s next vaccination?`, a: next ? `${next.vaccine} dose ${next.dose}, due from ${day(next.due)}` : "Nothing due", yes: null },
+      { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
+      { q: `Remind me when ${kid}'s next vaccination is due.`, a: "I'll check every week and tell you when it's 2 weeks away", yes: null },
+      // The weekly check the AI then runs: a yes/no on a window it chooses, so it never learns the date itself.
+      ...(next ? [{ q: `Weekly check, week of ${day(weekOf)}: is any vaccination due in the next 14 days?`, a: `Yes. ${kid} is due soon: want help booking it?`, yes: true }] : []),
+    ];
+  }
   const t = today.toISOString().slice(0, 10);
   const age = (() => {
     const dob = p.passport.date_of_birth;
@@ -645,31 +733,3 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
   ];
 }
 
-/** The health preview: a sample family record and what the vault would answer. Not connected yet. */
-export const HEALTH_PREVIEW = {
-  title: "Persona: Mia",
-  documents: [
-    {
-      kind: "birth", title: "Birth certificate", issuer: "Registry of Births (sample)",
-      fields: [["Name", "Mia"], ["Date of birth", "12 Mar 2022"], ["Place of birth", "Sample General Hospital"], ["Parent", "Alex"]],
-    },
-    {
-      kind: "health", title: "Vaccination record", issuer: "Sample Family Clinic",
-      fields: [
-        ["Hepatitis B", "3 doses · last 12 Sep 2022"],
-        ["DTaP-IPV-Hib", "3 doses + booster · last 20 Jun 2023"],
-        ["Pneumococcal", "3 doses · last 18 Mar 2023"],
-        ["MMR", "dose 1 · 15 Mar 2023"],
-        ["Varicella", "dose 1 · 15 Mar 2023"],
-        ["Yellow fever", "not given"],
-      ],
-    },
-  ] as SampleDoc[],
-  answers: [
-    { q: "When is Mia's next vaccination?", a: "MMR dose 2, due from 12 March", yes: null },
-    { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
-    { q: "Remind me when Mia's next vaccination is due.", a: "I'll check every week and tell you when it's 2 weeks away", yes: null },
-    // The weekly check the AI then runs: a yes/no on a window it chooses, so it never learns the date itself.
-    { q: "Weekly check: is any vaccination due in the next 14 days?", a: "Yes. Mia is due soon: want help booking it?", yes: true },
-  ] as PreviewAnswer[],
-};

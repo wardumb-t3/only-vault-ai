@@ -1,7 +1,7 @@
 // Host interface packages from the Terminal 3 testnet-v1.0.12 release:
 // host:interfaces@2.4.0 and host:tenant@2.0.0. No http import: this contract
 // makes no outbound calls, so no data can leave the enclave through it.
-package z:only-vault-ai@0.4.0;
+package z:only-vault-ai@0.5.0;
 
 world only-vault-ai {
     import host:tenant/tenant-context@2.0.0;
@@ -56,8 +56,8 @@ interface contracts {
     vault-state: func(req: generic-input) -> result<list<u8>, string>;
 
     /// Runs an approved check by name. One yes or no, never which test failed.
-    /// Input: { name, date?, countries?, amount?, currency? }.
-    /// Output: { check, holds, reason?, source, checked_on, checks_left_today, launch_offer? }
+    /// Input: { name, date?, countries?, amount?, currency?, days?, schedule?, vaccines? }.
+    /// Output: { check, holds, reason?, details?, source, checked_on, checks_left_today, launch_offer? }
     run-check: func(req: generic-input) -> result<list<u8>, string>;
 
     /// Puts the user's account on the priority list for the launch on real

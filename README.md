@@ -16,6 +16,8 @@ It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, or ag
 |---|---|---|
 | "Book me a flight to Tokyo. Do I need a visa?" | Looks up Japan's visa-free list and asks the vault whether your nationality is on it, then searches flights | One yes or no, then offers |
 | "Am I eligible for any of these loans or credit cards?" | Asks the vault each offer's rules: age, where you live, yearly income | A yes or no per rule; income only to the nearest 10,000 |
+| "Remind me when my kid's next vaccination is due." | Checks weekly with the national schedule: "is anything due in the next 14 days?" | Yes or no each week, never the date |
+| "We're going to Ghana. Are our vaccinations up to date?" | Names the vaccines Ghana requires | Which of those are missing, and nothing else |
 | "Am I old enough for this 18+ service?" | Runs your `over-18` check | `holds: true` |
 | "This launch is 18+, no US persons. Am I eligible?" | Has no check for that, so it **proposes one**. You approve it on your own device; then it runs it | One yes or no |
 | "Bet $50 on this Polymarket market" | **Checks first** against the market's rules, and acts only on a yes | One yes or no |
@@ -31,7 +33,7 @@ It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, or ag
 
 1. **Set up once** (about 3 minutes) on the setup page, in four steps:
    1. choose your AI;
-   2. choose what you'd keep in your vault: ID and passport, or bills and bank statements (health and family is a preview). On testnet it's filled with sample data;
+   2. choose what you'd keep in your vault: ID and passport, bills and bank statements, or health and family. On testnet it's filled with sample data;
    3. sign in to your Terminal 3 account (on testnet, the free sandbox account from the [claim page](https://www.terminal3.io/claim-page), which comes with test credits);
    4. give your AI its pass. The questions it may ask are set up for you.
 2. **Your AI gets its own key, funded from your Terminal 3 account.** One account can fund keys for all your AIs (Minds, Muse, others), and you top each one up or revoke it on the manage page. A key can only run checks you approved, propose new ones for you to approve, and hold flights you still have to pay for.
@@ -105,7 +107,7 @@ cd setup && npm install && npm run check
 
 ## Roadmap
 
-- **Health and family** (a preview on the setup page today): birth certificates and vaccination records in the vault. Reminders without dates: the AI runs a weekly yes/no, "is any vaccination due in the next N days?", with N chosen when it asks and capped like the other run-time values, and tells the user only when the answer turns yes. Answers like "which vaccine is due next" are computed in the enclave from the records and a schedule the AI supplies.
+- **Reminders from the vault itself:** today the AI runs the weekly "anything due soon?" check. If Terminal 3 adds scheduled contract runs, the vault could send the reminder with no AI involved.
 
 - **Connectors:** your AI asks the vault to send your details straight to a service you approve, for example registering for an event. The service's reply is filtered, and any of your own values echoed back are blanked out. See [docs/connectors-spec.md](docs/connectors-spec.md).
 - **Keys with guardrails:** your exchange or Stripe key in the vault, with rules your AI can't break (trades only, never withdraw; refunds capped).

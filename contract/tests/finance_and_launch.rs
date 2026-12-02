@@ -42,10 +42,10 @@ fn persona_reports_both_kinds_of_data() {
 fn visa_check_takes_the_agents_list_once_approved() {
     let c = check(r#"{"name":"visa-free-entry","purpose":"Travel: can this passport enter without a visa","all":["nationality_in_given_list"]}"#);
     assert_eq!(c.params().into_iter().collect::<Vec<_>>(), vec![Param::Countries]);
-    let p = run_params(&c, None, Some(&visa_free()), None, None).unwrap();
+    let p = run_params(&c, &RunInput { countries: Some(visa_free()), ..RunInput::default() }).unwrap();
     assert_eq!(run(&c, &data(), TODAY, &p), (Some(true), None));
     let not_gb: Vec<String> = visa_free().into_iter().filter(|c| c != "GB").chain(["BR".to_string()]).collect();
-    let p = run_params(&c, None, Some(&not_gb), None, None).unwrap();
+    let p = run_params(&c, &RunInput { countries: Some(not_gb.clone()), ..RunInput::default() }).unwrap();
     assert_eq!(run(&c, &data(), TODAY, &p).0, Some(false));
 }
 
@@ -53,11 +53,11 @@ fn visa_check_takes_the_agents_list_once_approved() {
 fn visa_lists_must_be_long_and_few() {
     let c = check(r#"{"name":"visa-free-entry","purpose":"p","all":["nationality_in_given_list"]}"#);
     let short: Vec<String> = vec!["GB".into(), "gbr".into(), "US".into()];
-    assert!(run_params(&c, None, Some(&short), None, None).is_err(), "a short list could single out a country");
+    assert!(run_params(&c, &RunInput { countries: Some(short.clone()), ..RunInput::default() }).is_err(), "a short list could single out a country");
     let dupes: Vec<String> = std::iter::repeat_n("GB".to_string(), 12).collect();
-    assert!(run_params(&c, None, Some(&dupes), None, None).is_err(), "duplicates don't count towards the minimum");
-    assert!(run_params(&c, None, None, None, None).is_err());
-    assert!(run_params(&c, Some("2027-01-01"), Some(&visa_free()), None, None).is_err(), "no date on a list check");
+    assert!(run_params(&c, &RunInput { countries: Some(dupes.clone()), ..RunInput::default() }).is_err(), "duplicates don't count towards the minimum");
+    assert!(run_params(&c, &RunInput::default()).is_err());
+    assert!(run_params(&c, &RunInput { date: Some("2027-01-01".into()), countries: Some(visa_free()), ..RunInput::default() }).is_err(), "no date on a list check");
 
     let mut asked = Vec::new();
     for i in 0..MAX_LISTS_PER_MONTH {
@@ -81,8 +81,8 @@ fn income_is_compared_only_to_the_nearest_band() {
     let (holds, reason) = run(&c, &d, TODAY, &money(30_000, "USD"));
     assert_eq!(holds, None);
     assert!(!reason.unwrap().contains("SGD"), "the reason never names the currency on file");
-    assert!(run_params(&c, None, None, Some(30_000), Some("sgd")).is_err(), "currency is three capitals");
-    assert!(run_params(&c, None, None, Some(0), Some("SGD")).is_err());
+    assert!(run_params(&c, &RunInput { amount: Some(30_000), currency: Some("sgd".into()), ..RunInput::default() }).is_err(), "currency is three capitals");
+    assert!(run_params(&c, &RunInput { amount: Some(0), currency: Some("SGD".into()), ..RunInput::default() }).is_err());
 }
 
 #[test]
@@ -125,12 +125,12 @@ fn the_budget_covers_the_new_fields() {
 fn outputs_carry_no_values_and_offer_launch_only_when_asked() {
     let c = check(r#"{"name":"income-at-least","purpose":"p","all":["income_at_least_given"]}"#);
     let (h, r) = run(&c, &data(), TODAY, &money(30_000, "SGD"));
-    let out = run_output(&c.name, h, r, SOURCE_PERSONA, TODAY, 19, true).to_string();
+    let out = run_output(&c.name, h, r, SOURCE_PERSONA, TODAY, 19, true, None).to_string();
     for secret in ["72000", "SGP", "\"SG\"", "GBR", "1990"] {
         assert!(!out.contains(secret), "output leaked {secret}: {out}");
     }
     assert!(out.contains(LAUNCH_OFFER));
-    assert!(!run_output(&c.name, h, None, SOURCE_PERSONA, TODAY, 19, false).to_string().contains("launch_offer"));
+    assert!(!run_output(&c.name, h, None, SOURCE_PERSONA, TODAY, 19, false, None).to_string().contains("launch_offer"));
     let mut set = CheckSet::default();
     set.add(c, TODAY).unwrap();
     let v = &set.view()[0];
@@ -158,5 +158,5 @@ fn the_launch_list_holds_each_account_once() {
 #[test]
 fn policies_take_an_intent() {
     assert_eq!(parse_policy(br#"{"persona":"alex","daily_limit":20,"intent":"finance"}"#).unwrap().intent.as_deref(), Some("finance"));
-    assert!(parse_policy(br#"{"persona":"alex","daily_limit":20,"intent":"health"}"#).is_err());
+    assert!(parse_policy(br#"{"persona":"alex","daily_limit":20,"intent":"pets"}"#).is_err());
 }

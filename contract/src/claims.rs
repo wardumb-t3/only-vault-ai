@@ -64,7 +64,12 @@ pub const MAX_INCOME_CUTS: usize = 3;
 pub const MAX_RESIDENCE_LISTS: usize = 3;
 pub const MAX_RECENCY_CUTS: usize = 3;
 /// What the user set the vault up for; only used to count launch interest.
-pub const INTENTS: [&str; 2] = ["passport", "finance"];
+pub const INTENTS: [&str; 3] = ["passport", "finance", "health"];
+/// Distinct "due within N days" windows, vaccine lists and schedules per check per calendar month.
+pub const MAX_HEALTH_VALUES_PER_MONTH: usize = 5;
+pub const MAX_DUE_WINDOW_DAYS: u32 = 120;
+pub const MAX_SCHEDULE_ITEMS: usize = 40;
+pub const MAX_VACCINES_PER_LIST: usize = 10;
 
 /// Where answers come from: a scanned document (not a KYC provider), or a
 /// synthetic sample persona. Every result says which.
@@ -158,6 +163,37 @@ pub enum Test {
     IncomeAtLeast(Money),
     /// Yearly income is at least an amount the agent supplies at run time.
     IncomeAtLeastGiven,
+    /// A vaccination is due (or overdue) within a number of days the agent
+    /// gives, by a schedule the agent gives. Never says which or when.
+    VaccineDueWithinGivenDays,
+    /// Every vaccine in a list the agent gives is on record. The answer
+    /// also names which of those listed are missing, and nothing else.
+    VaccinatedAgainstGivenList,
+    /// Something is due by a schedule the agent gives. The answer also names
+    /// the next vaccine, its dose and the date it's due from.
+    NextVaccinationGivenSchedule,
+}
+
+/// One dose in a vaccination schedule the agent supplies: due at an age in months.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScheduleItem {
+    pub vaccine: String,
+    pub dose: u32,
+    pub age_months: u32,
+}
+
+/// One dose on record.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Shot {
+    pub vaccine: String,
+    pub dose: u32,
+    pub date: String,
+}
+
+/// Vaccine names compare case- and space-insensitively.
+pub fn vaccine_key(name: &str) -> String {
+    name.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase()
 }
 
 /// An amount in a currency's main unit (dollars, not cents).
@@ -174,6 +210,9 @@ pub enum Param {
     Date,
     Countries,
     Amount,
+    Days,
+    Schedule,
+    Vaccines,
 }
 
 impl Param {
@@ -182,17 +221,31 @@ impl Param {
             Param::Date => "date",
             Param::Countries => "countries",
             Param::Amount => "amount",
+            Param::Days => "days",
+            Param::Schedule => "schedule",
+            Param::Vaccines => "vaccines",
+        }
+    }
+
+    /// How many approved checks may take this value at run time.
+    pub fn max_checks(self) -> usize {
+        match self {
+            Param::Schedule => 2,
+            _ => MAX_DATE_PARAM_CHECKS,
         }
     }
 }
 
 impl Test {
-    pub fn param(&self) -> Option<Param> {
+    pub fn params(&self) -> &'static [Param] {
         match self {
-            Test::PassportValidOnGivenDate => Some(Param::Date),
-            Test::NationalityInGivenList => Some(Param::Countries),
-            Test::IncomeAtLeastGiven => Some(Param::Amount),
-            _ => None,
+            Test::PassportValidOnGivenDate => &[Param::Date],
+            Test::NationalityInGivenList => &[Param::Countries],
+            Test::IncomeAtLeastGiven => &[Param::Amount],
+            Test::VaccineDueWithinGivenDays => &[Param::Days, Param::Schedule],
+            Test::VaccinatedAgainstGivenList => &[Param::Vaccines],
+            Test::NextVaccinationGivenSchedule => &[Param::Schedule],
+            _ => &[],
         }
     }
 }
@@ -203,6 +256,30 @@ pub struct Params {
     pub date: Option<Date>,
     pub countries: Option<Vec<String>>,
     pub amount: Option<Money>,
+    pub days: Option<u32>,
+    pub schedule: Option<Vec<ScheduleItem>>,
+    /// Normalised with `vaccine_key`, sorted and de-duplicated.
+    pub vaccines: Option<Vec<String>>,
+}
+
+/// What the agent sent with `run-check`, before validation.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunInput {
+    #[serde(default)]
+    pub date: Option<String>,
+    #[serde(default)]
+    pub countries: Option<Vec<String>>,
+    #[serde(default)]
+    pub amount: Option<u64>,
+    #[serde(default)]
+    pub currency: Option<String>,
+    #[serde(default)]
+    pub days: Option<u32>,
+    #[serde(default)]
+    pub schedule: Option<Vec<ScheduleItem>>,
+    #[serde(default)]
+    pub vaccines: Option<Vec<String>>,
 }
 
 impl Params {
@@ -254,7 +331,7 @@ impl Check {
     }
 
     pub fn params(&self) -> BTreeSet<Param> {
-        self.tests().iter().filter_map(Test::param).collect()
+        self.tests().iter().flat_map(|t| t.params().iter().copied()).collect()
     }
 }
 
@@ -319,9 +396,9 @@ pub fn parse_check(bytes: &[u8], op: &str) -> Result<Check, String> {
             _ => {}
         }
     }
-    let params: Vec<Param> = tests.iter().filter_map(Test::param).collect();
+    let params: Vec<Param> = tests.iter().flat_map(|t| t.params().iter().copied()).collect();
     if params.len() != params.iter().collect::<BTreeSet<_>>().len() {
-        return Err(format!("{op}: a check takes each run-time value (date, countries, amount) at most once"));
+        return Err(format!("{op}: a check takes each run-time value (date, countries, amount, days, schedule, vaccines) at most once"));
     }
     Ok(c)
 }
@@ -367,7 +444,12 @@ fn cuts<'a>(checks: impl Iterator<Item = &'a Check>) -> Cuts {
                 Test::IncomeAtLeast(m) => {
                     c.incomes.insert(m.clone());
                 }
-                Test::PassportValidOnGivenDate | Test::NationalityInGivenList | Test::IncomeAtLeastGiven => {}
+                Test::PassportValidOnGivenDate
+                | Test::NationalityInGivenList
+                | Test::IncomeAtLeastGiven
+                | Test::VaccineDueWithinGivenDays
+                | Test::VaccinatedAgainstGivenList
+                | Test::NextVaccinationGivenSchedule => {}
             }
         }
     }
@@ -403,8 +485,8 @@ pub fn within_budget(active: &[&Check], candidate: &Check) -> Result<(), String>
         return over("different income thresholds", MAX_INCOME_CUTS);
     }
     for (p, n) in &c.param_checks {
-        if *n > MAX_DATE_PARAM_CHECKS {
-            return over(&format!("check that takes a {} when it runs", p.name()), MAX_DATE_PARAM_CHECKS);
+        if *n > p.max_checks() {
+            return over(&format!("check that takes a {} when it runs", p.name()), p.max_checks());
         }
     }
     Ok(())
@@ -444,6 +526,17 @@ pub fn learns(check: &Check) -> Vec<String> {
             Test::IncomeAtLeastGiven => format!(
                 "whether your yearly income is at least an amount your agent gives, to the nearest {INCOME_BAND} \
                  (at most {MAX_AMOUNTS_PER_MONTH} different amounts a month)"
+            ),
+            Test::VaccineDueWithinGivenDays => format!(
+                "whether a vaccination is due within a number of days your agent picks, by a schedule it gives \
+                 (at most {MAX_HEALTH_VALUES_PER_MONTH} different windows and schedules a month)"
+            ),
+            Test::VaccinatedAgainstGivenList => {
+                "which of the vaccines your agent names are missing from your records, and nothing else".to_string()
+            }
+            Test::NextVaccinationGivenSchedule => format!(
+                "which vaccination is due next and from what date, by a schedule your agent gives \
+                 (at most {MAX_HEALTH_VALUES_PER_MONTH} different schedules a month)"
             ),
         })
         .collect();
@@ -584,6 +677,10 @@ pub struct VaultData {
     pub address_proof_age_days: Option<i64>,
     pub annual_income: Field,
     pub income_currency: Field,
+    pub has_health: bool,
+    pub child_date_of_birth: Field,
+    /// `None` when the record has no readable vaccination list.
+    pub vaccinations: Option<Vec<Shot>>,
 }
 
 impl VaultData {
@@ -595,6 +692,9 @@ impl VaultData {
         }
         if self.has_bills {
             v.push("bills");
+        }
+        if self.has_health {
+            v.push("health");
         }
         v
     }
@@ -643,7 +743,8 @@ fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
     let docs = record.submission.documents;
     let passport = docs.iter().find(|d| d.doc_type == "passport");
     let bills = docs.iter().find(|d| d.doc_type == "bills");
-    if passport.is_none() && bills.is_none() {
+    let health = docs.iter().find(|d| d.doc_type == "health");
+    if passport.is_none() && bills.is_none() && health.is_none() {
         return None;
     }
     let field = |doc: Option<&Document>, key: &str| match doc.and_then(|d| d.fields.get(key)) {
@@ -666,26 +767,27 @@ fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
         address_proof_age_days: proof_age,
         annual_income: field(bills, "annual_income"),
         income_currency: field(bills, "income_currency"),
+        has_health: health.is_some(),
+        child_date_of_birth: field(health, "child_date_of_birth"),
+        vaccinations: match field(health, "vaccinations") {
+            Field::Confirmed(v) => serde_json::from_str(&v).ok(),
+            _ => None,
+        },
     })
 }
 
 /// Validates what the agent supplied for a run against what the check takes.
-pub fn run_params(
-    check: &Check,
-    date: Option<&str>,
-    countries: Option<&[String]>,
-    amount: Option<u64>,
-    currency: Option<&str>,
-) -> Result<Params, String> {
+pub fn run_params(check: &Check, input: &RunInput) -> Result<Params, String> {
     let wants = check.params();
     let mut out = Params::default();
-    match (wants.contains(&Param::Date), date) {
+    let unwanted = |p: Param| Err(format!("run-check: this check takes no {}", p.name()));
+    match (wants.contains(&Param::Date), input.date.as_deref()) {
         (true, Some(d)) => out.date = Some(parse_date(d).ok_or("run-check: date must be YYYY-MM-DD")?),
         (true, None) => return Err("run-check: this check needs a date (YYYY-MM-DD)".to_string()),
-        (false, Some(_)) => return Err("run-check: this check takes no date".to_string()),
+        (false, Some(_)) => return unwanted(Param::Date),
         (false, None) => {}
     }
-    match (wants.contains(&Param::Countries), countries) {
+    match (wants.contains(&Param::Countries), input.countries.as_deref()) {
         (true, Some(list)) => {
             let norm = normalise_countries(list, "run-check")?;
             if !(MIN_GIVEN_LIST..=MAX_GIVEN_LIST).contains(&norm.len()) {
@@ -696,10 +798,10 @@ pub fn run_params(
             out.countries = Some(norm);
         }
         (true, None) => return Err("run-check: this check needs countries (a list of ISO country codes)".to_string()),
-        (false, Some(_)) => return Err("run-check: this check takes no countries".to_string()),
+        (false, Some(_)) => return unwanted(Param::Countries),
         (false, None) => {}
     }
-    match (wants.contains(&Param::Amount), amount, currency) {
+    match (wants.contains(&Param::Amount), input.amount, input.currency.as_deref()) {
         (true, Some(a), Some(c)) if a > 0 && valid_currency(c) => {
             out.amount = Some(Money { amount: a, currency: c.to_string() });
         }
@@ -707,7 +809,49 @@ pub fn run_params(
             return Err("run-check: this check needs amount (a whole number above 0) and currency (like \"SGD\")".to_string())
         }
         (false, None, None) => {}
-        (false, _, _) => return Err("run-check: this check takes no amount".to_string()),
+        (false, _, _) => return unwanted(Param::Amount),
+    }
+    match (wants.contains(&Param::Days), input.days) {
+        (true, Some(d)) if (1..=MAX_DUE_WINDOW_DAYS).contains(&d) => out.days = Some(d),
+        (true, _) => return Err(format!("run-check: this check needs days, 1 to {MAX_DUE_WINDOW_DAYS}")),
+        (false, Some(_)) => return unwanted(Param::Days),
+        (false, None) => {}
+    }
+    match (wants.contains(&Param::Schedule), &input.schedule) {
+        (true, Some(items)) => {
+            let ok = (1..=MAX_SCHEDULE_ITEMS).contains(&items.len())
+                && items.iter().all(|i| {
+                    let k = vaccine_key(&i.vaccine);
+                    (2..=40).contains(&k.len()) && (1..=10).contains(&i.dose) && i.age_months <= 216
+                });
+            if !ok {
+                return Err(format!(
+                    "run-check: schedule: 1 to {MAX_SCHEDULE_ITEMS} items of {{ vaccine, dose (1 to 10), age_months (0 to 216) }}"
+                ));
+            }
+            let mut norm: Vec<ScheduleItem> = items
+                .iter()
+                .map(|i| ScheduleItem { vaccine: vaccine_key(&i.vaccine), dose: i.dose, age_months: i.age_months })
+                .collect();
+            norm.sort();
+            norm.dedup();
+            out.schedule = Some(norm);
+        }
+        (true, None) => return Err("run-check: this check needs a schedule".to_string()),
+        (false, Some(_)) => return unwanted(Param::Schedule),
+        (false, None) => {}
+    }
+    match (wants.contains(&Param::Vaccines), &input.vaccines) {
+        (true, Some(list)) => {
+            let norm: BTreeSet<String> = list.iter().map(|v| vaccine_key(v)).filter(|v| v.len() >= 2).collect();
+            if norm.is_empty() || norm.len() > MAX_VACCINES_PER_LIST {
+                return Err(format!("run-check: vaccines: 1 to {MAX_VACCINES_PER_LIST} vaccine names"));
+            }
+            out.vaccines = Some(norm.into_iter().collect());
+        }
+        (true, None) => return Err("run-check: this check needs vaccines (a list of vaccine names)".to_string()),
+        (false, Some(_)) => return unwanted(Param::Vaccines),
+        (false, None) => {}
     }
     Ok(out)
 }
@@ -724,7 +868,71 @@ pub fn param_log(p: &Params) -> Vec<(Param, String, usize)> {
     if let Some(m) = &p.amount {
         v.push((Param::Amount, format!("{} {}", m.amount, m.currency), MAX_AMOUNTS_PER_MONTH));
     }
+    if let Some(d) = p.days {
+        v.push((Param::Days, d.to_string(), MAX_HEALTH_VALUES_PER_MONTH));
+    }
+    if let Some(sch) = &p.schedule {
+        let canon = sch.iter().map(|i| format!("{}#{}@{}", i.vaccine, i.dose, i.age_months)).collect::<Vec<_>>().join(",");
+        v.push((Param::Schedule, canon, MAX_HEALTH_VALUES_PER_MONTH));
+    }
+    if let Some(l) = &p.vaccines {
+        v.push((Param::Vaccines, l.join(","), MAX_HEALTH_VALUES_PER_MONTH));
+    }
     v
+}
+
+/// Adds whole months to a date, keeping the day where the month allows.
+pub fn add_months((y, m, d): Date, months: u32) -> Date {
+    let total = y * 12 + i64::from(m - 1) + i64::from(months);
+    let (ny, nm) = (total.div_euclid(12), (total.rem_euclid(12) + 1) as u32);
+    let last = (28..=31).rev().find(|&day| parse_date(&format!("{ny:04}-{nm:02}-{day:02}")).is_some()).unwrap_or(28);
+    (ny, nm, d.min(last))
+}
+
+/// The earliest dose in the schedule not yet on record, with the date it's due from.
+pub fn next_due(p: &VaultData, schedule: &[ScheduleItem]) -> Result<Option<(ScheduleItem, Date)>, &'static str> {
+    let dob = match &p.child_date_of_birth {
+        Field::Confirmed(v) => parse_date(v).ok_or("child_date_of_birth")?,
+        _ => return Err("child_date_of_birth"),
+    };
+    let shots = p.vaccinations.as_ref().ok_or("vaccinations")?;
+    let given = |item: &ScheduleItem| shots.iter().filter(|s| vaccine_key(&s.vaccine) == item.vaccine).map(|s| s.dose).max().unwrap_or(0) >= item.dose;
+    Ok(schedule
+        .iter()
+        .filter(|i| !given(i))
+        .map(|i| (i.clone(), add_months(dob, i.age_months)))
+        .min_by(|a, b| (a.1, &a.0).cmp(&(b.1, &b.0))))
+}
+
+/// Vaccines from `wanted` with no dose on record.
+pub fn missing_vaccines(p: &VaultData, wanted: &[String]) -> Result<Vec<String>, &'static str> {
+    let shots = p.vaccinations.as_ref().ok_or("vaccinations")?;
+    Ok(wanted.iter().filter(|w| !shots.iter().any(|s| vaccine_key(&s.vaccine) == **w)).cloned().collect())
+}
+
+/// The extra answer some health checks give, besides yes or no: which of the
+/// named vaccines are missing, or which dose is next and from when.
+pub fn details(check: &Check, p: &VaultData, params: &Params) -> Option<Value> {
+    let mut out = serde_json::Map::new();
+    for t in check.tests() {
+        match t {
+            Test::VaccinatedAgainstGivenList => {
+                if let Ok(m) = missing_vaccines(p, params.vaccines.as_deref().unwrap_or(&[])) {
+                    out.insert("missing".into(), json!(m));
+                }
+            }
+            Test::NextVaccinationGivenSchedule => {
+                if let Ok(next) = next_due(p, params.schedule.as_deref().unwrap_or(&[])) {
+                    out.insert(
+                        "next".into(),
+                        next.map_or(Value::Null, |(i, d)| json!({ "vaccine": i.vaccine, "dose": i.dose, "due_from": format_date(d) })),
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    (!out.is_empty()).then_some(Value::Object(out))
 }
 
 /// Compares income with `min` to the nearest band: certain yes, certain no,
@@ -787,6 +995,13 @@ fn evaluate(t: &Test, p: &VaultData, today: Date, params: &Params) -> Result<boo
         }
         Test::IncomeAtLeast(m) => income_at_least(p, m),
         Test::IncomeAtLeastGiven => income_at_least(p, params.amount.as_ref().ok_or("amount")?),
+        Test::VaccineDueWithinGivenDays => {
+            let days = params.days.ok_or("days")?;
+            let next = next_due(p, params.schedule.as_deref().ok_or("schedule")?)?;
+            Ok(next.is_some_and(|(_, due)| due <= add_days(today, i64::from(days))))
+        }
+        Test::VaccinatedAgainstGivenList => Ok(missing_vaccines(p, params.vaccines.as_deref().ok_or("vaccines")?)?.is_empty()),
+        Test::NextVaccinationGivenSchedule => Ok(next_due(p, params.schedule.as_deref().ok_or("schedule")?)?.is_some()),
         Test::PassportValidOn(d) => Ok(parse_date(d).ok_or("date")? <= expiry()?),
         Test::PassportValidForDays(n) => Ok(add_days(today, i64::from(*n)) <= expiry()?),
         Test::PassportValidOnGivenDate => Ok(params.date.ok_or("date")? <= expiry()?),
@@ -805,6 +1020,7 @@ pub fn run(check: &Check, p: &VaultData, today: Date, params: &Params) -> (Optio
                     "date" => "this check needs a date (YYYY-MM-DD) when it runs".to_string(),
                     "countries" => "this check needs a country list when it runs".to_string(),
                     "amount" => "this check needs an amount and currency when it runs".to_string(),
+                    "days" | "schedule" | "vaccines" => format!("this check needs {field} when it runs"),
                     "income_close" => format!(
                         "the income is too close to this amount to tell; the vault only compares to the nearest {INCOME_BAND}"
                     ),
@@ -820,6 +1036,8 @@ pub fn run(check: &Check, p: &VaultData, today: Date, params: &Params) -> (Optio
 }
 
 /// The `run-check` output: one boolean, never which test failed.
+// Each argument is one output field; a struct would only rename them.
+#[allow(clippy::too_many_arguments)]
 pub fn run_output(
     name: &str,
     holds: Option<bool>,
@@ -828,6 +1046,7 @@ pub fn run_output(
     today: Date,
     checks_left_today: u32,
     launch_offer: bool,
+    details: Option<Value>,
 ) -> Value {
     let mut v = json!({
         "check": name,
@@ -838,6 +1057,9 @@ pub fn run_output(
     });
     if let Some(r) = reason {
         v["reason"] = Value::String(r);
+    }
+    if let (Some(true | false), Some(d)) = (holds, details) {
+        v["details"] = d;
     }
     if launch_offer {
         v["launch_offer"] = Value::String(LAUNCH_OFFER.to_string());
@@ -856,6 +1078,9 @@ pub fn note_param(asked: &mut Vec<String>, value: &str, max: usize, kind: Param)
             Param::Date => "dates",
             Param::Countries => "country lists",
             Param::Amount => "amounts",
+            Param::Days => "time windows",
+            Param::Schedule => "schedules",
+            Param::Vaccines => "vaccine lists",
         };
         return Err(format!(
             "run-check: this check has been asked about {max} different {what} this month; \

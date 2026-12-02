@@ -1,6 +1,6 @@
 [package]
 name = "only-vault-ai"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 description = "Only Vault AI, secured by Terminal 3: a personal data vault your AI uses without seeing the data. Named yes/no checks the user approves, over their sealed passport, bills and statements, or a sample persona"
 license = "MIT"

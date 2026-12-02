@@ -20,8 +20,8 @@
 
 extern crate alloc;
 
-/// Bills and statements, run-time country lists and amounts, launch interest. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.4.0";
+/// Health and family records: vaccinations due, missing and next. MINOR while 0.x; MAJOR on a breaking change after 1.0.
+pub const CONTRACT_VERSION: &str = "0.5.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -234,12 +234,18 @@ mod vault {
         amount: Option<u64>,
         #[serde(default)]
         currency: Option<String>,
+        #[serde(default)]
+        days: Option<u32>,
+        #[serde(default)]
+        schedule: Option<Vec<claims::ScheduleItem>>,
+        #[serde(default)]
+        vaccines: Option<Vec<String>>,
     }
 
     pub fn run_check(input: &[u8]) -> Result<Vec<u8>, String> {
         let user = subject_hex("run-check")?;
         let req: RunReq = serde_json::from_slice(input)
-            .map_err(|_| "run-check: input is { name, date?, countries?, amount?, currency? }".to_string())?;
+            .map_err(|_| "run-check: input is { name, date?, countries?, amount?, currency?, days?, schedule?, vaccines? }".to_string())?;
         let policy: Policy = read(claims::POLICIES_MAP_TAIL, &user, "policy")?
             .ok_or("run-check: the user has not connected a vault; send them the setup link")?;
         let set = load_checks(&user)?;
@@ -249,13 +255,16 @@ mod vault {
         }
         let check = &stored.check;
         let day = today();
-        let params = claims::run_params(
-            check,
-            req.date.as_deref(),
-            req.countries.as_deref(),
-            req.amount,
-            req.currency.as_deref(),
-        )?;
+        let values = claims::RunInput {
+            date: req.date,
+            countries: req.countries,
+            amount: req.amount,
+            currency: req.currency,
+            days: req.days,
+            schedule: req.schedule,
+            vaccines: req.vaccines,
+        };
+        let params = claims::run_params(check, &values)?;
         let used = used_today(&user)?;
         if used >= policy.daily_limit {
             return Err(format!(
@@ -273,9 +282,10 @@ mod vault {
             .ok_or("run-check: no scanned document is readable; the user re-runs setup to scan or reconnect it")?;
         write(claims::USAGE_MAP_TAIL, &claims::usage_key(&user, day), &(used + 1))?;
         let (holds, reason) = claims::run(check, &data, day, &params);
+        let details = claims::details(check, &data, &params);
         let offer = holds.is_some() && policy.persona.is_some() && first_offer(&user)?;
         logging::info("run-check: answered")?;
-        to_json(&claims::run_output(&check.name, holds, reason, policy.source(), day, policy.daily_limit - used - 1, offer))
+        to_json(&claims::run_output(&check.name, holds, reason, policy.source(), day, policy.daily_limit - used - 1, offer, details))
     }
 
     /// True the first time a user on sample data gets an answer, unless they're already on the launch list.

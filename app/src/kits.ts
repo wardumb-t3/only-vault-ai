@@ -45,8 +45,11 @@ export function aiRules(s: Settings): string {
     `Loans, credit cards and renting`,
     `Find each offer's rules (minimum age, where you must live, minimum yearly income, how recent the proof of address must be). Run over-21, lives-in-<country> and address-proof-recent once each and reuse the answers. For each offer's income rule, run income-at-least with its yearly amount and currency. Say which offers they qualify for; if an answer is null because the income is too close to tell, say you can't tell for that offer.`,
     ``,
+    `Health and family`,
+    `"When is the next vaccination?": look up the current national childhood schedule and run next-vaccination with it as schedule ([{"vaccine": "MMR", "dose": 2, "age_months": 60}, ...]); details.next gives the vaccine, dose and the date it's due from. "Are we up to date for a trip?": run vaccinated-for-trip with the destination's required and recommended vaccines as vaccines; details.missing lists which aren't on record. "Remind me when it's due": don't keep the date; set up a weekly job in your own tools that runs vaccine-due-soon with days 14 and the schedule, and tell the user only when it says yes. If you can't run anything on a schedule, say so.`,
+    ``,
     `Suggesting a check`,
-    `Build the narrowest check: {"name": "<a-z0-9->", "purpose": "<service>: <rule>", "all": [tests]}, or "any" only when the terms say "either". 1 to 5 tests from: {"age_over": N}, {"nationality_in": ["GB"]}, {"nationality_not_in": ["US"]}, {"passport_valid_on": "YYYY-MM-DD"}, {"passport_valid_for_days": N}, "passport_valid_on_given_date", "nationality_in_given_list" (you give the list when you run it), {"resident_in": ["SG"]}, {"address_proof_within_days": N}, {"income_at_least": {"amount": N, "currency": "SGD"}}, "income_at_least_given" (you give the amount and currency when you run it). Call propose-check, tell the user in one line what you'd learn (its "learns"), and send them to the manage page to approve it. Run it only after they say they've approved it. If it's refused as letting you learn too much, don't rephrase it; offer an existing check.`,
+    `Build the narrowest check: {"name": "<a-z0-9->", "purpose": "<service>: <rule>", "all": [tests]}, or "any" only when the terms say "either". 1 to 5 tests from: {"age_over": N}, {"nationality_in": ["GB"]}, {"nationality_not_in": ["US"]}, {"passport_valid_on": "YYYY-MM-DD"}, {"passport_valid_for_days": N}, "passport_valid_on_given_date", "nationality_in_given_list" (you give the list when you run it), {"resident_in": ["SG"]}, {"address_proof_within_days": N}, {"income_at_least": {"amount": N, "currency": "SGD"}}, "income_at_least_given" (you give the amount and currency when you run it), "vaccine_due_within_given_days" (days and schedule), "vaccinated_against_given_list" (vaccines), "next_vaccination_given_schedule" (schedule). Call propose-check, tell the user in one line what you'd learn (its "learns"), and send them to the manage page to approve it. Run it only after they say they've approved it. If it's refused as letting you learn too much, don't rephrase it; offer an existing check.`,
     ``,
     `Errors`,
     `HTTP 401 saying "malformed": the key was stored wrongly; ask the user to paste it again with the setup page's Copy key button. Any other 401: the key was revoked; the user gets a fresh one from the setup page (${s.manage_url.replace(/\?manage$/, "")}), choosing the same AI. HTTP 403 with InsufficientCredit: the key is out of credits; the user tops it up at the manage page. Any other 403: that function isn't granted.`,
@@ -64,7 +67,7 @@ export function aiRules(s: Settings): string {
 export function functionTable(s: Settings): string {
   return [
     `vault-state {} -> { ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source }`,
-    `run-check { "name": "<check>" }, plus what the check takes: "date": "YYYY-MM-DD"; "countries": [ISO codes, at least 10]; "amount": 30000, "currency": "SGD" (yearly) -> { check, holds: true/false/null, reason?, source, checks_left_today, launch_offer? }`,
+    `run-check { "name": "<check>" }, plus what the check takes: "date": "YYYY-MM-DD"; "countries": [ISO codes, at least 10]; "amount": 30000, "currency": "SGD" (yearly); "days": 14; "schedule": [{ vaccine, dose, age_months }]; "vaccines": ["Yellow fever"] -> { check, holds: true/false/null, reason?, details?, source, checks_left_today, launch_offer? }`,
     `propose-check <a check> -> { name, status: "pending", learns, next_step }`,
     `request-launch { "ai": "${s.ai}" } -> { on_priority_list, already, message } (only after the user says yes to the launch offer)`,
     ...(s.flight
@@ -80,7 +83,7 @@ export function functionTable(s: Settings): string {
 const setupUrl = (s: Settings) => s.manage_url.replace(/\?manage$/, "");
 
 const intro = (s: Settings) =>
-  `Only Vault AI: the user's private data (a passport, and bills and bank statements) is sealed in their own Terminal 3 vault, inside a hardware enclave. You run named yes/no checks the user has approved${s.flight ? " and hold flights" : ""}. You never see the data, so you can't read, keep or leak it. Data: ${s.data}. Answers say source: sample_persona or document_scan.`;
+  `Only Vault AI: the user's private data (a passport, bills and bank statements, and their family's vaccination records) is sealed in their own Terminal 3 vault, inside a hardware enclave. You run named yes/no checks the user has approved${s.flight ? " and hold flights" : ""}. You never see the data, so you can't read, keep or leak it. Data: ${s.data}. Answers say source: sample_persona or document_scan.`;
 
 // ---------------------------------------------------------------- n8n
 
@@ -100,6 +103,9 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
     { name: "Run check on a date", description: "Runs one approved check that takes a date (takes_date: true), such as passport-valid-for-trip.", json: body(s.vault, "run-check", "{ name: $fromAI('check_name', 'Name of an active check with takes_date true', 'string'), date: $fromAI('date', 'The date, YYYY-MM-DD', 'string') }") },
     { name: "Visa check", description: "Runs visa-free-entry: is the user's nationality in the destination's list of countries that can enter without a visa. Give the whole list.", json: body(s.vault, "run-check", "{ name: 'visa-free-entry', countries: $fromAI('countries', 'ISO country codes of every nationality that can enter the destination without a visa, at least 10', 'json') }") },
     { name: "Income check", description: "Runs income-at-least: is the user's yearly income at least an amount. One offer's rule at a time.", json: body(s.vault, "run-check", "{ name: 'income-at-least', amount: $fromAI('amount', 'Minimum yearly income, whole units', 'number'), currency: $fromAI('currency', 'Three-letter currency code, like SGD', 'string') }") },
+    { name: "Next vaccination", description: "Runs next-vaccination: which vaccination is due next and from when, by the national schedule you give.", json: body(s.vault, "run-check", "{ name: 'next-vaccination', schedule: $fromAI('schedule', 'The national childhood schedule: [{ vaccine, dose, age_months }]', 'json') }") },
+    { name: "Missing vaccines", description: "Runs vaccinated-for-trip: which of the vaccines you name are missing from the records.", json: body(s.vault, "run-check", "{ name: 'vaccinated-for-trip', vaccines: $fromAI('vaccines', 'Vaccine names the destination requires or recommends', 'json') }") },
+    { name: "Vaccination due soon", description: "Runs vaccine-due-soon: is any vaccination due within some days. Use for reminders, on a schedule.", json: body(s.vault, "run-check", "{ name: 'vaccine-due-soon', days: $fromAI('days', 'Days ahead, like 14', 'number'), schedule: $fromAI('schedule', 'The national childhood schedule: [{ vaccine, dose, age_months }]', 'json') }") },
     { name: "Propose check", description: "Proposes a new check for the user to approve on their manage page. Only after the user said yes.", json: body(s.vault, "propose-check", "$fromAI('check', 'The check: {\"name\": \"a-z0-9-\", \"purpose\": \"service: rule\", \"all\": [tests]}', 'json')") },
     { name: "Join launch list", description: "Puts the user on the priority list for the launch on real data. Only after they said yes to the launch offer.", json: body(s.vault, "request-launch", "{ ai: 'n8n' }") },
   ];
@@ -111,7 +117,7 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
       { name: "Order status", description: "Gets a held order's status.", json: body(f, "order-status", "{ order_id: $fromAI('order_id', 'The order id from Hold flight', 'string') }") },
     );
   }
-  const system = [intro(s), ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Propose check, Join launch list${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
+  const system = [intro(s), ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Next vaccination, Missing vaccines, Vaccination due soon, Propose check, Join launch list${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
 
   const nodes: Record<string, unknown>[] = [
     { parameters: { options: {} }, type: "@n8n/n8n-nodes-langchain.chatTrigger", typeVersion: 1.1, position: [0, 0], id: uuid(), name: "When chat message received", webhookId: uuid() },

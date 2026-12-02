@@ -91,14 +91,14 @@ test("settings.json has what a tool needs, never a key", () => {
 test("n8n workflow: every tool is wired to the agent and calls the node with the header credential", () => {
   const w = n8nWorkflow(settings("n8n"));
   const tools = w.nodes.filter((n) => n.type === "n8n-nodes-base.httpRequestTool");
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 13);
   for (const t of tools) {
     assert.equal(t.parameters.url, "https://node/api/invoke");
     assert.equal(t.parameters.genericAuthType, "httpHeaderAuth");
     assert.match(t.parameters.jsonBody, /pii_did: "did:t3n:user"/);
     assert.deepEqual(w.connections[t.name], { ai_tool: [[{ node: "AI Agent", type: "ai_tool", index: 0 }]] });
   }
-  assert.equal(n8nWorkflow(settings("n8n", false)).nodes.filter((n) => n.type === "n8n-nodes-base.httpRequestTool").length, 7);
+  assert.equal(n8nWorkflow(settings("n8n", false)).nodes.filter((n) => n.type === "n8n-nodes-base.httpRequestTool").length, 10);
   assert.equal(new Set(w.nodes.map((n) => n.name)).size, w.nodes.length, "node names are unique");
   assert.doesNotMatch(JSON.stringify(w), /t3n_key_/);
 });
@@ -177,4 +177,19 @@ test("the AI is told about the launch offer and the new questions", () => {
   assert.ok(text.length < 8000, `${text.length} characters`);
   const w = n8nWorkflow(settings("n8n", false));
   assert.ok(w.nodes.some((n) => n.name === "Join launch list" && n.parameters.jsonBody.includes("request-launch")));
+});
+
+test("health is a live kind of data with its own questions and sample records", async () => {
+  const { checksForIntent, previewAnswers, sampleDocuments, sampleTitle, nextDose, isLiveIntent } = await import("../src/flow.ts");
+  const personas = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
+  const alex = personas.find((p) => p.id === "alex");
+  assert.ok(isLiveIntent("health"));
+  assert.deepEqual(checksForIntent("health", alex).map((c) => c.name), ["vaccine-due-soon", "vaccinated-for-trip", "next-vaccination"]);
+  assert.deepEqual(nextDose(alex.health), { vaccine: "MMR", dose: 2, age_months: 60, due: "2027-03-12" });
+  assert.equal(sampleTitle(alex, "health"), "Persona: Mia");
+  assert.deepEqual(sampleDocuments(alex, "health").map((d) => d.kind), ["birth", "health"]);
+  const answers = previewAnswers("health", alex);
+  assert.equal(answers[0].a, "MMR dose 2, due from 12 March");
+  assert.match(answers[3].q, /week of 26 February/);
+  assert.ok(gptInstructions(settings("chatgpt", true, scan)).includes("vaccine-due-soon"));
 });

@@ -107,9 +107,15 @@ for (const tail of ["policies", "checks", "usage", "personas", "launch"]) {
   console.log(`map ${tenant.canonicalName(tail)} → contract ${id}`);
 }
 
-// Sample personas: a synthetic passport and bills in the Private Doc Scanner's record format, owned by no one.
+// Sample personas: a synthetic passport, bills and (for some) a child's health record, in the Private Doc Scanner's record format, owned by no one.
 // Bills give the address proof's age, not a date, so the sample never goes stale.
-type Persona = { id: string; passport: Record<string, string>; bills: Record<string, string | number>; unconfirmed?: string[] };
+type Persona = {
+  id: string;
+  passport: Record<string, string>;
+  bills: Record<string, string | number>;
+  health?: { child_date_of_birth: string; vaccinations: unknown[] };
+  unconfirmed?: string[];
+};
 const personas = JSON.parse(readFileSync(PERSONAS, "utf8")) as Persona[];
 for (const p of personas) {
   const pp = p.passport;
@@ -123,6 +129,10 @@ for (const p of personas) {
   const documents = [
     { doc_type: "passport", fields: fieldsOf(values) },
     { doc_type: "bills", fields: fieldsOf(p.bills) },
+    // Only the fields checks read: the child's birth date and the doses on record.
+    ...(p.health
+      ? [{ doc_type: "health", fields: fieldsOf({ child_date_of_birth: p.health.child_date_of_birth, vaccinations: JSON.stringify(p.health.vaccinations) }) }]
+      : []),
   ];
   const record = { owner: "persona", received_at: 0, submission: { schema: "pde.submission/v1", documents } };
   await tenant.maps.entrySet("personas", p.id, JSON.stringify(record));
