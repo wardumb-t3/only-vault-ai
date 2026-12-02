@@ -254,14 +254,14 @@ const money = (cur: string, n: number) => `${cur} ${n.toLocaleString("en-GB", { 
 /** The sample person's documents for the kind of data picked, filled in as if read from the real thing. Sample data is public. */
 export function sampleDocuments(p: Persona, intent: LiveIntent, today = new Date()): SampleDoc[] {
   const pp = p.passport;
-  const name = `${pp.given_names[0]}${pp.given_names.slice(1).toLowerCase()} ${pp.surname[0]}${pp.surname.slice(1).toLowerCase()}`;
+  // Shown by first name only: the sealed surname is SAMPLE on purpose, which reads badly on a document.
+  const name = `${pp.given_names[0]}${pp.given_names.slice(1).toLowerCase()}`;
   const passport: SampleDoc = {
     kind: "passport",
     title: "Passport",
     issuer: COUNTRY_FULL[pp.issuing_country] ?? pp.issuing_country,
     fields: [
-      ["Surname", pp.surname],
-      ["Given names", pp.given_names],
+      ["Name", pp.given_names],
       ["Nationality", COUNTRY_FULL[pp.nationality] ?? pp.nationality],
       ["Date of birth", longDate(pp.date_of_birth)],
       ["Sex", pp.sex],
@@ -269,7 +269,7 @@ export function sampleDocuments(p: Persona, intent: LiveIntent, today = new Date
       ["Passport no.", pp.number],
       ["Date of expiry", longDate(pp.date_of_expiry)],
     ],
-    mrz: `P<${pp.issuing_country}${pp.surname}<<${pp.given_names}`.padEnd(44, "<").slice(0, 44),
+    mrz: `P<${pp.issuing_country}<<${pp.given_names}`.padEnd(44, "<").slice(0, 44),
   };
   if (intent === "passport") return [passport];
   const b = p.bills;
@@ -651,7 +651,7 @@ export const HEALTH_PREVIEW = {
   documents: [
     {
       kind: "birth", title: "Birth certificate", issuer: "Registry of Births (sample)",
-      fields: [["Name", "Mia Sample"], ["Date of birth", "12 Mar 2022"], ["Place of birth", "Sample General Hospital"], ["Parent", "Alex Sample"]],
+      fields: [["Name", "Mia"], ["Date of birth", "12 Mar 2022"], ["Place of birth", "Sample General Hospital"], ["Parent", "Alex"]],
     },
     {
       kind: "health", title: "Vaccination record", issuer: "Sample Family Clinic",
