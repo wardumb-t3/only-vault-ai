@@ -668,6 +668,8 @@ export const HEALTH_PREVIEW = {
   answers: [
     { q: "When is Mia's next vaccination?", a: "MMR dose 2, due from 12 March", yes: null },
     { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
-    { q: "Is Mia due for a vaccination before our trip on 20 March?", a: "Yes", yes: true },
+    { q: "Remind me when Mia's next vaccination is due.", a: "I'll check every week and tell you when it's 2 weeks away", yes: null },
+    // The weekly check the AI then runs: a yes/no on a window it chooses, so it never learns the date itself.
+    { q: "Weekly check: is any vaccination due in the next 14 days?", a: "Yes. Mia is due soon: want help booking it?", yes: true },
   ] as PreviewAnswer[],
 };

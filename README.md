@@ -105,6 +105,8 @@ cd setup && npm install && npm run check
 
 ## Roadmap
 
+- **Health and family** (a preview on the setup page today): birth certificates and vaccination records in the vault. Reminders without dates: the AI runs a weekly yes/no, "is any vaccination due in the next N days?", with N chosen when it asks and capped like the other run-time values, and tells the user only when the answer turns yes. Answers like "which vaccine is due next" are computed in the enclave from the records and a schedule the AI supplies.
+
 - **Connectors:** your AI asks the vault to send your details straight to a service you approve, for example registering for an event. The service's reply is filtered, and any of your own values echoed back are blanked out. See [docs/connectors-spec.md](docs/connectors-spec.md).
 - **Keys with guardrails:** your exchange or Stripe key in the vault, with rules your AI can't break (trades only, never withdraw; refunds capped).
 - **Hand-off page:** for websites with no API, you finish the form in your own browser, filled from the vault.
