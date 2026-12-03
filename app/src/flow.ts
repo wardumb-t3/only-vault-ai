@@ -443,9 +443,18 @@ export interface Policy {
 }
 
 /** The settings for documents kept in the user's own maps, with a persona's sample copied in. */
+/**
+ * The persona details as vault-state hands them to the AI. Said outright,
+ * because an AI briefed before a switch otherwise trusts its older settings.
+ */
+export const ABOUT_IS_CURRENT = `. This is current and replaces any "About the user" in your settings`;
+export function vaultAbout(about: string | undefined): string | undefined {
+  return about ? `${about}${ABOUT_IS_CURRENT}` : undefined;
+}
+
 export function ownMapsPolicy(sample: string, dailyLimit: number, intent?: LiveIntent, about?: string): Policy {
   const daily_limit = Math.min(100, Math.max(1, Math.floor(dailyLimit) || 1));
-  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}), ...(about ? { about } : {}) };
+  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}), ...(about ? { about: vaultAbout(about) } : {}) };
 }
 
 /**

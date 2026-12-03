@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, vaultAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -688,17 +688,18 @@ async function main() {
 
   /**
    * After a contract upgrade, re-grants the new version read access to the own
-   * maps (without it the vault reads as empty) and adds the persona details
-   * that vaults set up before 0.10.0 lack. Once per account and contract id.
+   * maps (without it the vault reads as empty), once per account and contract
+   * id. Also brings the persona details vault-state hands AIs up to date.
    */
   async function followUpgrade(policy: Policy, current: Persona | undefined) {
+    const about = vaultAbout(personaAbout(current, policy.intent));
+    if (about && policy.about !== about) {
+      managePolicy = { ...policy, about };
+      await session!.setPolicy(cfg, managePolicy);
+    }
     const mark = `reads:${session!.did}`;
     if (store.get(mark) === String(cfg.vault.contract_numeric_id)) return;
     await session!.grantOwnMapsRead(cfg);
-    if (current && !policy.about) {
-      managePolicy = { ...policy, about: personaAbout(current, policy.intent) };
-      await session!.setPolicy(cfg, managePolicy);
-    }
     store.set(mark, String(cfg.vault.contract_numeric_id));
   }
 
