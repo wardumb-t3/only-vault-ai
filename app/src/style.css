@@ -55,7 +55,7 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-weight: 600; font-size: .95rem; }
 .brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: var(--ink-fg); font-size: .85rem; }
 .brand .by { color: var(--muted); font-weight: 400; font-size: .82rem; }
-.testnet { display: flex; align-items: center; gap: 12px; margin: 0; padding: .55rem .6rem .55rem 1rem; border-radius: 999px; font-size: .85rem;
+.testnet { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 12px 12px 18px; border-radius: 18px; font-size: .85rem; line-height: 1.5;
   background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(12px); }
 .testnet p { margin: 0; flex: 1; color: var(--muted); }
 .testnet strong { color: var(--fg); font-weight: 600; }
