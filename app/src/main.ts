@@ -27,6 +27,8 @@ type Step = (typeof STEPS)[number];
 function show(step: Step, scroll = true) {
   for (const s of STEPS) $(`s-${s}`).hidden = s !== step;
   $("hero").hidden = step === "done" || step === "manage";
+  // The manage page uses the full width; the setup steps, and the header with them, a narrower column.
+  document.body.classList.toggle("wide", step === "manage");
   const progress = $("progress");
   progress.hidden = step === "manage";
   const at = STEPS.indexOf(step);
