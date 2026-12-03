@@ -164,9 +164,10 @@ label.intent .emoji { flex: none; display: grid; place-items: center; width: 40p
 .qa .a { align-self: flex-start; max-width: 85%; padding: .55rem .95rem; border-radius: 20px 20px 20px 6px; background: var(--solid); border: 1px solid var(--line); font-size: .88rem; }
 .qa .a.yes::first-letter { color: var(--mint); }
 .qa .a.no::first-letter { color: var(--bad); }
-.personas { margin: 0 0 12px; }
-.personas .hint { margin: 0 0 6px; }
-.persona-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.personas { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.personas .hint { margin: 0 0 8px; }
+.persona-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 520px) { .persona-cards { grid-template-columns: 1fr; } }
 label.persona-card {
   position: relative; display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; border: 1px solid var(--line);
   border-radius: 16px; background: var(--solid); color: var(--fg); font-size: .9rem; cursor: pointer; transition: border-color .15s, box-shadow .15s;

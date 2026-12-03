@@ -310,12 +310,12 @@ async function main() {
     for (const d of docs) stack.append(docCard(d));
     who.append(head, stack);
     box.append(el("p", { className: "label", textContent: "Your sample data" }));
-    if (live && personas.length > 1 && intent !== "health") box.append(personaPicker());
     box.append(who);
     box.append(el("p", { className: "label", textContent: `What you could ask ${AIS[harness].who}` }));
     for (const a of answers) box.append(answerRow(a));
     if (live) {
       box.append(el("p", { className: "hint", textContent: "It gets you answers without the AI ever seeing the actual data." }));
+      if (personas.length > 1 && intent !== "health") box.append(personaPicker());
     }
     box.hidden = false;
   }
