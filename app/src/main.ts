@@ -291,7 +291,7 @@ async function main() {
     box.append(el("p", { className: "label", textContent: `What you could ask ${AIS[harness].who}` }));
     for (const a of answers) box.append(answerRow(a));
     if (live) {
-      box.append(el("p", { className: "hint", textContent: "It gets the answer, never the details behind it." }));
+      box.append(el("p", { className: "hint", textContent: "It gets you answers without the AI ever seeing the actual data." }));
       if (personas.length > 1 && intent !== "health") {
         const more = el("details", { className: "more" });
         more.append(el("summary", { textContent: "Try a different persona" }));
