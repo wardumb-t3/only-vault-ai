@@ -286,7 +286,7 @@ label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 /* Manage: the vault's documents, and switching persona */
 #m-docs { margin-top: 4px; }
 .doc-top { align-items: center; }
-.doc-remove { margin-left: 8px; padding: 3px 10px; font-size: .75rem; color: var(--muted); }
+.doc-remove { justify-self: start; margin-top: 4px; color: var(--muted); }
 .doc-remove[aria-disabled="true"] { opacity: .6; }
 details.persona-switch { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 details.persona-switch > summary { cursor: pointer; color: var(--muted); font-size: .86rem; font-weight: 500; }

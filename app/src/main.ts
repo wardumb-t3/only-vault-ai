@@ -58,16 +58,10 @@ const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓"
 const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
 
 /** A sample document, laid out like the real thing. Text only. */
-function docCard(d: SampleDoc, onRemove?: () => void): HTMLElement {
+function docCard(d: SampleDoc): HTMLElement {
   const card = el("div", { className: `doc doc-${d.kind}` });
   const top = el("div", { className: "doc-top" });
   top.append(el("span", { textContent: DOC_EMOJI[d.kind], ariaHidden: "true" }), el("strong", { textContent: d.title }), el("small", { textContent: d.issuer }));
-  if (onRemove) {
-    const remove = el("button", { className: "small secondary doc-remove", type: "button", textContent: "Remove" });
-    remove.setAttribute("aria-disabled", "true");
-    remove.addEventListener("click", onRemove);
-    top.append(remove);
-  }
   const grid = el("dl", { className: "doc-fields" });
   for (const [k, v] of d.fields) {
     const row = el("div");
@@ -618,14 +612,21 @@ async function main() {
     }
   }
 
-  /** The documents in the vault, as the user would see their own. Removing is off in the demo. */
+  /**
+   * The documents in the vault, as the user would see their own. Terminal 3
+   * deletes a user's stored documents all together, not one by one, so there
+   * is one Remove for all of them; it's off in the demo.
+   */
   function renderVaultDocs(p: Persona | undefined) {
     const box = $("m-docs");
     box.textContent = "";
     if (!p) return;
     const docs = [...sampleDocuments(p, "passport"), ...sampleDocuments(p, "finance").filter((d) => d.kind !== "passport"), ...sampleDocuments(p, "health")];
-    const demo = () => $<HTMLDialogElement>("demo-dialog").showModal();
-    for (const d of docs) box.append(docCard(d, demo));
+    for (const d of docs) box.append(docCard(d));
+    const remove = el("button", { className: "small secondary doc-remove", type: "button", textContent: "Remove all my documents" });
+    remove.setAttribute("aria-disabled", "true");
+    remove.addEventListener("click", () => $<HTMLDialogElement>("demo-dialog").showModal());
+    box.append(remove);
   }
   $("demo-ok").addEventListener("click", () => $<HTMLDialogElement>("demo-dialog").close());
 
