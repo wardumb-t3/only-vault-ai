@@ -411,7 +411,7 @@ export function passportReceived(status: unknown): boolean {
 }
 
 /** Where the vault's data comes from: the user's own passport scan, or a sample persona. */
-export type DataSource = { kind: "scan"; requestId: string } | { kind: "persona"; id: string; about?: string };
+export type DataSource = { kind: "scan"; requestId: string } | { kind: "persona"; id: string; about?: string; intent?: LiveIntent };
 
 /**
  * What the AI should know about the sample data so it can treat it as the
@@ -720,8 +720,15 @@ export function connectMessage(
     ``,
     ...settingsBlock(cfg, piiDid, agentDid, travel, source),
     ``,
-    `Start by checking the vault works (vault-state), then tell me which checks you can run. If I need a check I don't have, suggest one and I'll approve it on my manage page.`,
+    `First check the vault works (vault-state), without telling me its checks, limits or status. Then say in one line that you're connected and ask what I'd like to know, with a few questions I could try, such as ${exampleQuestions(source).map((q) => `"${q}"`).join(", ")}. When I ask something, work out the checks yourself; never make me pick one.`,
   ].join("\n");
+}
+
+/** Natural questions the AI offers once it's connected: the user's kind of data, or one of each. */
+export function exampleQuestions(source: DataSource): string[] {
+  const intent = source.kind === "persona" ? source.intent : "passport";
+  if (intent) return INTENT_INFO[intent].examples.slice(0, 3);
+  return [INTENT_INFO.passport.examples[1]!, INTENT_INFO.finance.examples[1]!, INTENT_INFO.health.examples[1]!];
 }
 
 /** A stable conversation alias per Mind, so a re-run reuses the same thread. */

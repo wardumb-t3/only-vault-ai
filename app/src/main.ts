@@ -422,7 +422,7 @@ async function main() {
     ticks.textContent = "";
     const live: LiveIntent = intent;
     const p = persona()!;
-    const src: DataSource = { kind: "persona", id: p.id, about: personaAbout(p, live) };
+    const src: DataSource = { kind: "persona", id: p.id, about: personaAbout(p, live), intent: live };
     const travel = live === "passport" && Boolean(cfg.flight);
     let step = "";
     const at = (name: string, text: string) => { step = name; tick(text); };
@@ -818,7 +818,7 @@ async function main() {
   const policySource = (p: Policy): DataSource => {
     const id = p.sample ?? p.persona;
     return id
-      ? { kind: "persona", id, about: personaAbout(personas.find((x) => x.id === id), p.intent) }
+      ? { kind: "persona", id, about: personaAbout(personas.find((x) => x.id === id), p.intent), intent: p.intent }
       : { kind: "scan", requestId: p.scanner_request_id ?? "" };
   };
 

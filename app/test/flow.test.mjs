@@ -79,6 +79,10 @@ test("each AI gets its own guide and the same settings, never a key", () => {
   }
   assert.match(connectMessage(cfg, "muse", "d", "a", false, alex), /custom connector called "Only Vault AI"/);
   assert.match(connectMessage(cfg, "minds", "d", "a", false, alex), /HTTP_Execute and TENET/);
+  const finance = connectMessage(cfg, "muse", "d", "a", false, { ...alex, intent: "finance" });
+  assert.match(finance, /ask what I'd like to know/);
+  assert.match(finance, /Which mortgage providers would lend to me/);
+  assert.doesNotMatch(finance, /tell me which checks/);
   const grok = connectMessage(cfg, "grok-bot", "d", "a", false, alex);
   assert.match(grok, /skill called "Only Vault AI"/);
   assert.match(grok, /secure secret card named ONLY_VAULT_KEY/);
