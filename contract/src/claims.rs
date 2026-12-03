@@ -99,6 +99,11 @@ pub struct Policy {
     /// Which sample persona was copied into the user's own maps, for the page to show. Never read by a check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sample: Option<String>,
+    /// The sample persona's public details, as the agent should speak of them ("you live in Singapore…").
+    /// Only with `sample`, so it never describes real documents. `vault-state` returns it, so
+    /// switching persona doesn't need the user to brief every agent again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
 }
 
 impl Policy {
@@ -132,6 +137,8 @@ pub fn valid_persona(name: &str) -> bool {
     (2..=20).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase())
 }
 
+pub const MAX_ABOUT_CHARS: usize = 300;
+
 pub fn parse_policy(bytes: &[u8]) -> Result<Policy, String> {
     let p: Policy = serde_json::from_slice(bytes)
         .map_err(|e| format!("set-policy: not a policy (line {}, column {})", e.line(), e.column()))?;
@@ -148,6 +155,11 @@ pub fn parse_policy(bytes: &[u8]) -> Result<Policy, String> {
     if let Some(name) = &p.sample {
         if !valid_persona(name) || p.own_maps != Some(true) {
             return Err("set-policy: sample: a persona name, only with own_maps".to_string());
+        }
+    }
+    if let Some(a) = &p.about {
+        if p.sample.is_none() || a.is_empty() || a.chars().count() > MAX_ABOUT_CHARS {
+            return Err(format!("set-policy: about: 1 to {MAX_ABOUT_CHARS} characters, only with sample"));
         }
     }
     if let Some(i) = &p.intent {
@@ -1259,14 +1271,20 @@ pub fn state_output(policy: Option<&Policy>, on_file: &[&str], checks: &CheckSet
             "checks_left_today": 0,
             "next_step": "The user has not connected a vault yet; send them the setup link.",
         }),
-        Some(p) => json!({
-            "ready": !on_file.is_empty(),
-            "passport_on_file": passport_on_file,
-            "on_file": on_file,
-            "checks": checks.view(),
-            "checks_left_today": checks_left_today,
-            "source": p.source(),
-        }),
+        Some(p) => {
+            let mut v = json!({
+                "ready": !on_file.is_empty(),
+                "passport_on_file": passport_on_file,
+                "on_file": on_file,
+                "checks": checks.view(),
+                "checks_left_today": checks_left_today,
+                "source": p.source(),
+            });
+            if let Some(a) = &p.about {
+                v["about_the_user"] = Value::String(a.clone());
+            }
+            v
+        }
     }
 }
 

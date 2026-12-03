@@ -439,7 +439,7 @@ async function main() {
       // Every persona's sample documents go into the user's own maps once; the vault reads the selected one.
       await session.ensureOwnMaps(cfg);
       await loadAllSamples();
-      await session.setPolicy(cfg, ownMapsPolicy(p.id, RECOMMENDED.dailyLimit, live));
+      await session.setPolicy(cfg, ownMapsPolicy(p.id, RECOMMENDED.dailyLimit, live, personaAbout(p, live)));
       const active = (await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name);
       const wanted = checksForIntent(live, p);
       at("choosing what your AI may ask", "Choosing what your AI may ask");
@@ -770,7 +770,7 @@ async function main() {
         await session.ensureOwnMaps(cfg);
         await loadAllSamples();
       }
-      await session.setPolicy(cfg, ownMapsPolicy(id, managePolicy.daily_limit, managePolicy.intent));
+      await session.setPolicy(cfg, ownMapsPolicy(id, managePolicy.daily_limit, managePolicy.intent, personaAbout(p, managePolicy.intent)));
       const { checks } = await session.getPolicy(cfg);
       const residence = checks.filter((c) => c.status === "active" && /^lives-in-[a-z]{3}$/.test(c.name)).map((c) => c.name);
       if (residence.length) {
@@ -782,9 +782,9 @@ async function main() {
       store.set("persona", id);
       say("");
       await loadManage();
-      // Each AI was told the old persona's details (where they live, their currency, their child), so it needs the new brief.
+      // The vault hands AIs the new persona's details when they check it again; they just need telling to.
       const note = $("m-switched");
-      note.textContent = `Your vault now holds ${p.label.split(": ")[0]}'s sample data. Your AIs still know the old details: on each AI below, press ⚙️ Settings and paste the brief into it again.`;
+      note.textContent = `Your vault now holds ${p.label.split(": ")[0]}'s sample data. Tell each of your AIs: "My vault changed, check it again."`;
       note.hidden = false;
     } catch (err) {
       const msg = (err as Error).message;

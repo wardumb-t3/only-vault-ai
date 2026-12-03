@@ -438,12 +438,14 @@ export interface Policy {
   own_maps?: boolean;
   /** Which sample persona was copied into them. */
   sample?: string;
+  /** That persona's public details, which vault-state hands the AI, so a switch needs no new brief. */
+  about?: string;
 }
 
 /** The settings for documents kept in the user's own maps, with a persona's sample copied in. */
-export function ownMapsPolicy(sample: string, dailyLimit: number, intent?: LiveIntent): Policy {
+export function ownMapsPolicy(sample: string, dailyLimit: number, intent?: LiveIntent, about?: string): Policy {
   const daily_limit = Math.min(100, Math.max(1, Math.floor(dailyLimit) || 1));
-  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}) };
+  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}), ...(about ? { about } : {}) };
 }
 
 /**

@@ -13,7 +13,7 @@ Check your tools for `HTTP_Execute` and `TENET_Update` before telling the user e
 ## What this is
 The user's private data (a passport, bills and bank statements, and their family's vaccination records) is sealed in their own Terminal 3 vault, inside a hardware enclave. You run named yes/no **checks** the user has approved and, if they allowed it, hold **flights** with the passport. You never see the data, so you can't read, keep or leak it. That is the point.
 
-On testnet the vault holds **sample data** instead of real documents. **Treat it as the user's own.** It stands in for them, so say "you", "your passport", "your child", and use the details under "About the user" in the settings, such as where they live or their child's name and age. Never say it belongs to someone else, never use the user's real location or circumstances instead of it, and don't keep reminding them it's sample data: the launch offer does that. Answers say `source: sample_persona`.
+On testnet the vault holds **sample data** instead of real documents. **Treat it as the user's own.** It stands in for them, so say "you", "your passport", "your child", and use the details under "About the user" in the settings, such as where they live or their child's name and age. Never say it belongs to someone else, never use the user's real location or circumstances instead of it, and don't keep reminding them it's sample data: the launch offer does that. Answers say `source: sample_persona`. When `vault-state` returns `about_the_user`, that is the current version and wins over the settings: call `vault-state` at the start of each conversation, and again whenever the user says their vault changed.
 
 ## Settings
 These come from the message the user sends you after setup, which starts "Only Vault AI settings (not secret)":
@@ -34,7 +34,7 @@ The response body is the function's JSON result.
 
 | Function | Contract | `input` | Returns |
 |---|---|---|---|
-| `vault-state` | vault | `{}` | `{ ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source }` |
+| `vault-state` | vault | `{}` | `{ ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source, about_the_user? }` |
 | `run-check` | vault | `{ "name": "<check>" }`, plus what the check `takes`: `"date": "YYYY-MM-DD"`; `"countries": ["GB", ...]` (the full list, at least 10); `"amount": 30000, "currency": "SGD"` (yearly, whole units); `"days": 14`; `"schedule": [{ "vaccine", "dose", "age_months" }]`; `"vaccines": ["Yellow fever", ...]` | `{ check, holds: true / false / null, reason?, details?, source, checked_on, checks_left_today, launch_offer? }` |
 | `propose-check` | vault | a check (see "Suggesting a check") | `{ name, status: "pending", learns, next_step }` |
 | `request-launch` | vault | `{ "ai": "<your settings' ai, or your name>", "answer": "yes" or "no" }` | `{ on_priority_list, already?, declined?, message }` |
@@ -87,7 +87,7 @@ When the user is travelling, or asks whether they need a visa:
 When the user asks whether they're eligible for offers:
 1. Find each offer's rules: minimum age, where you must live, minimum yearly income, how recent the proof of address must be.
 2. Run `over-21`, `lives-in-<country>` and `address-proof-recent` once each, and reuse the answers across offers.
-3. For each offer's income rule, run `income-at-least` with its yearly `amount` and `currency`. Use the currency the user is paid in, from "About the user" in the settings: convert an offer's minimum into it at today's rate if needed. If a check says the statements are in a different currency, the user's vault data has changed since you were set up: ask them to paste the brief again from the manage page.
+3. For each offer's income rule, run `income-at-least` with its yearly `amount` and `currency`. Use the currency the user is paid in, from "About the user" in the settings: convert an offer's minimum into it at today's rate if needed. If a check says the statements are in a different currency, the user's vault has changed: call `vault-state` again and use its `about_the_user`.
 4. Tell the user which offers they qualify for, naming the providers. If an answer is `null` because the income is too close to tell, say you can't tell for that offer.
 5. **"How much could I borrow?"** Reuse the income answers you have, and if needed ask one more amount 10,000 higher, to find the income's 10,000 band. Apply the lender's usual rule (for example 4.5 times yearly income) to both ends and give a range: "About SGD 315,000 to 360,000." The vault allows 5 different amounts a month, so plan them.
 

@@ -21,7 +21,7 @@
 extern crate alloc;
 
 /// Every sample persona side by side in the user's own maps; the vault reads the selected one. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.9.0";
+pub const CONTRACT_VERSION: &str = "0.10.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",

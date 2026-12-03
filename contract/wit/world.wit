@@ -1,7 +1,7 @@
 // Host interface packages from the Terminal 3 testnet-v1.0.12 release:
 // host:interfaces@2.4.0 and host:tenant@2.0.0. No http import: this contract
 // makes no outbound calls, so no data can leave the enclave through it.
-package z:only-vault-ai@0.9.0;
+package z:only-vault-ai@0.10.0;
 
 world only-vault-ai {
     import host:tenant/tenant-context@2.0.0;

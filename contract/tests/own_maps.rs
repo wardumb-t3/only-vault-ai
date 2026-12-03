@@ -103,3 +103,15 @@ fn the_vault_reads_only_the_selected_personas_entries() {
     assert_eq!(own_key(Some("alex"), "passport"), "alex/passport");
     assert_eq!(own_key(None, "passport"), "passport", "a user's own documents have no prefix");
 }
+
+#[test]
+fn a_sample_policy_carries_its_persona_details_and_vault_state_returns_them() {
+    let p = parse_policy(br#"{"own_maps":true,"sample":"sam","daily_limit":20,"about":"you live in the United States and are paid in USD"}"#).unwrap();
+    let state = state_output(Some(&p), &["bills"], &CheckSet::default(), 20);
+    assert_eq!(state["about_the_user"], "you live in the United States and are paid in USD");
+    // Never for real documents, and never empty or long.
+    assert!(parse_policy(br#"{"own_maps":true,"daily_limit":20,"about":"x"}"#).is_err());
+    assert!(parse_policy(br#"{"own_maps":true,"sample":"sam","daily_limit":20,"about":""}"#).is_err());
+    let long = format!(r#"{{"own_maps":true,"sample":"sam","daily_limit":20,"about":"{}"}}"#, "x".repeat(301));
+    assert!(parse_policy(long.as_bytes()).is_err());
+}
