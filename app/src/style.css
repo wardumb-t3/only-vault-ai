@@ -371,3 +371,10 @@ details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top:
 .shots figcaption { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 8px; font-size: .86rem; color: var(--muted); }
 .shots figcaption strong { color: var(--fg); font-weight: 600; }
 .shot-n { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--ink-fg); font-size: .7rem; font-weight: 600; margin-top: 1px; }
+
+/* The page's own confirm pop-up */
+.dialog-actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+.dialog-actions button { flex: 1; margin: 0; }
+.danger-solid { background: var(--bad); color: #fff; }
+.demo-dialog[open] { animation: rise .18s ease-out; }
+button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }

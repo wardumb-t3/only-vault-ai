@@ -679,7 +679,14 @@ async function main() {
   }
 
   async function removeDocument(title: string, map: string, key: string) {
-    if (!confirm(`Remove your ${title.toLowerCase()} from your vault? Your AIs won't get answers that need it. You can restore the sample documents afterwards.`)) return;
+    const sure = await ask({
+      icon: "🗑️",
+      title: `Remove your ${title.toLowerCase()}?`,
+      body: "Your AIs won't get answers that need it. You can restore the sample documents afterwards.",
+      yes: "Remove",
+      danger: true,
+    });
+    if (!sure) return;
     const done = vaultBusy(`Removing your ${title.toLowerCase()}…`);
     try {
       say(`Removing your ${title.toLowerCase()}…`);
@@ -830,7 +837,14 @@ async function main() {
   }
 
   async function disconnect(k: VaultKey, name: string) {
-    if (!confirm(`Stop ${name} (Access Key …${k.did.slice(-6)}) using your vault? Your other AIs keep theirs.`)) return;
+    const sure = await ask({
+      icon: "🔌",
+      title: `Disconnect ${name}?`,
+      body: `Its Access Key (…${k.did.slice(-6)}) stops working straight away. Your other AIs keep theirs.`,
+      yes: "Disconnect",
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await session!.retireKeys(cfg, [k.did]);
       say(`${name} can no longer use your vault.`);
@@ -887,7 +901,14 @@ async function main() {
     }
   });
   $("m-revoke").addEventListener("click", async () => {
-    if (!confirm("Stop every AI Access Key made by this page from using your vault?")) return;
+    const sure = await ask({
+      icon: "🛑",
+      title: "Stop every AI using your vault?",
+      body: "Every Access Key made here stops working straight away. Your documents stay in your vault.",
+      yes: "Stop every AI",
+      danger: true,
+    });
+    if (!sure) return;
     try {
       const n = await session!.retireVaultKeys(cfg);
       say(n ? `Done. ${n} Access Key(s) can no longer use your vault.` : "No AI Access Keys had access.");
@@ -897,7 +918,14 @@ async function main() {
     }
   });
   $("m-forget").addEventListener("click", async () => {
-    if (!confirm("Delete your vault settings from Terminal 3, and disconnect every AI?")) return;
+    const sure = await ask({
+      icon: "🧹",
+      title: "Delete your settings?",
+      body: "This removes your vault settings and questions from Terminal 3 and disconnects every AI.",
+      yes: "Delete",
+      danger: true,
+    });
+    if (!sure) return;
     try {
       await session!.retireVaultKeys(cfg);
       await session!.forget(cfg);
@@ -949,6 +977,32 @@ function staleHint(err: unknown): string | null {
   return /dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(String((err as Error)?.message))
     ? "This page was updated since you opened it. Reload the page and try again."
     : null;
+}
+
+/** The page's own "are you sure?" pop-up, in place of the browser's confirm(). Resolves true on the main button. */
+function ask(o: { icon: string; title: string; body: string; yes: string; danger?: boolean }): Promise<boolean> {
+  const dialog = $<HTMLDialogElement>("ask");
+  $("ask-icon").textContent = o.icon;
+  $("ask-title").textContent = o.title;
+  $("ask-body").textContent = o.body;
+  const yes = $<HTMLButtonElement>("ask-yes");
+  yes.textContent = o.yes;
+  yes.className = o.danger ? "danger-solid" : "";
+  return new Promise((resolve) => {
+    const finish = (answer: boolean) => {
+      dialog.removeEventListener("close", onClose);
+      yes.onclick = null;
+      $("ask-no").onclick = null;
+      if (dialog.open) dialog.close();
+      resolve(answer);
+    };
+    const onClose = () => finish(false);
+    dialog.addEventListener("close", onClose);
+    yes.onclick = () => finish(true);
+    $("ask-no").onclick = () => finish(false);
+    dialog.showModal();
+    $("ask-no").focus();
+  });
 }
 
 function copy(id: string, label: string) {
