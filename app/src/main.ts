@@ -684,11 +684,13 @@ async function main() {
         : "No vault set up on this account yet. Start from the beginning.";
       await renderVaultDocs(current, policy);
       const box = $("m-persona");
+      const switched = $("m-switched");
       box.textContent = "";
       box.hidden = !current;
       if (current) {
         box.append(el("summary", { textContent: "Try a different persona" }));
         box.append(personaPicker(current.id, (id) => void switchPersona(id), "Swaps the sample data in your vault. Only Alex has a child's health records.", "m-persona"));
+        box.append(switched);
       }
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
