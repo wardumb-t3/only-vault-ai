@@ -44,7 +44,7 @@ test("choices become named checks in the contract's format", () => {
   assert.deepEqual(checksFor({ ages: [21, 18, 21], passportValidity: true, dailyLimit: 20 }).map((c) => c.name), ["over-18", "over-21", "passport-valid-for-trip"]);
   assert.deepEqual(checksFor(RECOMMENDED).map((c) => c.name), ["over-18", "passport-valid-for-trip"]);
   assert.deepEqual(checksFor({ ages: [], passportValidity: false, dailyLimit: 5 }), []);
-  assert.match(describePolicy(RECOMMENDED, "Your Mind"), /^Your Mind may ask: are you over 18\? · is your passport valid on a given date\? \(up to 20 questions a day\)/);
+  assert.match(describePolicy(RECOMMENDED, "Your Mind"), /^Your Mind may ask: are you over 18\? · is your passport valid on a given date\? \(up to 100 questions a day\)/);
 });
 
 test("read grants and the key's grants", () => {
