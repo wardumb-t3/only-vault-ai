@@ -141,7 +141,7 @@ async function main() {
       ...SOON.filter((s) => s.group === g.id).map((s) => card(s.id, s.name, "", true)),
     ];
     if (!cards.length) continue;
-    const box = el("div", { className: "choices cards" });
+    const box = el("div", { className: g.id === "soon" ? "choices cards soon-row" : "choices cards" });
     box.append(...cards);
     if (g.id === "automation" || g.id === "computer") {
       let builders = groups.querySelector<HTMLDetailsElement>("details.builders");

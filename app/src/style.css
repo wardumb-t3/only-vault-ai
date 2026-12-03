@@ -306,3 +306,28 @@ details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top:
 #m-docs { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); align-items: start; }
 #m-docs > p, #m-docs > button { grid-column: 1 / -1; justify-self: start; }
 @media (max-width: 520px) { #m-docs { grid-template-columns: 1fr; } }
+
+/* Phones: less nesting padding so boxes keep their width, compact headings, two coming-soon cards a row */
+@media (max-width: 520px) {
+  h1 { font-size: 1.55rem; }
+  .step { padding: 18px 14px; border-radius: 22px; }
+  .panel { padding: 16px 14px; border-radius: 22px; }
+  .panel-head { gap: 10px; }
+  .panel-icon { width: 32px; height: 32px; border-radius: 11px; font-size: 1rem; }
+  .story { gap: 6px; }
+  .actor { padding: 4px 12px 4px 4px; }
+  .actor .face { width: 26px; height: 26px; font-size: .85rem; }
+  .choices.cards.soon-row { grid-template-columns: 1fr 1fr; }
+  .soon-row label.card { padding: 10px; gap: 8px; }
+  .soon-row .badge { width: 28px; height: 28px; font-size: .9rem; }
+  .card-step { gap: 10px; }
+  .num { width: 24px; height: 24px; font-size: .75rem; }
+  ol.substeps > li { padding-left: 0; }
+  ol.substeps > li::before { position: static; display: inline-grid; margin-bottom: 4px; }
+  .box { padding: 8px; }
+  .box pre, .secret code { font-size: .74rem; padding: 6px 8px; }
+  .doc-top { flex-wrap: wrap; row-gap: 0; }
+  .doc-top small { order: 3; flex-basis: 100%; margin-left: 0; text-align: left; padding-left: 26px; }
+  .doc-remove { margin-left: auto; }
+  .doc-fields { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: .7rem; }
+}
