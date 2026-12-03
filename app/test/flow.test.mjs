@@ -95,6 +95,7 @@ test("helpers", () => {
   assert.match(errorHint("HTTP 403 InsufficientCredit"), /out of credits/);
   assert.match(errorHint("Today's free sandbox allowance is used up"), /allowance/);
   assert.match(errorHint("tenant fuel rate limit exceeded"), /Wait a minute/);
+  assert.match(errorHint("contract error: you already have 10 approved checks; remove one first"), /manage page/);
 });
 
 test("own credits: the key gets up to 1,000 and the user keeps 100", async () => {
@@ -106,4 +107,11 @@ test("own credits: the key gets up to 1,000 and the user keeps 100", async () =>
   assert.equal(n, "Only Vault AI (muse) 2026-11-26 03:04 UTC");
   assert.ok(isVaultAgentName(n));
   assert.ok(!isVaultAgentName("Muse (muse-vault) 2026-11-26"));
+});
+
+test("a lives-in question from another persona is dropped, nothing else", async () => {
+  const { staleResidenceChecks } = await import("../src/flow.ts");
+  const wanted = [{ name: "lives-in-sgp" }, { name: "over-21" }];
+  assert.deepEqual(staleResidenceChecks(["over-18", "lives-in-fra", "lives-in-sgp", "my-airdrop"], wanted), ["lives-in-fra"]);
+  assert.deepEqual(staleResidenceChecks(["lives-in-sgp"], [{ name: "over-18" }]), [], "a passport setup keeps the bills question");
 });

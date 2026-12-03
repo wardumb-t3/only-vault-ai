@@ -260,6 +260,14 @@ export interface SampleDoc {
   mrz?: string;
 }
 
+/** "lives-in-xxx" questions this page made for another persona's country, which the current data can't use. */
+export function staleResidenceChecks(active: string[], wanted: Check[]): string[] {
+  const isResidence = (n: string) => /^lives-in-[a-z]{3}$/.test(n);
+  // Only a bills setup knows which country is current; other setups leave these alone.
+  if (!wanted.some((w) => isResidence(w.name))) return [];
+  return active.filter((n) => isResidence(n) && !wanted.some((w) => w.name === n));
+}
+
 const COUNTRY_FULL: Record<string, string> = {
   GBR: "United Kingdom", USA: "United States", SGP: "Singapore", FRA: "France", JPN: "Japan",
 };
@@ -641,6 +649,9 @@ export function errorHint(message: string): string {
   }
   if (/delegat/i.test(message) && /max|limit|too many|10/i.test(message)) {
     return ` Your account has reached Terminal 3's limit of ${MAX_DELEGATEES} connected agents. Disconnect an AI you no longer use on the manage page, or remove another agent in your Terminal 3 dashboard, and try again.`;
+  }
+  if (/already have \d+ approved checks/i.test(message)) {
+    return " Your vault already holds the most questions it can (10). Remove ones you don't use on the manage page (?manage), then press Try again.";
   }
   // The node meters the vault's work per minute (fuel and writes), shared by everyone using it.
   if (/fuel|per.?minute|quota/i.test(message)) return " Terminal 3 limits how much the vault does each minute, and setup does a lot at once. Wait a minute, then press Try again.";

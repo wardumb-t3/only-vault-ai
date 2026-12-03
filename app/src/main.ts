@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  isHarness, isLiveIntent, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  isHarness, isLiveIntent, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -410,9 +410,12 @@ async function main() {
       }
       at("filling your vault", "Filling your vault with sample data");
       await session.setPolicy(cfg, buildPolicy(src, RECOMMENDED.dailyLimit, live));
-      const have = new Set((await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name));
+      const active = (await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name);
+      const wanted = checksForIntent(live, p);
       at("choosing what your AI may ask", "Choosing what your AI may ask");
-      for (const c of checksForIntent(live, p)) if (!have.has(c.name)) await session.addCheck(cfg, c);
+      // A "lives in" question from a persona tried earlier no longer fits the data; drop it so they don't pile up.
+      for (const name of staleResidenceChecks(active, wanted)) await session.removeCheck(cfg, name);
+      for (const c of wanted) if (!active.includes(c.name)) await session.addCheck(cfg, c);
       if (travel) await session.saveTraveller(cfg, personaTraveller(p));
       at("making your AI's Access Key", `Making ${AIS[harness].name}'s Access Key`);
       await session.retireKeys(cfg, keysReplacedBy(await session.vaultKeys(cfg), harness));
