@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  isHarness, isLiveIntent, personaAbout, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -58,10 +58,15 @@ const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓"
 const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
 
 /** A sample document, laid out like the real thing. Text only. */
-function docCard(d: SampleDoc): HTMLElement {
+function docCard(d: SampleDoc, onRemove?: () => void): HTMLElement {
   const card = el("div", { className: `doc doc-${d.kind}` });
   const top = el("div", { className: "doc-top" });
   top.append(el("span", { textContent: DOC_EMOJI[d.kind], ariaHidden: "true" }), el("strong", { textContent: d.title }), el("small", { textContent: d.issuer }));
+  if (onRemove) {
+    const remove = el("button", { className: "small secondary doc-remove", type: "button", textContent: "Remove" });
+    remove.addEventListener("click", onRemove);
+    top.append(remove);
+  }
   const grid = el("dl", { className: "doc-fields" });
   for (const [k, v] of d.fields) {
     const row = el("div");
@@ -419,7 +424,10 @@ async function main() {
         return;
       }
       at("filling your vault", "Filling your vault with sample data");
-      await session.setPolicy(cfg, buildPolicy(src, RECOMMENDED.dailyLimit, live));
+      // The sample documents go into the user's own maps, so the vault is truly theirs to manage.
+      await session.ensureOwnMaps(cfg);
+      await session.writeOwnDocuments(sampleEntries(p));
+      await session.setPolicy(cfg, ownMapsPolicy(p.id, RECOMMENDED.dailyLimit, live));
       const active = (await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name);
       const wanted = checksForIntent(live, p);
       at("choosing what your AI may ask", "Choosing what your AI may ask");
@@ -591,17 +599,17 @@ async function main() {
     try {
       const { policy, checks } = await session!.getPolicy(cfg);
       managePolicy = policy;
-      const current = personas.find((x) => x.id === policy?.persona);
+      const current = personas.find((x) => x.id === (policy?.sample ?? policy?.persona));
       $("m-state").textContent = policy
         ? "Everything sealed in your vault. Only you see this page: your AIs get answers, never these details."
         : "No vault set up on this account yet. Start from the beginning.";
-      renderVaultDocs(current);
+      await renderVaultDocs(current, policy);
       const box = $("m-persona");
       box.textContent = "";
-      box.hidden = !policy?.persona;
-      if (policy?.persona) {
+      box.hidden = !current;
+      if (current) {
         box.append(el("summary", { textContent: "Try a different persona" }));
-        box.append(personaPicker(policy.persona, (id) => void switchPersona(id), "Swaps the sample data in your vault. Only Alex has a child's health records.", "m-persona"));
+        box.append(personaPicker(current.id, (id) => void switchPersona(id), "Swaps the sample data in your vault. Only Alex has a child's health records.", "m-persona"));
       }
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
@@ -613,22 +621,39 @@ async function main() {
   }
 
   /**
-   * The documents in the vault, as the user would see their own. Terminal 3
-   * deletes a user's stored documents all together, not one by one, so there
-   * is one Remove for all of them; it's off in the demo.
+   * The documents in the vault, as the user would see their own, each with a
+   * Remove that really removes it from their own maps. A vault set up before
+   * the own maps shows its documents without Remove until a persona is picked.
    */
-  function renderVaultDocs(p: Persona | undefined) {
+  async function renderVaultDocs(p: Persona | undefined, policy: Policy | null) {
     const box = $("m-docs");
     box.textContent = "";
-    if (!p) return;
+    if (!p || !session) return;
     const docs = [...sampleDocuments(p, "passport"), ...sampleDocuments(p, "finance").filter((d) => d.kind !== "passport"), ...sampleDocuments(p, "health")];
-    for (const d of docs) box.append(docCard(d));
-    const remove = el("button", { className: "small secondary doc-remove", type: "button", textContent: "Remove all my documents" });
-    remove.setAttribute("aria-disabled", "true");
-    remove.addEventListener("click", () => $<HTMLDialogElement>("demo-dialog").showModal());
-    box.append(remove);
+    const own = policy?.own_maps === true;
+    const onFile = own ? await session.ownDocumentsOnFile() : null;
+    let shown = 0;
+    for (const d of docs) {
+      const where = OWN_DOCUMENTS.find((o) => o.kind === d.kind)!;
+      if (onFile && !onFile.has(`${where.map}/${where.key}`)) continue;
+      shown++;
+      box.append(docCard(d, own ? () => void removeDocument(d.title, where.map, where.key) : undefined));
+    }
+    if (!shown) box.append(el("p", { className: "hint", textContent: "Your vault is empty. Pick a persona below to load sample documents." }));
+    if (!own) box.append(el("p", { className: "hint", textContent: "To remove documents one by one, pick a persona below: it moves your vault to the new layout." }));
   }
-  $("demo-ok").addEventListener("click", () => $<HTMLDialogElement>("demo-dialog").close());
+
+  async function removeDocument(title: string, map: string, key: string) {
+    if (!confirm(`Remove your ${title.toLowerCase()} from your vault? Your AIs won't get answers that need it. You can load sample documents again by picking a persona.`)) return;
+    try {
+      say(`Removing your ${title.toLowerCase()}…`);
+      await session!.writeOwnDocuments([{ map, key, value: "" }]);
+      say(`Removed your ${title.toLowerCase()}.`);
+      await loadManage();
+    } catch (err) {
+      say(`Couldn't remove it: ${(err as Error).message}`, true);
+    }
+  }
 
   /**
    * Swaps the vault's sample data for another persona's, for every connected
@@ -640,7 +665,10 @@ async function main() {
     if (!p || !session || !managePolicy) return;
     try {
       say(`Switching to ${p.label.split(": ")[0]}…`);
-      await session.setPolicy(cfg, { ...managePolicy, persona: id });
+      // Always into the user's own maps; a vault set up before them moves over here.
+      await session.ensureOwnMaps(cfg);
+      await session.writeOwnDocuments(sampleEntries(p));
+      await session.setPolicy(cfg, ownMapsPolicy(id, managePolicy.daily_limit, managePolicy.intent));
       const { checks } = await session.getPolicy(cfg);
       const residence = checks.filter((c) => c.status === "active" && /^lives-in-[a-z]{3}$/.test(c.name)).map((c) => c.name);
       if (residence.length) {
@@ -658,10 +686,12 @@ async function main() {
     }
   }
 
-  const policySource = (p: Policy): DataSource =>
-    p.persona
-      ? { kind: "persona", id: p.persona, about: personaAbout(personas.find((x) => x.id === p.persona), p.intent) }
+  const policySource = (p: Policy): DataSource => {
+    const id = p.sample ?? p.persona;
+    return id
+      ? { kind: "persona", id, about: personaAbout(personas.find((x) => x.id === id), p.intent) }
       : { kind: "scan", requestId: p.scanner_request_id ?? "" };
+  };
 
   function renderAis(keys: VaultKey[]) {
     const box = $("m-ais");
@@ -773,8 +803,8 @@ async function main() {
     try {
       const { policy } = await session!.getPolicy(cfg);
       if (!policy) return say("No vault set up yet. Start from the beginning.", true);
-      const limit = Number($<HTMLInputElement>("m-limit").value) || DEFAULT_DAILY_LIMIT;
-      await session!.setPolicy(cfg, buildPolicy(policySource(policy), limit, policy.intent));
+      const limit = Math.min(100, Math.max(1, Math.floor(Number($<HTMLInputElement>("m-limit").value) || DEFAULT_DAILY_LIMIT)));
+      await session!.setPolicy(cfg, { ...policy, daily_limit: limit });
       say("Saved.");
     } catch (err) {
       say(`Couldn't save: ${(err as Error).message}`, true);

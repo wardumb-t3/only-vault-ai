@@ -20,8 +20,8 @@
 
 extern crate alloc;
 
-/// Vaccines matched by what they protect against, and "overdue" in answers. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.6.0";
+/// Documents in the user's own maps, one entry each. MINOR while 0.x; MAJOR on a breaking change after 1.0.
+pub const CONTRACT_VERSION: &str = "0.7.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -112,6 +112,18 @@ mod vault {
     /// persona they picked. `None` when there is no scan, the read is not
     /// granted, the scan is not theirs, or the persona doesn't exist.
     fn scanned(user: &str, policy: &Policy) -> Result<Option<claims::VaultData>, String> {
+        if policy.own_maps == Some(true) {
+            let mut entries = Vec::new();
+            for (tail, key) in claims::OWN_DOCUMENTS {
+                match kv_store::get(&format!("z:{user}:{tail}"), key.as_bytes()) {
+                    Ok(Some(entry)) => entries.push(entry),
+                    Ok(None) => {}
+                    // Not created yet, or not granted: that kind of data simply isn't on file.
+                    Err(e) => logging::info(&format!("own map {tail} not readable: {e}"))?,
+                }
+            }
+            return Ok(claims::data_from_entries(&entries));
+        }
         if let Some(name) = &policy.persona {
             return Ok(kv_store::get(&map(claims::PERSONAS_MAP_TAIL), name.as_bytes())?
                 .and_then(|record| claims::data_from_persona(&record)));
@@ -283,9 +295,10 @@ mod vault {
         write(claims::USAGE_MAP_TAIL, &claims::usage_key(&user, day), &(used + 1))?;
         let (holds, reason) = claims::run(check, &data, day, &params);
         let details = claims::details(check, &data, &params, day);
-        let offer = holds.is_some() && policy.persona.is_some() && first_offer(&user)?;
+        let offer = holds.is_some() && data.sample && first_offer(&user)?;
         logging::info("run-check: answered")?;
-        to_json(&claims::run_output(&check.name, holds, reason, policy.source(), day, policy.daily_limit - used - 1, offer, details))
+        let source = if data.sample { claims::SOURCE_PERSONA } else { policy.source() };
+        to_json(&claims::run_output(&check.name, holds, reason, source, day, policy.daily_limit - used - 1, offer, details))
     }
 
     /// True the first time a user on sample data gets an answer, unless they're already on the launch list.

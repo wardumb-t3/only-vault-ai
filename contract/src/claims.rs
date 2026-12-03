@@ -93,13 +93,30 @@ pub struct Policy {
     /// One of `INTENTS`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intent: Option<String>,
+    /// The documents are in the user's own maps (`OWN_DOCUMENTS`), one entry each.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_maps: Option<bool>,
+    /// Which sample persona was copied into the user's own maps, for the page to show. Never read by a check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<String>,
 }
 
 impl Policy {
     pub fn source(&self) -> &'static str {
-        if self.persona.is_some() { SOURCE_PERSONA } else { SOURCE_SCAN }
+        if self.persona.is_some() || self.sample.is_some() { SOURCE_PERSONA } else { SOURCE_SCAN }
     }
 }
+
+/// The user's own maps and the one entry each document lives in. A map is
+/// the unit of access, so each kind of data can be granted (and deleted) on
+/// its own; an entry is one document, so each can be removed on its own.
+pub const OWN_DOCUMENTS: &[(&str, &str)] = &[
+    ("identity", "passport"),
+    ("finance", "bill"),
+    ("finance", "bank-statement"),
+    ("health", "birth-certificate"),
+    ("health", "vaccination-record"),
+];
 
 pub fn valid_persona(name: &str) -> bool {
     (2..=20).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase())
@@ -108,15 +125,20 @@ pub fn valid_persona(name: &str) -> bool {
 pub fn parse_policy(bytes: &[u8]) -> Result<Policy, String> {
     let p: Policy = serde_json::from_slice(bytes)
         .map_err(|e| format!("set-policy: not a policy (line {}, column {})", e.line(), e.column()))?;
-    match (&p.scanner_request_id, &p.persona) {
-        (Some(id), None) if !valid_request_id(id) => {
+    match (&p.scanner_request_id, &p.persona, p.own_maps == Some(true)) {
+        (Some(id), None, false) if !valid_request_id(id) => {
             return Err("set-policy: scanner_request_id: must be vault_ followed by 32 hex characters".to_string())
         }
-        (None, Some(name)) if !valid_persona(name) => {
+        (None, Some(name), false) if !valid_persona(name) => {
             return Err("set-policy: persona: 2 to 20 lowercase letters".to_string())
         }
-        (Some(_), None) | (None, Some(_)) => {}
-        _ => return Err("set-policy: give exactly one of scanner_request_id or persona".to_string()),
+        (Some(_), None, false) | (None, Some(_), false) | (None, None, true) => {}
+        _ => return Err("set-policy: give exactly one of scanner_request_id, persona or own_maps: true".to_string()),
+    }
+    if let Some(name) = &p.sample {
+        if !valid_persona(name) || p.own_maps != Some(true) {
+            return Err("set-policy: sample: a persona name, only with own_maps".to_string());
+        }
     }
     if let Some(i) = &p.intent {
         if !INTENTS.contains(&i.as_str()) {
@@ -757,6 +779,8 @@ pub struct VaultData {
     pub child_age_days: Option<i64>,
     /// `None` when the record has no readable vaccination list.
     pub vaccinations: Option<Vec<Shot>>,
+    /// Sample data (a persona, or a persona's copy in the user's own maps).
+    pub sample: bool,
 }
 
 impl VaultData {
@@ -787,6 +811,23 @@ pub fn data_from_persona(record: &[u8]) -> Option<VaultData> {
     data_from_record(record, None)
 }
 
+#[derive(Debug, Deserialize)]
+struct Document {
+    doc_type: String,
+    fields: BTreeMap<String, RawField>,
+    /// A copy of a sample persona's document: its relative dates are trusted.
+    #[serde(default)]
+    sample: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawField {
+    value: String,
+    validated: bool,
+    #[serde(default)]
+    user_edited: bool,
+}
+
 fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
     #[derive(Deserialize)]
     struct Record {
@@ -797,18 +838,6 @@ fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
     struct Submission {
         documents: Vec<Document>,
     }
-    #[derive(Deserialize)]
-    struct Document {
-        doc_type: String,
-        fields: BTreeMap<String, RawField>,
-    }
-    #[derive(Deserialize)]
-    struct RawField {
-        value: String,
-        validated: bool,
-        #[serde(default)]
-        user_edited: bool,
-    }
 
     let record: Record = serde_json::from_slice(record).ok()?;
     match owner {
@@ -816,11 +845,30 @@ fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
         None if record.owner != "persona" => return None,
         _ => {}
     }
-    let docs = record.submission.documents;
-    let passport = docs.iter().find(|d| d.doc_type == "passport");
-    let bills = docs.iter().find(|d| d.doc_type == "bills");
-    let health = docs.iter().find(|d| d.doc_type == "health");
-    if passport.is_none() && bills.is_none() && health.is_none() {
+    data_from_documents(&record.submission.documents, owner.is_none())
+}
+
+/// Reads the documents from the user's own maps: one JSON document per entry
+/// (`{ doc_type, fields, sample? }`). An empty entry is a removed document.
+/// The maps are the user's own, so no owner check: what's there is theirs.
+pub fn data_from_entries(entries: &[Vec<u8>]) -> Option<VaultData> {
+    let docs: Vec<Document> = entries.iter().filter(|e| !e.is_empty()).filter_map(|e| serde_json::from_slice(e).ok()).collect();
+    let sample = !docs.is_empty() && docs.iter().all(|d| d.sample);
+    let mut data = data_from_documents(&docs, sample)?;
+    data.sample = sample;
+    Some(data)
+}
+
+/// The fields checks read, from whichever documents hold them. `relative`
+/// allows sample-only fields that give ages instead of dates.
+fn data_from_documents(docs: &[Document], relative: bool) -> Option<VaultData> {
+    let find = |kinds: &[&str]| docs.iter().find(|d| kinds.contains(&d.doc_type.as_str()));
+    let passport = find(&["passport"]);
+    let bill = find(&["bill", "bills"]);
+    let bank = find(&["bank_statement", "bills"]);
+    let birth = find(&["birth_certificate", "health"]);
+    let jabs = find(&["vaccination_record", "health"]);
+    if [passport, bill, bank, birth, jabs].iter().all(Option::is_none) {
         return None;
     }
     let field = |doc: Option<&Document>, key: &str| match doc.and_then(|d| d.fields.get(key)) {
@@ -828,31 +876,29 @@ fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
         Some(_) => Field::Unconfirmed,
         None => Field::Missing,
     };
-    let proof_age = match (owner, field(bills, "address_proof_age_days")) {
-        (None, Field::Confirmed(v)) => v.parse().ok(),
+    let relative_days = |doc: Option<&Document>, key: &str| match (relative, field(doc, key)) {
+        (true, Field::Confirmed(v)) => v.parse().ok(),
         _ => None,
     };
     Some(VaultData {
         has_passport: passport.is_some(),
-        has_bills: bills.is_some(),
+        has_bills: bill.is_some() || bank.is_some(),
         date_of_birth: field(passport, "date_of_birth"),
         nationality: field(passport, "nationality"),
         date_of_expiry: field(passport, "date_of_expiry"),
-        residence_country: field(bills, "residence_country"),
-        address_proof_date: field(bills, "address_proof_date"),
-        address_proof_age_days: proof_age,
-        annual_income: field(bills, "annual_income"),
-        income_currency: field(bills, "income_currency"),
-        has_health: health.is_some(),
-        child_date_of_birth: field(health, "child_date_of_birth"),
-        child_age_days: match (owner, field(health, "child_age_days")) {
-            (None, Field::Confirmed(v)) => v.parse().ok(),
-            _ => None,
-        },
-        vaccinations: match field(health, "vaccinations") {
+        residence_country: field(bill, "residence_country"),
+        address_proof_date: field(bill, "address_proof_date"),
+        address_proof_age_days: relative_days(bill, "address_proof_age_days"),
+        annual_income: field(bank, "annual_income"),
+        income_currency: field(bank, "income_currency"),
+        has_health: birth.is_some() || jabs.is_some(),
+        child_date_of_birth: field(birth, "child_date_of_birth"),
+        child_age_days: relative_days(birth, "child_age_days"),
+        vaccinations: match field(jabs, "vaccinations") {
             Field::Confirmed(v) => serde_json::from_str(&v).ok(),
             _ => None,
         },
+        sample: relative,
     })
 }
 

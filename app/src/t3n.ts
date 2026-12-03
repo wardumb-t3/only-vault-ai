@@ -6,7 +6,7 @@
 // TDX attestation before trusting it.
 import type * as T3n from "@terminal3/t3n-sdk";
 import {
-  agentGrantPlan, agentName, isVaultAgentName, vaultKeyGrantees, vaultKeys, vaultReadGrants,
+  OWN_DOCUMENTS, OWN_MAPS, agentGrantPlan, agentName, isVaultAgentName, vaultKeyGrantees, vaultKeys, vaultReadGrants,
   type AppConfig, type Check, type CheckView, type Harness, type Policy, type VaultKey,
 } from "./flow.ts";
 
@@ -94,6 +94,42 @@ export class Session {
     await this.call(cfg.vault, "forget");
     if (cfg.flight) await this.call(cfg.flight, "forget-traveller").catch(() => { /* no traveller record */ });
     await this.tenant().maps.update("intake", { extraReadGrants: [] as unknown as string[] }).catch(() => { /* no scanner vault */ });
+    // The documents stay the user's; the vault just can't read them any more.
+    for (const tail of OWN_MAPS) {
+      await this.tenant().maps.update(tail, { extraReadGrants: [] as unknown as string[] }).catch(() => { /* never created */ });
+    }
+  }
+
+  /**
+   * The user's own maps, one per kind of data, readable by the vault contract
+   * only. The owner reads and writes them directly; nobody else can.
+   */
+  async ensureOwnMaps(cfg: AppConfig): Promise<void> {
+    const tenant = this.tenant();
+    await tenant.tenant.claim().catch(() => { /* already claimed */ });
+    for (const tail of OWN_MAPS) {
+      try {
+        await tenant.maps.create({ tail, visibility: "private", writers: { only: [] }, readers: { only: [] } });
+      } catch (err) {
+        if (!/already.?exists/i.test(String((err as Error).message))) throw err;
+      }
+      await tenant.maps.update(tail, { extraReadGrants: vaultReadGrants(cfg, false) as unknown as string[] });
+    }
+  }
+
+  /** Writes documents into the user's own maps. An empty value removes the document. */
+  async writeOwnDocuments(entries: { map: string; key: string; value: string }[]): Promise<void> {
+    for (const e of entries) await this.tenant().maps.entrySet(e.map, e.key, e.value);
+  }
+
+  /** Which documents are in the user's own maps: map/key pairs with something in them. */
+  async ownDocumentsOnFile(): Promise<Set<string>> {
+    const on = new Set<string>();
+    for (const d of OWN_DOCUMENTS) {
+      const v = await this.tenant().maps.entryGet(d.map, d.key).catch(() => null);
+      if (v) on.add(`${d.map}/${d.key}`);
+    }
+    return on;
   }
 
   async delegationGrants(): Promise<{ grantee: string; contract_id: string; function?: string }[]> {

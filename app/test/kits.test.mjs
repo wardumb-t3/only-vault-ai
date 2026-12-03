@@ -211,3 +211,17 @@ test("health is a live kind of data with its own questions and sample records", 
   assert.equal(personaAbout(alex, "finance"), "you live in Singapore");
   assert.ok(gptInstructions(settings("chatgpt", true, scan)).includes("vaccine-due-soon"));
 });
+
+test("the page writes each document where the vault reads it, in a format it reads", async () => {
+  const { sampleEntries, ownMapsPolicy, OWN_DOCUMENTS } = await import("../src/flow.ts");
+  const personas = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
+  const alex = personas.find((p) => p.id === "alex");
+  const entries = sampleEntries(alex);
+  assert.deepEqual(entries.map((e) => `${e.map}/${e.key}`), OWN_DOCUMENTS.map((d) => `${d.map}/${d.key}`));
+  // The contract's tests read this same file, so the two sides can't drift apart.
+  const fixture = new URL("../../contract/tests/fixtures/alex-own-maps.json", import.meta.url);
+  assert.deepEqual(JSON.parse(readFileSync(fixture, "utf8")), entries, "regenerate with: node scripts/own-maps-fixture.mjs");
+  const sam = sampleEntries(personas.find((p) => p.id === "sam"));
+  assert.equal(sam.find((e) => e.key === "vaccination-record").value, "", "no child: health entries are cleared");
+  assert.deepEqual(ownMapsPolicy("alex", 500, "health"), { own_maps: true, sample: "alex", daily_limit: 100, intent: "health" });
+});

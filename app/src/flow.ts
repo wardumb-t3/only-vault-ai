@@ -431,6 +431,53 @@ export interface Policy {
   persona?: string;
   daily_limit: number;
   intent?: LiveIntent;
+  /** The documents are in the user's own maps, one entry each (OWN_DOCUMENTS). */
+  own_maps?: boolean;
+  /** Which sample persona was copied into them. */
+  sample?: string;
+}
+
+/** The settings for documents kept in the user's own maps, with a persona's sample copied in. */
+export function ownMapsPolicy(sample: string, dailyLimit: number, intent?: LiveIntent): Policy {
+  const daily_limit = Math.min(100, Math.max(1, Math.floor(dailyLimit) || 1));
+  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}) };
+}
+
+/**
+ * Where each document lives in the user's own account: a map per kind of data
+ * (the unit of access) and an entry per document (the unit of removal). The
+ * contract reads the same list (claims.rs OWN_DOCUMENTS).
+ */
+export const OWN_DOCUMENTS = [
+  { map: "identity", key: "passport", kind: "passport" },
+  { map: "finance", key: "bill", kind: "bill" },
+  { map: "finance", key: "bank-statement", kind: "bank" },
+  { map: "health", key: "birth-certificate", kind: "birth" },
+  { map: "health", key: "vaccination-record", kind: "health" },
+] as const;
+export const OWN_MAPS = ["identity", "finance", "health"] as const;
+
+/**
+ * A persona's documents as entries for the user's own maps: only the fields
+ * checks read, marked as a sample copy. A persona without a child clears the
+ * health entries, so switching never leaves another persona's records behind.
+ */
+export function sampleEntries(p: Persona): { map: string; key: string; value: string }[] {
+  const doc = (doc_type: string, fields: Record<string, string | number>) =>
+    JSON.stringify({
+      doc_type,
+      sample: true,
+      fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, { value: String(v), validated: !(p.unconfirmed ?? []).includes(k) }])),
+    });
+  const pp = p.passport;
+  const values: Record<string, string> = {
+    passport: doc("passport", { date_of_birth: pp.date_of_birth, nationality: pp.nationality, date_of_expiry: pp.date_of_expiry }),
+    bill: doc("bill", { residence_country: p.bills.residence_country, address_proof_age_days: p.bills.address_proof_age_days }),
+    "bank-statement": doc("bank_statement", { annual_income: p.bills.annual_income, income_currency: p.bills.income_currency }),
+    "birth-certificate": p.health ? doc("birth_certificate", { child_age_days: p.health.child_age_days }) : "",
+    "vaccination-record": p.health ? doc("vaccination_record", { vaccinations: JSON.stringify(p.health.vaccinations) }) : "",
+  };
+  return OWN_DOCUMENTS.map((d) => ({ map: d.map, key: d.key, value: values[d.key]! }));
 }
 
 export function buildPolicy(source: DataSource, dailyLimit: number, intent?: LiveIntent): Policy {

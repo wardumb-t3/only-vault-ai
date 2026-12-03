@@ -1,0 +1,27 @@
+[
+  {
+    "map": "identity",
+    "key": "passport",
+    "value": "{\"doc_type\":\"passport\",\"sample\":true,\"fields\":{\"date_of_birth\":{\"value\":\"1990-04-12\",\"validated\":true},\"nationality\":{\"value\":\"GBR\",\"validated\":true},\"date_of_expiry\":{\"value\":\"2031-04-11\",\"validated\":true}}}"
+  },
+  {
+    "map": "finance",
+    "key": "bill",
+    "value": "{\"doc_type\":\"bill\",\"sample\":true,\"fields\":{\"residence_country\":{\"value\":\"SGP\",\"validated\":true},\"address_proof_age_days\":{\"value\":\"20\",\"validated\":true}}}"
+  },
+  {
+    "map": "finance",
+    "key": "bank-statement",
+    "value": "{\"doc_type\":\"bank_statement\",\"sample\":true,\"fields\":{\"annual_income\":{\"value\":\"72000\",\"validated\":true},\"income_currency\":{\"value\":\"SGD\",\"validated\":true}}}"
+  },
+  {
+    "map": "health",
+    "key": "birth-certificate",
+    "value": "{\"doc_type\":\"birth_certificate\",\"sample\":true,\"fields\":{\"child_age_days\":{\"value\":\"535\",\"validated\":true}}}"
+  },
+  {
+    "map": "health",
+    "key": "vaccination-record",
+    "value": "{\"doc_type\":\"vaccination_record\",\"sample\":true,\"fields\":{\"vaccinations\":{\"value\":\"[{\\\"vaccine\\\":\\\"BCG\\\",\\\"dose\\\":1,\\\"age_months\\\":0},{\\\"vaccine\\\":\\\"Hepatitis B\\\",\\\"dose\\\":1,\\\"age_months\\\":0},{\\\"vaccine\\\":\\\"6-in-1 (DTaP-IPV-Hib-HepB)\\\",\\\"dose\\\":1,\\\"age_months\\\":2},{\\\"vaccine\\\":\\\"6-in-1 (DTaP-IPV-Hib-HepB)\\\",\\\"dose\\\":2,\\\"age_months\\\":4},{\\\"vaccine\\\":\\\"6-in-1 (DTaP-IPV-Hib-HepB)\\\",\\\"dose\\\":3,\\\"age_months\\\":6},{\\\"vaccine\\\":\\\"PCV13\\\",\\\"dose\\\":1,\\\"age_months\\\":2},{\\\"vaccine\\\":\\\"PCV13\\\",\\\"dose\\\":2,\\\"age_months\\\":4},{\\\"vaccine\\\":\\\"PCV13\\\",\\\"dose\\\":3,\\\"age_months\\\":12},{\\\"vaccine\\\":\\\"MMR\\\",\\\"dose\\\":1,\\\"age_months\\\":12},{\\\"vaccine\\\":\\\"MMR\\\",\\\"dose\\\":2,\\\"age_months\\\":15},{\\\"vaccine\\\":\\\"Varicella\\\",\\\"dose\\\":1,\\\"age_months\\\":12},{\\\"vaccine\\\":\\\"Varicella\\\",\\\"dose\\\":2,\\\"age_months\\\":15}]\",\"validated\":true}}}"
+  }
+]
