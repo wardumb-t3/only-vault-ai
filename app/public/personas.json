@@ -187,48 +187,5 @@
       },
       "place_of_birth": "Lyon"
     }
-  },
-  {
-    "id": "ren",
-    "label": "Ren: a scan with unconfirmed fields",
-    "tests": "Checks come back \"can't answer\" and your AI suggests rescanning",
-    "title": "mr",
-    "phone": "+818000000101",
-    "passport": {
-      "given_names": "REN",
-      "surname": "SAMPLE",
-      "number": "T3N100005",
-      "nationality": "JPN",
-      "issuing_country": "JPN",
-      "date_of_birth": "1995-07-07",
-      "sex": "M",
-      "date_of_expiry": "2032-07-06"
-    },
-    "unconfirmed": [
-      "date_of_birth",
-      "nationality"
-    ],
-    "bills": {
-      "residence_country": "JPN",
-      "address_proof_age_days": 30,
-      "annual_income": 6000000,
-      "income_currency": "JPY"
-    },
-    "details": {
-      "address": [
-        "2-8-1 Sample-cho, Minato-ku",
-        "Tokyo 105-0011"
-      ],
-      "utility": {
-        "provider": "Sakura Power",
-        "account": "0312-778-021"
-      },
-      "bank": {
-        "name": "Kaede Bank",
-        "account_ending": "6629",
-        "employer": "Hoshi Design K.K."
-      },
-      "place_of_birth": "Osaka"
-    }
   }
 ]

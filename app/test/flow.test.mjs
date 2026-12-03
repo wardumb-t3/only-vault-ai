@@ -29,7 +29,7 @@ test("a policy names exactly one data source", () => {
 });
 
 test("personas are synthetic, varied and in the contract's id format", () => {
-  assert.deepEqual(personas.map((p) => p.id), ["alex", "sam", "kim", "jo", "ren"]);
+  assert.deepEqual(personas.map((p) => p.id), ["alex", "sam", "kim", "jo"]);
   for (const p of personas) {
     assert.match(p.id, /^[a-z]{2,20}$/);
     assert.equal(p.passport.surname, "SAMPLE", "every persona is visibly not a real person");

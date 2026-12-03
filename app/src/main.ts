@@ -47,7 +47,7 @@ function download(name: string, data: BlobPart, type: string) {
 }
 
 /** A face per sample persona, so the cards are easy to tell apart. */
-const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔", ren: "🧑‍💼" };
+const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔" };
 
 const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
 

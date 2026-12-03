@@ -37,7 +37,7 @@ Put in `T3N_API_KEY=<operator key>`. Then run the setup. To offer flights, point
 sudo npm run operator -- --base-url https://vault.example.com --minds-client-id <client id> --flight-config /opt/muse-vault/server/public/muse-vault.json
 ```
 
-It prints the contract's sha256, registers `only-vault-ai`, seals the five sample personas, and writes `../app/public/only-vault.json`. Keep `setup/.env`: re-running setup needs `ONLY_VAULT_AI_CONTRACT_ID` from it.
+It prints the contract's sha256, registers `only-vault-ai`, seals the four sample personas, and writes `../app/public/only-vault.json`. Keep `setup/.env`: re-running setup needs `ONLY_VAULT_AI_CONTRACT_ID` from it.
 
 ## 4. Build the page
 
