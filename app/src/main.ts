@@ -46,6 +46,12 @@ function download(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+/** A friendly icon per AI, on the AI cards and the manage page. */
+const AI_ICONS: Record<string, string> = {
+  minds: "🧠", muse: "🎨", chatgpt: "💬", n8n: "🔗", openclaw: "🦞", hermes: "🪽", "claude-code": "⌨️", other: "🤖",
+  zapier: "⚡", "claude-app": "✳️", gemini: "✨", perplexity: "🔎", grok: "🌀",
+};
+
 /** A face per sample persona, so the cards are easy to tell apart. */
 const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔" };
 
@@ -118,7 +124,7 @@ async function main() {
   const card = (id: string, name: string, caption: string, soon: boolean) => {
     const label = el("label", { className: soon ? "card soon-card" : "card" });
     const input = el("input", { type: "radio", name: "ai", value: id, checked: id === choice });
-    const badge = el("span", { className: `badge b-${id}`, textContent: name[0]!.toUpperCase(), ariaHidden: "true" });
+    const badge = el("span", { className: `badge b-${id}`, textContent: AI_ICONS[id] ?? name[0]!.toUpperCase(), ariaHidden: "true" });
     const text = el("span", { className: "card-text" });
     text.append(el("strong", { textContent: name }));
     if (caption) text.append(el("small", { textContent: caption }));
@@ -600,28 +606,31 @@ async function main() {
     const box = $("m-ais");
     box.textContent = "";
     $("m-settings-box").hidden = true;
-    if (!keys.length) box.append(el("p", { className: "hint", textContent: "No AI is connected. Connect one to give it an Access Key." }));
     for (const k of keys) {
-      const row = el("div", { className: "ai-row" });
+      const card = el("div", { className: "ai-card" });
       const name = k.harness ? AIS[k.harness].name : "Older Access Key";
-      const meta = [
-        k.created ? `connected ${k.created} UTC` : "made before this page named its Access Keys",
-        `Access Key …${k.did.slice(-6)}`,
-      ].join(" · ");
-      row.append(el("span", { className: `badge b-${k.harness ?? "other"}`, textContent: name[0]!, ariaHidden: "true" }));
-      const body = el("div");
-      body.append(el("strong", { textContent: name }), el("p", { className: "hint", textContent: meta }));
-      const button = (label: string, run: () => unknown, secondary = true) => {
-        const b = el("button", { className: secondary ? "small secondary" : "small", type: "button", textContent: label });
+      const top = el("div", { className: "ai-card-top" });
+      const who = el("div");
+      who.append(el("strong", { textContent: name }), el("span", { className: "pill on", textContent: "Connected" }));
+      top.append(el("span", { className: `badge big b-${k.harness ?? "other"}`, textContent: AI_ICONS[k.harness ?? "other"]!, ariaHidden: "true" }), who);
+      const since = k.created ? `Since ${Number(k.created.slice(8, 10))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(k.created.slice(5, 7)) - 1]} ${k.created.slice(0, 4)}` : "From an earlier version";
+      const actions = el("div", { className: "ai-actions" });
+      const button = (label: string, run: () => unknown, cls = "small secondary") => {
+        const b = el("button", { className: cls, type: "button", textContent: label });
         b.addEventListener("click", () => void run());
-        body.append(b, " ");
+        actions.append(b);
       };
-      button("Settings", () => showSettings(k), false);
-      button("Add credits", () => topUp(k));
-      button("Disconnect", () => disconnect(k, name));
-      row.append(body);
-      box.append(row);
+      button("⚙️ Settings", () => showSettings(k));
+      button("＋ Credits", () => topUp(k));
+      button("Disconnect", () => disconnect(k, name), "small secondary danger");
+      const meta = el("p", { className: "hint" });
+      meta.append(since, el("br"), `Access Key …${k.did.slice(-6)}`);
+      card.append(top, meta, actions);
+      box.append(card);
     }
+    const add = el("a", { className: "ai-card add", href: "./" });
+    add.append(el("span", { className: "plus", textContent: "＋", ariaHidden: "true" }), el("strong", { textContent: keys.length ? "Connect another AI" : "Connect an AI" }));
+    box.append(add);
   }
 
   /** One AI's settings, rebuilt from the account, so a user who lost the setup page's copy can paste them again. Never the key. */

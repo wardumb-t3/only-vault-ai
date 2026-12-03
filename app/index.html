@@ -142,33 +142,43 @@
     </div>
   </section>
 
-  <section id="s-manage" class="step" hidden>
-    <h2>Your vault</h2>
-    <p class="hint" id="m-state"></p>
-    <h3>Connected AIs</h3>
-    <p class="hint">Each AI has its own Access Key, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p>
-    <div id="m-ais"></div>
-    <div id="m-settings-box" hidden>
-      <p class="hint"><span id="m-settings-key"></span> Paste these into the chat where you use it if it says it doesn't have them.</p>
-      <pre id="m-settings"></pre>
-      <button id="m-copy-settings" class="small">Copy</button> <button id="m-dl-settings" class="small secondary">Download settings.json</button>
+  <section id="s-manage" class="manage" hidden>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-icon" aria-hidden="true">🔐</span><div><h2>Your vault</h2><p class="hint" id="m-state"></p></div></div>
     </div>
-    <p><a href="./" class="button secondary">Connect another AI</a></p>
-    <div id="m-pending-box" hidden>
-      <h3>Waiting for your approval</h3>
-      <p class="hint">Your AI suggested these. Check what each would let it learn before you approve.</p>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-icon" aria-hidden="true">🤖</span><div><h3>Connected AIs</h3><p class="hint">Each AI has its own Access Key, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p></div></div>
+      <div id="m-ais" class="ai-grid"></div>
+      <div id="m-settings-box" class="box" hidden>
+        <p class="hint"><span id="m-settings-key"></span> Paste these into the chat where you use it if it says it doesn't have them.</p>
+        <pre id="m-settings"></pre>
+        <button id="m-copy-settings" class="small">Copy</button> <button id="m-dl-settings" class="small secondary">Download settings.json</button>
+      </div>
+    </div>
+
+    <div id="m-pending-box" class="panel" hidden>
+      <div class="panel-head"><span class="panel-icon" aria-hidden="true">⏳</span><div><h3>Waiting for your approval</h3><p class="hint">Your AI suggested these. Check what each would let it learn before you approve.</p></div></div>
       <div id="m-pending"></div>
     </div>
-    <h3>Questions your AI may ask</h3>
-    <p class="hint">Each gets only yes or no. Terminal 3 limits how many different ages, lists, amounts and dates they can cover, so an AI can't narrow down your details.</p>
-    <div id="m-active"></div>
-    <label for="m-limit">Most questions per day</label>
-    <input id="m-limit" type="number" min="1" max="100" step="1" inputmode="numeric">
-    <button id="m-save">Save</button>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-icon" aria-hidden="true">💬</span><div><h3>Questions your AI may ask</h3><p class="hint">Each gets only yes or no. Terminal 3 limits how many different ages, lists, amounts and dates they can cover, so an AI can't narrow down your details.</p></div></div>
+      <div id="m-active"></div>
+      <div class="limit-row">
+        <label for="m-limit">Most questions per day</label>
+        <input id="m-limit" type="number" min="1" max="100" step="1" inputmode="numeric">
+        <button id="m-save" class="small">Save</button>
+      </div>
+    </div>
+
     <div id="m-launch" class="launch"></div>
-    <h3>Disconnect everything</h3>
-    <button id="m-revoke" class="secondary">Stop every AI using the vault</button>
-    <button id="m-forget" class="secondary">Delete my settings from Terminal 3</button>
+
+    <div class="panel quiet">
+      <div class="panel-head"><span class="panel-icon" aria-hidden="true">🧹</span><div><h3>Disconnect everything</h3><p class="hint">Stops every AI at once, or deletes your settings from Terminal 3.</p></div></div>
+      <button id="m-revoke" class="small secondary">Stop every AI using the vault</button>
+      <button id="m-forget" class="small secondary">Delete my settings from Terminal 3</button>
+    </div>
   </section>
 
   <p id="status" role="status" aria-live="polite"></p>
