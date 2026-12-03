@@ -95,16 +95,9 @@
     </div>
     <div id="connect-box" hidden>
       <h2 id="connect-title">Give your AI its Access Key</h2>
+      <code id="agent-key" hidden></code>
       <div class="card-step">
         <span class="num">1</span>
-        <div>
-          <h3>Copy your AI's Access Key</h3>
-          <p class="hint"><strong>This will only be shown ONCE.</strong> Make sure you copy it and keep it somewhere safe. This Access Key gives <span id="key-ai">your AI</span> the right to ask specific questions, and you can take it back at any time.</p>
-          <div class="secret"><code id="agent-key"></code><button id="copy-key" class="small">Copy</button></div>
-        </div>
-      </div>
-      <div class="card-step">
-        <span class="num">2</span>
         <div>
           <h3 id="give-title">Give it to your AI</h3>
           <ol class="substeps">
@@ -123,6 +116,7 @@
             </li>
             <li>
               <p id="give-b"></p>
+              <p class="hint"><strong>This will only be shown ONCE.</strong> Make sure you copy it and keep it somewhere safe. This Access Key gives <span id="key-ai">your AI</span> the right to ask specific questions, and you can take it back at any time.</p>
               <div class="box"><pre id="keymsg"></pre><button id="copy-keymsg" class="small">Copy</button></div>
               <p id="give-b-note" class="hint"></p>
               <div id="give-b-shots" class="shots" hidden>
@@ -140,7 +134,7 @@
         </div>
       </div>
       <div class="card-step">
-        <span class="num">3</span>
+        <span class="num">2</span>
         <div>
           <h3>Ask it something</h3>
           <p class="hint">Go ahead and ask it some questions! Here are some examples you can try.</p>

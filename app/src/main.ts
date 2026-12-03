@@ -946,7 +946,6 @@ async function main() {
       toggle.setAttribute("aria-expanded", String(open));
     });
   }
-  $("copy-key").addEventListener("click", copy("agent-key", "Access Key"));
   $("copy-keymsg").addEventListener("click", copy("keymsg", "Access Key message"));
   $("copy-settings").addEventListener("click", copy("settings", "Settings"));
   $("m-copy-settings").addEventListener("click", copy("m-settings", "Settings"));
