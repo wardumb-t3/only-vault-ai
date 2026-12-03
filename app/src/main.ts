@@ -54,6 +54,16 @@ const AI_ICONS: Record<string, string> = {
   zapier: "⚡", "claude-app": "✳️", gemini: "✨", perplexity: "🔎", grok: "🌀",
 };
 
+/** "just now", "5 minutes ago", "3 hours ago", "2 days ago". */
+function ago(ms: number): string {
+  const min = Math.round((Date.now() - ms) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} minute${min === 1 ? "" : "s"} ago`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  return `${Math.round(h / 24)} days ago`;
+}
+
 /** A face per sample persona, so the cards are easy to tell apart. */
 const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔" };
 
@@ -769,7 +779,18 @@ async function main() {
       button("Disconnect", () => disconnect(k, name), "small secondary danger");
       const meta = el("p", { className: "hint" });
       meta.append(since, el("br"), `Access Key …${k.did.slice(-6)}`);
-      card.append(top, meta, actions);
+      const used = el("p", { className: "last-use", textContent: "Checking last use…" });
+      void session!.lastUse(k.did).then((u) => {
+        if (u === null) return used.remove();
+        if (u === "none") {
+          used.textContent = "Not used yet";
+          used.classList.add("never");
+          return;
+        }
+        used.textContent = `Last used ${ago(u.at)}${u.ok ? "" : " (refused)"} · ${u.fn}`;
+        used.classList.add(u.ok ? "ok" : "bad");
+      });
+      card.append(top, meta, used, actions);
       box.append(card);
     }
     const add = el("a", { className: "ai-card add", href: "./" });

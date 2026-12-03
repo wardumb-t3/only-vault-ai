@@ -354,3 +354,10 @@ details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top:
 .link { background: none; border: 0; color: var(--accent); padding: 6px 8px; }
 .link:hover { text-decoration: underline; opacity: 1; }
 .fold.open .fold-body pre { max-height: none; overflow: visible; }
+
+/* Whether an AI really used the vault, from Terminal 3's record */
+.last-use { margin: 0; font-size: .78rem; color: var(--muted); }
+.last-use::before { content: "● "; font-size: .6rem; vertical-align: 1px; }
+.last-use.ok::before { color: var(--mint); }
+.last-use.bad::before { color: var(--bad); }
+.last-use.never::before { color: var(--soft-fg); }

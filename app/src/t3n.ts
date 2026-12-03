@@ -216,6 +216,21 @@ export class Session {
     }
   }
 
+  /**
+   * The latest call this AI key made, from Terminal 3's activity record: the
+   * ground truth for whether an AI really used the vault. `none` when it never
+   * has; null when the record can't be read.
+   */
+  async lastUse(agentDid: string): Promise<{ at: number; fn: string; ok: boolean } | "none" | null> {
+    try {
+      const page = await this.client.getActivityLog({ did: agentDid, limit: 1 });
+      const e = page.entries[0];
+      return e ? { at: e.timestamp_ms, fn: e.function, ok: e.outcome === "success" } : "none";
+    } catch {
+      return null;
+    }
+  }
+
   /** Puts the user's own account on the priority list for the launch on real data. */
   requestLaunch(cfg: AppConfig, ai: string) {
     return this.call(cfg.vault, "request-launch", { ai });
