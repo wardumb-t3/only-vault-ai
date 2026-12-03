@@ -484,8 +484,8 @@ async function main() {
     $("setup-box").hidden = true;
     $("connect-box").hidden = false;
     const name = AIS[harness].name;
-    $("connect-title").textContent = `Give ${name} its Access Key`;
-    $("give-title").textContent = `Give it to ${name}`;
+    $("connect-title").textContent = `Connect ${name}`;
+    $("give-title").textContent = `Set it up in ${name}`;
     $("key-ai").textContent = name;
     doneSteps(harness, sent);
     showKit();
@@ -575,18 +575,20 @@ async function main() {
     } else if (h === "muse") {
       a.append("Paste the brief below for Muse to set up your vault.");
       b.append("When Muse asks for its Access Key, paste this into its secure credential field, not the chat:");
+    } else if (AIS[h].group === "computer") {
+      a.append(`Paste the brief below into ${name}. It sets up Only Vault AI as a skill.`);
+      b.append("In a terminal, not the chat, add this line to your shell profile (~/.zshrc or ~/.bashrc), then restart ", name, ":");
+      keyMsg = `export ONLY_VAULT_KEY='${key}'`;
     } else if (AIS[h].kit) {
       a.append("Download the file below and follow ", guide, ". Your settings are already in it.");
-      const where = AIS[h].kit === "n8n"
-        ? "the Value of the Header Auth credential"
-        : AIS[h].kit === "gpt"
-          ? "the action's API key"
-          : "ONLY_VAULT_KEY";
+      const where = AIS[h].kit === "n8n" ? "the Value of the Header Auth credential" : "the action's API key";
       b.append(`Put ${name}'s Access Key in ${where}, as the guide says. Never in a chat:`);
     } else {
       a.append("Paste the brief below for your AI to set up your vault, and give it ", guide, ".");
       b.append("Put your AI's Access Key in its secret store. Never in a chat:");
     }
+    // Kit AIs get their settings inside the download, so the brief would only be a second copy.
+    $("settings-box").hidden = !!AIS[h].kit;
     // Where Muse takes the key, as it looks in Muse.
     $("give-b-shots").hidden = h !== "muse";
     $("keymsg").textContent = keyMsg;
@@ -594,11 +596,6 @@ async function main() {
     $("give-b-note").hidden = !note;
   }
 
-  $("dl-settings").addEventListener("click", () => {
-    if (!connected || !session) return;
-    const json = settingsJson(cfg, connected.harness, session.did, connected.agentDid, connected.travel, connected.src);
-    download("only-vault-settings.json", JSON.stringify(json, null, 2) + "\n", "application/json");
-  });
   $("another-ai").addEventListener("click", (e) => {
     e.preventDefault();
     connected = null;

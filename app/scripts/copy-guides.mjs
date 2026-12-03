@@ -9,13 +9,12 @@ for (const [from, to] of [
   ["../../integrations/muse/guide.md", "muse.md"],
   ["../../integrations/any-ai/guide.md", "any-ai.md"],
   ["../../integrations/n8n/guide.md", "n8n.md"],
-  ["../../integrations/local-agent/guide.md", "local-agent.md"],
   ["../../integrations/chatgpt/guide.md", "chatgpt.md"],
 ]) copyFileSync(new URL(from, import.meta.url), new URL(to, out));
 
-// Grok Bot's guide is its setup on top of the any-AI guide, so the calls and rules have one source.
+// Skill-based AIs read their setup on top of the any-AI guide, so the calls and rules have one source.
 const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
-writeFileSync(
-  new URL("grok-bot.md", out),
-  `${read("../../integrations/grok-bot/guide.md").trimEnd()}\n\n---\n\n${read("../../integrations/any-ai/guide.md")}`,
-);
+const anyAi = read("../../integrations/any-ai/guide.md");
+for (const [dir, to] of [["grok-bot", "grok-bot.md"], ["local-agent", "local-agent.md"]]) {
+  writeFileSync(new URL(to, out), `${read(`../../integrations/${dir}/guide.md`).trimEnd()}\n\n---\n\n${anyAi}`);
+}

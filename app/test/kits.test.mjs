@@ -1,13 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AIS, HARNESSES, SOON, keysReplacedBy, parseAgentName, settingsJson, sourceTag, vaultKeys, eventAi, agentName, guideUrl,
 } from "../src/flow.ts";
-import { gptInstructions, kitFor, n8nWorkflow, openApi, skillMd, skillZip } from "../src/kits.ts";
+import { gptInstructions, kitFor, n8nWorkflow, openApi } from "../src/kits.ts";
 import { Counter } from "../server/counter.ts";
 
 const vault = { contract_id: "z:op:only-vault-ai", contract_numeric_id: 7, contract_version: "0.3.0", operator_tenant_did: "did:t3n:op" };
@@ -103,27 +102,6 @@ test("n8n workflow: every tool is wired to the agent and calls the node with the
   assert.doesNotMatch(JSON.stringify(w), /t3n_key_/);
 });
 
-test("the skill zip is a valid archive with an executable script", () => {
-  const s = settings("openclaw", false);
-  const dir = mkdtempSync(join(tmpdir(), "ova-zip-"));
-  const file = join(dir, "skill.zip");
-  writeFileSync(file, skillZip(s));
-  const list = execFileSync("unzip", ["-Z1", file], { encoding: "utf8" }).trim().split("\n");
-  assert.deepEqual(list, ["only-vault-ai/SKILL.md", "only-vault-ai/settings.json", "only-vault-ai/scripts/vault.py", "only-vault-ai/scripts/vault.mjs"]);
-  execFileSync("unzip", ["-tq", file]);
-  execFileSync("unzip", ["-q", file, "-d", dir]);
-  assert.ok(statSync(join(dir, "only-vault-ai/scripts/vault.py")).mode & 0o100);
-  assert.deepEqual(JSON.parse(readFileSync(join(dir, "only-vault-ai/settings.json"), "utf8")), s);
-  assert.match(skillMd(s), /^---\nname: only-vault-ai\ndescription: /);
-  // Without the key, the scripts stop before any request.
-  for (const [cmd, script] of [["python3", "vault.py"], ["node", "vault.mjs"]]) {
-    let err;
-    try { execFileSync(cmd, [join(dir, "only-vault-ai/scripts", script), "vault-state"], { env: { PATH: process.env.PATH }, stdio: "pipe" }); }
-    catch (e) { err = e; }
-    assert.match(String(err?.stderr), /ONLY_VAULT_KEY is not set/, cmd);
-  }
-});
-
 test("GPT kit: instructions fit ChatGPT's 8,000 characters; the action uses the key header", () => {
   for (const travel of [true, false]) {
     const s = settings("chatgpt", travel, scan);
@@ -141,7 +119,8 @@ test("only AIs with a kit get downloads", () => {
   assert.equal(kitFor(cfg, settings("minds")), null);
   assert.equal(kitFor(cfg, settings("other")), null);
   assert.equal(kitFor(cfg, settings("n8n")).files[0].name, "only-vault-ai-n8n.json");
-  assert.equal(kitFor(cfg, settings("hermes")).files[0].type, "application/zip");
+  assert.equal(kitFor(cfg, settings("hermes")), null);
+  assert.equal(kitFor(cfg, settings("grok-bot")), null);
   assert.equal(kitFor(cfg, settings("chatgpt")).files.length, 2);
 });
 

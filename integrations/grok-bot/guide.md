@@ -14,13 +14,13 @@ Save a skill called **Only Vault AI** that holds all of this page, including the
 Each call is one request from your computer, with the key taken from the environment:
 
 ```bash
-curl -sS -X POST "$NODE_URL/api/invoke" \
+curl -sS -X POST "<node_url>/api/invoke" \
   -H "Content-Type: application/json" \
   -H "X-T3N-Api-Key: $ONLY_VAULT_KEY" \
   -d '{"contract_id":"<vault_contract_id>","contract_version":"<vault_contract_version>","function_name":"vault-state","pii_did":"<pii_did>","input":{}}'
 ```
 
-Fill in `NODE_URL` and the ids from the settings; they aren't secret. Start with `vault-state` to check it works.
+Fill in the values from the settings; they aren't secret. Start with `vault-state` to check it works.
 
 **If `$ONLY_VAULT_KEY` is empty:**
 1. List only the *names* of your environment variables (`env | cut -d= -f1`) and look for the one the secure card saved. Never print values.

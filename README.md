@@ -64,7 +64,7 @@ It works with **Minds**, **Muse**, **Grok Bot** (beta), **ChatGPT** (as your own
 | **Grok Bot** (beta) | A skill; the key in Grok Bot's secure secret card, called from the Bot's command line | [integrations/grok-bot](integrations/grok-bot/) |
 | **ChatGPT** | Your own private GPT with one action; the key as the action's API key. The page gives you its instructions and action schema | [integrations/chatgpt](integrations/chatgpt/guide.md) |
 | **n8n** | A ready-made AI Agent workflow; the key in an n8n Header Auth credential. The page gives you the workflow with your settings filled in | [integrations/n8n](integrations/n8n/guide.md) |
-| **OpenClaw, Hermes Agent, Claude Code** | A skill folder (`SKILL.md` and a call script); the key in an environment variable. The page gives you the folder as a zip | [integrations/local-agent](integrations/local-agent/guide.md) |
+| **OpenClaw, Hermes Agent, Claude Code** | A skill the agent sets up from a pasted brief; the key in an environment variable you set | [integrations/local-agent](integrations/local-agent/guide.md) |
 
 The setup page also lists AIs that can't hold a private key yet (Zapier, the Claude app, Gemini, Perplexity, Grok). Picking one is counted, so we know what to build next.
 

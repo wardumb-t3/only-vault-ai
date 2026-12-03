@@ -40,8 +40,8 @@ export const AI_GROUPS: { id: AiGroup; title: string }[] = [
   { id: "soon", title: "Coming soon" },
 ];
 
-/** What the user gets in step 5 besides the settings: an importable workflow, a skill folder, or GPT instructions. */
-export type Kit = "n8n" | "skill" | "gpt";
+/** For AIs set up from files rather than a pasted brief: an importable workflow, or GPT instructions and an action. */
+export type Kit = "n8n" | "gpt";
 
 export interface AiInfo {
   id: string;
@@ -61,9 +61,9 @@ export const AIS: Record<Harness, AiInfo> = {
   "grok-bot": { id: "grok-bot", name: "Grok Bot", who: "your Bot", caption: "as a skill (beta)", group: "personal", guide: "grok-bot" },
   chatgpt: { id: "chatgpt", name: "ChatGPT", who: "your GPT", caption: "as your own private GPT", group: "personal", guide: "chatgpt", kit: "gpt" },
   n8n: { id: "n8n", name: "n8n", who: "your workflow", caption: "a ready-made AI Agent workflow", group: "automation", guide: "n8n", kit: "n8n" },
-  openclaw: { id: "openclaw", name: "OpenClaw", who: "OpenClaw", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
-  hermes: { id: "hermes", name: "Hermes Agent", who: "Hermes", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
-  "claude-code": { id: "claude-code", name: "Claude Code", who: "Claude Code", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
+  openclaw: { id: "openclaw", name: "OpenClaw", who: "OpenClaw", caption: "as a skill", group: "computer", guide: "local-agent" },
+  hermes: { id: "hermes", name: "Hermes Agent", who: "Hermes", caption: "as a skill", group: "computer", guide: "local-agent" },
+  "claude-code": { id: "claude-code", name: "Claude Code", who: "Claude Code", caption: "as a skill", group: "computer", guide: "local-agent" },
   other: { id: "other", name: "Another AI", who: "your AI", caption: "anything that can make an HTTP call", group: "other", guide: "any-ai" },
 };
 
@@ -686,12 +686,17 @@ export function connectMessage(
     `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
     `Read the guide and follow it: ${guideUrl(cfg, harness)}. Keep the agent key I give you in your secure credential or secret store, never in chat.`,
   ];
+  const local = [
+    `Set up a skill called "only-vault-ai" so you can use my private data without ever seeing it; ${what}.`,
+    `Read its guide and follow it: ${guideUrl(cfg, harness)}`,
+    `The key is in the ONLY_VAULT_KEY environment variable, which I set myself. Never ask for it in chat.`,
+  ];
   const intro: Record<Harness, string[]> = {
     chatgpt: generic,
     n8n: generic,
-    openclaw: generic,
-    hermes: generic,
-    "claude-code": generic,
+    openclaw: local,
+    hermes: local,
+    "claude-code": local,
     minds: [
       `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
       `If you don't have the "Only Vault AI" skill yet, build it from ${guideUrl(cfg, "minds")} word for word (it uses HTTP_Execute and TENET_Update; check your tools for both before saying either is missing). If you don't have both, tell me "This Mind can't use Only Vault AI yet: it needs HTTP_Execute and TENET_Update", and don't ask for the key. Otherwise I'll give you the key separately; never ask for it again or repeat it.`,

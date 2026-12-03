@@ -200,111 +200,6 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
   };
 }
 
-// ---------------------------------------------------------------- skill folder (OpenClaw, Hermes, Claude Code)
-
-export function skillMd(s: Settings): string {
-  return `---
-name: only-vault-ai
-description: Run yes/no checks on the user's private data (age, nationality, passport validity) sealed in their Only Vault AI vault, propose new checks${s.flight ? ", and hold flights" : ""}, without ever seeing the data. Use before acting on anything with an eligibility rule, or when the user asks whether they meet one.
-metadata: {"openclaw":{"requires":{"env":["${s.key_env}"]},"primaryEnv":"${s.key_env}"}}
----
-
-# Only Vault AI
-
-${intro(s)}
-
-## How to call the vault
-
-Run the script in this skill's \`scripts/\` folder, with Python 3 or Node 18+, whichever you have:
-
-\`\`\`bash
-python3 scripts/vault.py <function> '<json input>'
-node scripts/vault.mjs <function> '<json input>'
-\`\`\`
-
-It reads \`settings.json\` next to this file and the key from the \`${s.key_env}\` environment variable. Never read, print or ask for the key. If it isn't set, tell the user to set it (see ${s.guide_url}).
-
-Functions and their input:
-
-\`\`\`
-${functionTable(s)}
-\`\`\`
-
-Start with \`vault-state\`.
-
-${aiRules(s)}
-`;
-}
-
-export function vaultPy(): string {
-  return `#!/usr/bin/env python3
-"""Only Vault AI: calls the user's vault. Usage: vault.py <function> ['<json input>']
-
-The key comes from the ONLY_VAULT_KEY environment variable and is only ever
-sent as the X-T3N-Api-Key header to the Terminal 3 node in settings.json."""
-import json, os, pathlib, sys, urllib.error, urllib.request
-
-s = json.loads((pathlib.Path(__file__).resolve().parent.parent / "settings.json").read_text())
-key = os.environ.get(s["key_env"], "").strip()
-if not key:
-    sys.exit(f"{s['key_env']} is not set. Ask the user to set it; never ask for the key in chat.")
-fn = sys.argv[1] if len(sys.argv) > 1 else "vault-state"
-inp = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
-flight = s.get("flight") or {}
-if fn in s["vault"]["functions"]:
-    c = s["vault"]
-elif fn in flight.get("functions", []):
-    c = flight
-    if fn == "hold-offer" and flight.get("scanner_request_id"):
-        inp.setdefault("scanner_request_id", flight["scanner_request_id"])
-else:
-    sys.exit(f"Unknown function {fn}. Use one of: {', '.join(s['vault']['functions'] + flight.get('functions', []))}")
-body = json.dumps({"contract_id": c["contract_id"], "contract_version": c["contract_version"],
-                   "function_name": fn, "pii_did": s["pii_did"], "input": inp}).encode()
-req = urllib.request.Request(s["invoke_url"], data=body, method="POST",
-                             headers={"Content-Type": "application/json", s["key_header"]: key})
-try:
-    with urllib.request.urlopen(req, timeout=90) as r:
-        print(r.read().decode())
-except urllib.error.HTTPError as e:
-    print(f"HTTP {e.code}: {e.read().decode()[:600]}", file=sys.stderr)
-    sys.exit(1)
-`;
-}
-
-export function vaultMjs(): string {
-  return `#!/usr/bin/env node
-// Only Vault AI: calls the user's vault. Usage: vault.mjs <function> ['<json input>']
-// The key comes from the ONLY_VAULT_KEY environment variable and is only ever
-// sent as the X-T3N-Api-Key header to the Terminal 3 node in settings.json.
-import { readFileSync } from "node:fs";
-
-const s = JSON.parse(readFileSync(new URL("../settings.json", import.meta.url), "utf8"));
-const key = (process.env[s.key_env] ?? "").trim();
-if (!key) { console.error(\`\${s.key_env} is not set. Ask the user to set it; never ask for the key in chat.\`); process.exit(1); }
-const fn = process.argv[2] ?? "vault-state";
-const input = process.argv[3] ? JSON.parse(process.argv[3]) : {};
-const flight = s.flight ?? { functions: [] };
-let c;
-if (s.vault.functions.includes(fn)) c = s.vault;
-else if (flight.functions.includes(fn)) {
-  c = flight;
-  if (fn === "hold-offer" && flight.scanner_request_id) input.scanner_request_id ??= flight.scanner_request_id;
-} else {
-  console.error(\`Unknown function \${fn}. Use one of: \${[...s.vault.functions, ...flight.functions].join(", ")}\`);
-  process.exit(1);
-}
-const r = await fetch(s.invoke_url, {
-  method: "POST",
-  headers: { "Content-Type": "application/json", [s.key_header]: key },
-  body: JSON.stringify({ contract_id: c.contract_id, contract_version: c.contract_version, function_name: fn, pii_did: s.pii_did, input }),
-});
-const text = await r.text();
-if (!r.ok) { console.error(\`HTTP \${r.status}: \${text.slice(0, 600)}\`); process.exit(1); }
-console.log(text);
-`;
-}
-
 // ---------------------------------------------------------------- ChatGPT (a private GPT with one action)
 
 export function gptInstructions(s: Settings): string {
@@ -368,81 +263,6 @@ export function openApi(s: Settings) {
   };
 }
 
-// ---------------------------------------------------------------- zip (stored, no compression)
-
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-function crc32(b: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const x of b) c = CRC_TABLE[(c ^ x) & 0xff]! ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-/** A minimal zip: UTF-8 names, stored entries, scripts marked executable. */
-export function zip(files: { name: string; data: string; executable?: boolean }[]): Uint8Array<ArrayBuffer> {
-  const enc = new TextEncoder();
-  const chunks: Uint8Array[] = [];
-  const central: Uint8Array[] = [];
-  let offset = 0;
-  for (const f of files) {
-    const name = enc.encode(f.name);
-    const data = enc.encode(f.data);
-    const crc = crc32(data);
-    const local = new DataView(new ArrayBuffer(30));
-    local.setUint32(0, 0x04034b50, true);
-    local.setUint16(4, 20, true);
-    local.setUint16(6, 0x0800, true);
-    local.setUint16(12, 0x21, true);
-    local.setUint32(14, crc, true);
-    local.setUint32(18, data.length, true);
-    local.setUint32(22, data.length, true);
-    local.setUint16(26, name.length, true);
-    chunks.push(new Uint8Array(local.buffer), name, data);
-    const cd = new DataView(new ArrayBuffer(46));
-    cd.setUint32(0, 0x02014b50, true);
-    cd.setUint16(4, 0x0314, true);
-    cd.setUint16(6, 20, true);
-    cd.setUint16(8, 0x0800, true);
-    cd.setUint16(14, 0x21, true);
-    cd.setUint32(16, crc, true);
-    cd.setUint32(20, data.length, true);
-    cd.setUint32(24, data.length, true);
-    cd.setUint16(28, name.length, true);
-    cd.setUint32(38, ((f.executable ? 0o100755 : 0o100644) << 16) >>> 0, true);
-    cd.setUint32(42, offset, true);
-    central.push(new Uint8Array(cd.buffer), name);
-    offset += 30 + name.length + data.length;
-  }
-  const cdSize = central.reduce((n, c) => n + c.length, 0);
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, files.length, true);
-  end.setUint16(10, files.length, true);
-  end.setUint32(12, cdSize, true);
-  end.setUint32(16, offset, true);
-  const all = [...chunks, ...central, new Uint8Array(end.buffer)];
-  const out = new Uint8Array(all.reduce((n, c) => n + c.length, 0));
-  let at = 0;
-  for (const c of all) { out.set(c, at); at += c.length; }
-  return out;
-}
-
-export function skillZip(s: Settings): Uint8Array<ArrayBuffer> {
-  return zip([
-    { name: "only-vault-ai/SKILL.md", data: skillMd(s) },
-    { name: "only-vault-ai/settings.json", data: JSON.stringify(s, null, 2) + "\n" },
-    { name: "only-vault-ai/scripts/vault.py", data: vaultPy(), executable: true },
-    { name: "only-vault-ai/scripts/vault.mjs", data: vaultMjs(), executable: true },
-  ]);
-}
-
 // ---------------------------------------------------------------- per AI
 
 export function kitFor(_cfg: AppConfig, settings: object): KitDownload | null {
@@ -455,11 +275,6 @@ export function kitFor(_cfg: AppConfig, settings: object): KitDownload | null {
       return {
         intro: "Your n8n workflow, with your settings filled in. In n8n: Workflows → Import from File. Then add the key as a Header Auth credential, as the note in the workflow says.",
         files: [{ name: "only-vault-ai-n8n.json", data: json(n8nWorkflow(s)), type: "application/json" }],
-      };
-    case "skill":
-      return {
-        intro: `Your ${AIS[s.ai].name} skill, with your settings filled in. Unzip it into your skills folder and set ONLY_VAULT_KEY to the key; the guide has the exact folder.`,
-        files: [{ name: "only-vault-ai-skill.zip", data: skillZip(s), type: "application/zip" }],
       };
     case "gpt":
       return {
