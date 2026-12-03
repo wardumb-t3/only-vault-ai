@@ -650,8 +650,27 @@ async function main() {
     if (!own) box.append(el("p", { className: "hint", textContent: "To remove documents one by one, pick a persona below: it moves your vault to the new layout." }));
   }
 
+  /**
+   * Dims the vault card under a spinner and a line saying what's happening,
+   * and locks it, until the returned function is called.
+   */
+  function vaultBusy(text: string): () => void {
+    const panel = $("m-docs").closest<HTMLElement>(".panel")!;
+    const overlay = el("div", { className: "busy-overlay", role: "status" });
+    const pill = el("div", { className: "busy-pill" });
+    pill.append(el("span", { className: "spinner", ariaHidden: "true" }), el("span", { textContent: text }));
+    overlay.append(pill);
+    panel.classList.add("busy");
+    panel.append(overlay);
+    return () => {
+      overlay.remove();
+      panel.classList.remove("busy");
+    };
+  }
+
   async function removeDocument(title: string, map: string, key: string) {
     if (!confirm(`Remove your ${title.toLowerCase()} from your vault? Your AIs won't get answers that need it. You can restore the sample documents afterwards.`)) return;
+    const done = vaultBusy(`Removing your ${title.toLowerCase()}…`);
     try {
       say(`Removing your ${title.toLowerCase()}…`);
       await session!.writeOwnDocuments([{ map, key, value: "" }]);
@@ -659,6 +678,8 @@ async function main() {
       await loadManage();
     } catch (err) {
       say(`Couldn't remove it: ${(err as Error).message}`, true);
+    } finally {
+      done();
     }
   }
 
@@ -670,6 +691,7 @@ async function main() {
   async function switchPersona(id: string) {
     const p = personas.find((x) => x.id === id);
     if (!p || !session || !managePolicy) return;
+    const done = vaultBusy(`Loading ${p.label.split(": ")[0]}'s documents…`);
     try {
       say(`Switching to ${p.label.split(": ")[0]}…`);
       // Usually one call: the documents are already there, the vault just reads another persona's.
@@ -693,6 +715,8 @@ async function main() {
     } catch (err) {
       const msg = (err as Error).message;
       say(`Couldn't switch: ${msg}.${errorHint(msg)}`, true);
+    } finally {
+      done();
     }
   }
 
@@ -704,6 +728,7 @@ async function main() {
 
   /** Puts one persona's sample documents back, including any removed. */
   async function restoreSample(p: Persona) {
+    const done = vaultBusy(`Restoring ${p.label.split(": ")[0]}'s sample documents…`);
     try {
       say(`Restoring ${p.label.split(": ")[0]}'s sample documents…`);
       await session!.writeOwnDocuments(sampleEntries(p));
@@ -711,6 +736,8 @@ async function main() {
       await loadManage();
     } catch (err) {
       say(`Couldn't restore them: ${(err as Error).message}`, true);
+    } finally {
+      done();
     }
   }
 

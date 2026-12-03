@@ -332,3 +332,12 @@ details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top:
   .doc-remove { margin-left: auto; }
   .doc-fields { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: .7rem; }
 }
+
+/* Busy: the vault card dims and locks under a spinner while a change is saved */
+.panel { position: relative; }
+.panel.busy > :not(.busy-overlay) { opacity: .35; pointer-events: none; transition: opacity .2s; }
+.busy-overlay { position: absolute; inset: 0; z-index: 2; display: flex; justify-content: center; padding-top: 72px; border-radius: inherit; }
+.busy-pill { position: sticky; top: 45vh; align-self: flex-start; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px;
+  background: var(--solid); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 500; font-size: .92rem; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
