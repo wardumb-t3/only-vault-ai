@@ -282,3 +282,19 @@ label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 .limit-row label { margin: 0; flex: 1 1 auto; }
 .limit-row input { width: 90px; padding: 7px 12px; }
 #m-settings-box { margin-top: 10px; }
+
+/* Manage: the vault's documents, and switching persona */
+#m-docs { margin-top: 4px; }
+.doc-top { align-items: center; }
+.doc-remove { margin-left: 8px; padding: 3px 10px; font-size: .75rem; color: var(--muted); }
+.doc-remove[aria-disabled="true"] { opacity: .6; }
+details.persona-switch { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+details.persona-switch > summary { cursor: pointer; color: var(--muted); font-size: .86rem; font-weight: 500; }
+details.persona-switch > summary:hover { color: var(--fg); }
+details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top: 0; }
+.demo-dialog { max-width: 360px; width: calc(100% - 32px); padding: 24px; border: 1px solid var(--line); border-radius: 24px; background: var(--solid); color: var(--fg); box-shadow: var(--shadow); text-align: center; }
+.demo-dialog::backdrop { background: rgb(29 29 34 / 25%); backdrop-filter: blur(4px); }
+.demo-dialog h3 { margin: 4px 0 8px; }
+.demo-dialog p { margin: .4rem 0; }
+.demo-dialog .dialog-icon { font-size: 1.8rem; margin: 0; }
+.demo-dialog button { margin-top: 12px; }

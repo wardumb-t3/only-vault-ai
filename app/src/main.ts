@@ -58,10 +58,16 @@ const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓"
 const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
 
 /** A sample document, laid out like the real thing. Text only. */
-function docCard(d: SampleDoc): HTMLElement {
+function docCard(d: SampleDoc, onRemove?: () => void): HTMLElement {
   const card = el("div", { className: `doc doc-${d.kind}` });
   const top = el("div", { className: "doc-top" });
   top.append(el("span", { textContent: DOC_EMOJI[d.kind], ariaHidden: "true" }), el("strong", { textContent: d.title }), el("small", { textContent: d.issuer }));
+  if (onRemove) {
+    const remove = el("button", { className: "small secondary doc-remove", type: "button", textContent: "Remove" });
+    remove.setAttribute("aria-disabled", "true");
+    remove.addEventListener("click", onRemove);
+    top.append(remove);
+  }
   const grid = el("dl", { className: "doc-fields" });
   for (const [k, v] of d.fields) {
     const row = el("div");
@@ -593,11 +599,16 @@ async function main() {
       managePolicy = policy;
       const current = personas.find((x) => x.id === policy?.persona);
       $("m-state").textContent = policy
-        ? current ? `Your vault holds sample data: ${current.label.split(": ")[0]}'s documents.` : "Your vault is set up."
+        ? "Everything sealed in your vault. Only you see this page: your AIs get answers, never these details."
         : "No vault set up on this account yet. Start from the beginning.";
+      renderVaultDocs(current);
       const box = $("m-persona");
       box.textContent = "";
-      if (policy?.persona) box.append(personaPicker(policy.persona, (id) => void switchPersona(id), "Switch persona. Only Alex has a child's health records.", "m-persona"));
+      box.hidden = !policy?.persona;
+      if (policy?.persona) {
+        box.append(el("summary", { textContent: "Try a different persona" }));
+        box.append(personaPicker(policy.persona, (id) => void switchPersona(id), "Swaps the sample data in your vault. Only Alex has a child's health records.", "m-persona"));
+      }
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
       renderAis(await session!.vaultKeys(cfg));
@@ -606,6 +617,17 @@ async function main() {
       $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
     }
   }
+
+  /** The documents in the vault, as the user would see their own. Removing is off in the demo. */
+  function renderVaultDocs(p: Persona | undefined) {
+    const box = $("m-docs");
+    box.textContent = "";
+    if (!p) return;
+    const docs = [...sampleDocuments(p, "passport"), ...sampleDocuments(p, "finance").filter((d) => d.kind !== "passport"), ...sampleDocuments(p, "health")];
+    const demo = () => $<HTMLDialogElement>("demo-dialog").showModal();
+    for (const d of docs) box.append(docCard(d, demo));
+  }
+  $("demo-ok").addEventListener("click", () => $<HTMLDialogElement>("demo-dialog").close());
 
   /**
    * Swaps the vault's sample data for another persona's, for every connected
