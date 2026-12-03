@@ -537,12 +537,35 @@ async function main() {
     const kit = kitFor(cfg, settingsJson(cfg, connected.harness, session.did, connected.agentDid, connected.travel, connected.src));
     if (!kit) return;
     const h = connected.harness;
-    box.append(el("p", { textContent: kit.intro }));
-    for (const f of kit.files) {
-      const b = el("button", { className: "small", type: "button", textContent: `Download ${f.name}` });
-      b.addEventListener("click", () => { download(f.name, f.data, f.type); track("kit", h); });
-      box.append(b, " ");
+    const list = el("ol", { className: "kit-steps" });
+    for (const st of kit.steps) {
+      const li = el("li");
+      li.append(el("span", { textContent: st.text }));
+      if (st.link) li.append(el("a", { className: "button small", href: st.link.href, target: "_blank", rel: "noopener", textContent: st.link.label }));
+      if (st.file) {
+        const f = st.file;
+        const b = el("button", { className: "small", type: "button", textContent: "Download" });
+        b.addEventListener("click", () => { download(f.name, f.data, f.type); track("kit", h); });
+        li.append(b);
+      }
+      if (st.copy) {
+        const c = st.copy;
+        const b = el("button", { className: "small", type: "button", textContent: c.label });
+        b.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(c.data);
+            b.textContent = "Copied ✓";
+            setTimeout(() => { b.textContent = c.label; }, 2000);
+            track("kit", h);
+          } catch {
+            say("Copy failed. Try again, or use another browser.", true);
+          }
+        });
+        li.append(b);
+      }
+      list.append(li);
     }
+    box.append(list);
     box.hidden = false;
   }
 
@@ -601,10 +624,13 @@ async function main() {
       b.append("Open the Terminal app, paste this and press Enter. Then restart ", name, ". It saves the key on your computer, never in the chat:");
       keyMsg = `echo "export ONLY_VAULT_KEY='${key}'" >> ~/.zshrc`;
       note = "Using bash instead of zsh? Change ~/.zshrc to ~/.bashrc. On Windows, run setx ONLY_VAULT_KEY \"<your Access Key>\" in PowerShell instead.";
-    } else if (AIS[h].kit) {
-      a.append("Download the file below and follow ", guide, ". Your settings are already in it.");
-      const where = AIS[h].kit === "n8n" ? "the Value of the Header Auth credential" : "the action's API key";
-      b.append(`Put ${name}'s Access Key in ${where}, as the guide says. Never in a chat:`);
+    } else if (AIS[h].kit === "gpt") {
+      a.append("Make your own private GPT:");
+      b.append("Back in the action, under Authentication, choose API Key, then Custom. Type X-T3N-Api-Key as the header name, and paste this Access Key:");
+      note = "Then choose Create, and share it with Only me: it's set up for your vault.";
+    } else if (AIS[h].kit === "n8n") {
+      a.append("Add the ready-made workflow to n8n:");
+      b.append("In the workflow, open the Header Auth credential and paste this Access Key as its Value:");
     } else {
       a.append("Paste the brief below for your AI to set up your vault, and give it ", guide, ".");
       b.append("Put your AI's Access Key in its secret store. Never in a chat:");

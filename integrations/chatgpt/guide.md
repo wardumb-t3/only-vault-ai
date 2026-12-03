@@ -4,22 +4,15 @@ Make your own private GPT that gets yes/no answers about your private data (age,
 
 You need a ChatGPT plan that can create GPTs.
 
-## 1. Get the GPT kit and key
+## 1. Make the GPT
 
-On the setup page, choose **ChatGPT** and finish the steps. Step 5 gives you:
-- **only-vault-gpt-instructions.txt**: the GPT's instructions, with your settings filled in;
-- **only-vault-gpt-action.json**: the action that calls your vault;
-- **the key**, shown once. Copy it with the **Copy key** button.
+On the setup page, choose **ChatGPT** and finish the steps. The last step walks you through it:
 
-## 2. Create the GPT
-
-1. In ChatGPT, open **GPTs → Create**, then the **Configure** tab.
-2. **Name:** Only Vault AI. **Instructions:** paste all of `only-vault-gpt-instructions.txt`.
-3. **Actions → Create new action.**
-   - **Authentication:** API Key, **Auth Type:** Custom, **Custom Header Name:** `X-T3N-Api-Key`. Paste your key exactly as copied (about 73 characters, one dot, no spaces).
-   - **Schema:** paste all of `only-vault-gpt-action.json`.
-   - **Privacy policy:** the setup page's address followed by `privacy.html`.
-4. **Create**, and share it with **Only me**. It's set up for your vault, so don't share it.
+1. Open ChatGPT's GPT builder (**GPTs → Create**), then the **Configure** tab.
+2. Name it **Only Vault AI**. Press **Copy instructions** on the setup page and paste them into **Instructions**.
+3. At the bottom, choose **Create new action**. Press **Copy schema** and paste it into **Schema**.
+4. Under **Authentication**, choose **API Key**, then **Custom**. Type `X-T3N-Api-Key` as the header name, and paste your Access Key (shown once on the setup page).
+5. Choose **Create**, and share it with **Only me**. It's set up for your vault, so don't share it.
 
 ## 3. Try it
 

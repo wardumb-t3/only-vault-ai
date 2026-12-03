@@ -20,7 +20,14 @@ export type Settings = {
 };
 
 export interface KitFile { name: string; data: BlobPart; type: string }
-export interface KitDownload { intro: string; files: KitFile[] }
+/** One plain step; at most one button: a link to open, a file to download, or text to copy. */
+export interface KitStep {
+  text: string;
+  link?: { href: string; label: string };
+  file?: KitFile;
+  copy?: { label: string; data: string };
+}
+export interface KitDownload { steps: KitStep[] }
 
 /** What every AI is told, whatever it runs in. The Minds, Muse and any-AI guides carry the same rules. */
 export function aiRules(s: Settings): string {
@@ -273,15 +280,17 @@ export function kitFor(_cfg: AppConfig, settings: object): KitDownload | null {
   switch (kit) {
     case "n8n":
       return {
-        intro: "Your n8n workflow, with your settings filled in. In n8n: Workflows → Import from File. Then add the key as a Header Auth credential, as the note in the workflow says.",
-        files: [{ name: "only-vault-ai-n8n.json", data: json(n8nWorkflow(s)), type: "application/json" }],
+        steps: [
+          { text: "Download your workflow. Your settings are already in it.", file: { name: "only-vault-ai-n8n.json", data: json(n8nWorkflow(s)), type: "application/json" } },
+          { text: "In n8n, open Workflows, choose Import from File, and pick the file you just downloaded." },
+        ],
       };
     case "gpt":
       return {
-        intro: "Your private GPT: paste the instructions into a new GPT, import the action schema, and set the key as the action's API key (custom header X-T3N-Api-Key). The guide walks through it.",
-        files: [
-          { name: "only-vault-gpt-instructions.txt", data: gptInstructions(s) + "\n", type: "text/plain" },
-          { name: "only-vault-gpt-action.json", data: json(openApi(s)), type: "application/json" },
+        steps: [
+          { text: "Open ChatGPT's GPT builder, then the Configure tab.", link: { href: "https://chatgpt.com/gpts/editor", label: "Open the GPT builder" } },
+          { text: "Name it Only Vault AI. Copy the instructions and paste them into Instructions.", copy: { label: "Copy instructions", data: gptInstructions(s) } },
+          { text: "At the bottom, choose Create new action. Copy this and paste it into Schema.", copy: { label: "Copy schema", data: json(openApi(s)) } },
         ],
       };
     default:

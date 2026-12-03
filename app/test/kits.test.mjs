@@ -118,10 +118,10 @@ test("GPT kit: instructions fit ChatGPT's 8,000 characters; the action uses the 
 test("only AIs with a kit get downloads", () => {
   assert.equal(kitFor(cfg, settings("minds")), null);
   assert.equal(kitFor(cfg, settings("other")), null);
-  assert.equal(kitFor(cfg, settings("n8n")).files[0].name, "only-vault-ai-n8n.json");
+  assert.equal(kitFor(cfg, settings("n8n")).steps[0].file.name, "only-vault-ai-n8n.json");
   assert.equal(kitFor(cfg, settings("hermes")), null);
   assert.equal(kitFor(cfg, settings("grok-bot")), null);
-  assert.equal(kitFor(cfg, settings("chatgpt")).files.length, 2);
+  assert.equal(kitFor(cfg, settings("chatgpt")).steps.filter((x) => x.copy).length, 2);
 });
 
 test("each kind of data gets its own sample answers and questions", async () => {
