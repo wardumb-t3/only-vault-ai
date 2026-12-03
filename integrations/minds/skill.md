@@ -47,7 +47,7 @@ If `vault-state` returns `ready: false` with nothing `on_file`, don't say the va
 **Errors:**
 - **HTTP 401 saying "malformed":** the stored key isn't in a valid shape, usually from a bad paste. A key is `t3n_key_`, 16 hex characters, a dot, then 48 hex characters: about 73 characters, one line, no spaces, quotes or `Bearer`. Check what you stored against that (without revealing it), and ask the user to paste it again using the setup page's **Copy key** button.
 - **Any other HTTP 401:** the key is wrong or was revoked. Ask the user to get a fresh key from the setup page: `manage_url` without `?manage`, choosing the same AI. Their approved checks are kept. The manage page itself doesn't issue keys.
-- **HTTP 403 containing `InsufficientCredit`:** "My Only Vault AI key is out of free credits. Top it up at {manage_url}; you don't need a new key." Its `required` number is the most one call may spend, not its price, so don't quote it; the key has run out (`available` is 0).
+- **HTTP 403 containing `InsufficientCredit`:** "My Only Vault AI key is out of free credits. Top it up at {manage_url}; you don't need a new key."
 - **Any other 403:** the user hasn't granted that function. Send them to `manage_url`.
 
 **The launch offer:** while a `run-check` response has `launch_offer`, the user hasn't answered it yet. Give your answer first. The first time in a conversation, add that text word for word. After later answers, add a short reminder instead, such as "Still want this with your real data? Just say yes or no." When the user says **yes**, call `request-launch` with `"answer": "yes"`; when they say **no**, call it with `"answer": "no"`. Either way, tell them its `message`, word for word, and stop asking. Never answer it for them.
