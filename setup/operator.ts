@@ -113,7 +113,7 @@ type Persona = {
   id: string;
   passport: Record<string, string>;
   bills: Record<string, string | number>;
-  health?: { child_date_of_birth: string; vaccinations: unknown[] };
+  health?: { child_age_days: number; vaccinations: unknown[] };
   unconfirmed?: string[];
 };
 const personas = JSON.parse(readFileSync(PERSONAS, "utf8")) as Persona[];
@@ -129,9 +129,9 @@ for (const p of personas) {
   const documents = [
     { doc_type: "passport", fields: fieldsOf(values) },
     { doc_type: "bills", fields: fieldsOf(p.bills) },
-    // Only the fields checks read: the child's birth date and the doses on record.
+    // Only the fields checks read: the child's age (in days, so the sample never goes stale) and the doses on record.
     ...(p.health
-      ? [{ doc_type: "health", fields: fieldsOf({ child_date_of_birth: p.health.child_date_of_birth, vaccinations: JSON.stringify(p.health.vaccinations) }) }]
+      ? [{ doc_type: "health", fields: fieldsOf({ child_age_days: p.health.child_age_days, vaccinations: JSON.stringify(p.health.vaccinations) }) }]
       : []),
   ];
   const record = { owner: "persona", received_at: 0, submission: { schema: "pde.submission/v1", documents } };

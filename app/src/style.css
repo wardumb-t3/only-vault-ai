@@ -162,8 +162,8 @@ label.intent .emoji { flex: none; display: grid; place-items: center; width: 40p
 .qa { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .qa .q { align-self: flex-end; max-width: 85%; padding: .55rem .95rem; border-radius: 20px 20px 6px 20px; background: var(--ink); color: var(--ink-fg); font-size: .88rem; }
 .qa .a { align-self: flex-start; max-width: 85%; padding: .55rem .95rem; border-radius: 20px 20px 20px 6px; background: var(--solid); border: 1px solid var(--line); font-size: .88rem; }
-.qa .a.yes::first-letter { color: var(--mint); }
-.qa .a.no::first-letter { color: var(--bad); }
+.qa .mark.yes { color: var(--mint); }
+.qa .mark.no { color: var(--bad); }
 .personas { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .personas .hint { margin: 0 0 8px; }
 .persona-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

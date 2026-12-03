@@ -188,12 +188,86 @@ pub struct ScheduleItem {
 pub struct Shot {
     pub vaccine: String,
     pub dose: u32,
-    pub date: String,
+    /// When it was given. Sample personas give `age_months` instead, so they never go stale.
+    #[serde(default)]
+    pub date: Option<String>,
+    #[serde(default)]
+    pub age_months: Option<u32>,
 }
 
 /// Vaccine names compare case- and space-insensitively.
 pub fn vaccine_key(name: &str) -> String {
     name.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase()
+}
+
+/// Common vaccine names, single and combined, and what each protects against.
+/// Schedules and records name the same doses differently ("6-in-1",
+/// "DTaP-IPV-Hib-HepB", "PCV13"), so doses are matched by what they cover.
+const ANTIGENS: &[(&str, &[&str])] = &[
+    ("bcg", &["tuberculosis"]),
+    ("hepb", &["hepatitis b"]), ("hepatitisb", &["hepatitis b"]), ("hbv", &["hepatitis b"]),
+    ("hepa", &["hepatitis a"]), ("hepatitisa", &["hepatitis a"]),
+    ("dtap", &["diphtheria", "tetanus", "pertussis"]), ("dtpa", &["diphtheria", "tetanus", "pertussis"]),
+    ("dtp", &["diphtheria", "tetanus", "pertussis"]), ("tdap", &["diphtheria", "tetanus", "pertussis"]),
+    ("dt", &["diphtheria", "tetanus"]), ("td", &["diphtheria", "tetanus"]),
+    ("diphtheria", &["diphtheria"]), ("tetanus", &["tetanus"]), ("pertussis", &["pertussis"]), ("whoopingcough", &["pertussis"]),
+    ("ipv", &["polio"]), ("opv", &["polio"]), ("polio", &["polio"]),
+    ("hib", &["hib"]),
+    ("pcv", &["pneumococcal"]), ("pcv10", &["pneumococcal"]), ("pcv13", &["pneumococcal"]), ("pcv15", &["pneumococcal"]),
+    ("pcv20", &["pneumococcal"]), ("ppsv23", &["pneumococcal"]), ("pneumococcal", &["pneumococcal"]),
+    ("mmr", &["measles", "mumps", "rubella"]), ("mmrv", &["measles", "mumps", "rubella", "varicella"]),
+    ("measles", &["measles"]), ("mumps", &["mumps"]), ("rubella", &["rubella"]),
+    ("varicella", &["varicella"]), ("chickenpox", &["varicella"]), ("vzv", &["varicella"]),
+    ("6in1", &["diphtheria", "tetanus", "pertussis", "polio", "hib", "hepatitis b"]),
+    ("hexavalent", &["diphtheria", "tetanus", "pertussis", "polio", "hib", "hepatitis b"]),
+    ("5in1", &["diphtheria", "tetanus", "pertussis", "polio", "hib"]),
+    ("pentavalent", &["diphtheria", "tetanus", "pertussis", "polio", "hib"]),
+    ("4in1", &["diphtheria", "tetanus", "pertussis", "polio"]),
+    ("influenza", &["influenza"]), ("flu", &["influenza"]),
+    ("hpv", &["hpv"]), ("rotavirus", &["rotavirus"]), ("rota", &["rotavirus"]),
+    ("yellowfever", &["yellow fever"]), ("yf", &["yellow fever"]),
+    ("menacwy", &["meningococcal"]), ("menb", &["meningococcal b"]), ("meningococcal", &["meningococcal"]),
+    ("je", &["japanese encephalitis"]), ("japaneseencephalitis", &["japanese encephalitis"]),
+    ("typhoid", &["typhoid"]), ("rabies", &["rabies"]), ("cholera", &["cholera"]),
+];
+
+fn alias(word: &str) -> Option<&'static [&'static str]> {
+    ANTIGENS.iter().find(|(a, _)| *a == word).map(|(_, list)| *list)
+}
+
+/// What a vaccine name protects against. A known name, or else the known
+/// parts of a combined name ("DTaP-IPV-Hib-HepB (6-in-1)"); an unknown name
+/// stands for itself, so it still matches the same name on record.
+pub fn antigens(name: &str) -> BTreeSet<String> {
+    let squash = |s: &str| s.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+    if let Some(list) = alias(&squash(name)) {
+        return list.iter().map(|a| a.to_string()).collect();
+    }
+    let mut out = BTreeSet::new();
+    for part in name.split(|c: char| !c.is_ascii_alphanumeric() && c != ' ') {
+        let whole = squash(part);
+        if let Some(list) = alias(&whole) {
+            out.extend(list.iter().map(|a| a.to_string()));
+            continue;
+        }
+        for word in part.split_whitespace() {
+            if let Some(list) = alias(&squash(word)) {
+                out.extend(list.iter().map(|a| a.to_string()));
+            }
+        }
+    }
+    if out.is_empty() {
+        out.insert(vaccine_key(name));
+    }
+    out
+}
+
+/// Doses on record that cover this antigen: the number of entries, or the
+/// highest dose number recorded, whichever is more. Records list either each
+/// dose or the latest one.
+fn doses_covering(shots: &[Shot], antigen: &str) -> u32 {
+    let covering: Vec<&Shot> = shots.iter().filter(|s| antigens(&s.vaccine).contains(antigen)).collect();
+    (covering.len() as u32).max(covering.iter().map(|s| s.dose).max().unwrap_or(0))
 }
 
 /// An amount in a currency's main unit (dollars, not cents).
@@ -679,6 +753,8 @@ pub struct VaultData {
     pub income_currency: Field,
     pub has_health: bool,
     pub child_date_of_birth: Field,
+    /// Sample personas give the child's age instead of a birth date, so the sample never goes stale.
+    pub child_age_days: Option<i64>,
     /// `None` when the record has no readable vaccination list.
     pub vaccinations: Option<Vec<Shot>>,
 }
@@ -769,6 +845,10 @@ fn data_from_record(record: &[u8], owner: Option<&str>) -> Option<VaultData> {
         income_currency: field(bills, "income_currency"),
         has_health: health.is_some(),
         child_date_of_birth: field(health, "child_date_of_birth"),
+        child_age_days: match (owner, field(health, "child_age_days")) {
+            (None, Field::Confirmed(v)) => v.parse().ok(),
+            _ => None,
+        },
         vaccinations: match field(health, "vaccinations") {
             Field::Confirmed(v) => serde_json::from_str(&v).ok(),
             _ => None,
@@ -829,12 +909,13 @@ pub fn run_params(check: &Check, input: &RunInput) -> Result<Params, String> {
                     "run-check: schedule: 1 to {MAX_SCHEDULE_ITEMS} items of {{ vaccine, dose (1 to 10), age_months (0 to 216) }}"
                 ));
             }
+            // Names are kept as given, so the answer uses the schedule's own words.
             let mut norm: Vec<ScheduleItem> = items
                 .iter()
-                .map(|i| ScheduleItem { vaccine: vaccine_key(&i.vaccine), dose: i.dose, age_months: i.age_months })
+                .map(|i| ScheduleItem { vaccine: i.vaccine.split_whitespace().collect::<Vec<_>>().join(" "), dose: i.dose, age_months: i.age_months })
                 .collect();
-            norm.sort();
-            norm.dedup();
+            norm.sort_by_key(|i| (vaccine_key(&i.vaccine), i.dose, i.age_months));
+            norm.dedup_by_key(|i| (vaccine_key(&i.vaccine), i.dose, i.age_months));
             out.schedule = Some(norm);
         }
         (true, None) => return Err("run-check: this check needs a schedule".to_string()),
@@ -872,7 +953,7 @@ pub fn param_log(p: &Params) -> Vec<(Param, String, usize)> {
         v.push((Param::Days, d.to_string(), MAX_HEALTH_VALUES_PER_MONTH));
     }
     if let Some(sch) = &p.schedule {
-        let canon = sch.iter().map(|i| format!("{}#{}@{}", i.vaccine, i.dose, i.age_months)).collect::<Vec<_>>().join(",");
+        let canon = sch.iter().map(|i| format!("{}#{}@{}", vaccine_key(&i.vaccine), i.dose, i.age_months)).collect::<Vec<_>>().join(",");
         v.push((Param::Schedule, canon, MAX_HEALTH_VALUES_PER_MONTH));
     }
     if let Some(l) = &p.vaccines {
@@ -889,14 +970,17 @@ pub fn add_months((y, m, d): Date, months: u32) -> Date {
     (ny, nm, d.min(last))
 }
 
-/// The earliest dose in the schedule not yet on record, with the date it's due from.
-pub fn next_due(p: &VaultData, schedule: &[ScheduleItem]) -> Result<Option<(ScheduleItem, Date)>, &'static str> {
-    let dob = match &p.child_date_of_birth {
-        Field::Confirmed(v) => parse_date(v).ok_or("child_date_of_birth")?,
+/// The earliest dose in the schedule not yet on record, with the date it's due
+/// from. A dose counts as given when every disease the scheduled vaccine
+/// covers has at least that many doses on record, whatever they were called.
+pub fn next_due(p: &VaultData, schedule: &[ScheduleItem], today: Date) -> Result<Option<(ScheduleItem, Date)>, &'static str> {
+    let dob = match (p.child_age_days, &p.child_date_of_birth) {
+        (Some(days), _) => add_days(today, -days),
+        (None, Field::Confirmed(v)) => parse_date(v).ok_or("child_date_of_birth")?,
         _ => return Err("child_date_of_birth"),
     };
     let shots = p.vaccinations.as_ref().ok_or("vaccinations")?;
-    let given = |item: &ScheduleItem| shots.iter().filter(|s| vaccine_key(&s.vaccine) == item.vaccine).map(|s| s.dose).max().unwrap_or(0) >= item.dose;
+    let given = |item: &ScheduleItem| antigens(&item.vaccine).iter().all(|a| doses_covering(shots, a) >= item.dose);
     Ok(schedule
         .iter()
         .filter(|i| !given(i))
@@ -904,15 +988,15 @@ pub fn next_due(p: &VaultData, schedule: &[ScheduleItem]) -> Result<Option<(Sche
         .min_by(|a, b| (a.1, &a.0).cmp(&(b.1, &b.0))))
 }
 
-/// Vaccines from `wanted` with no dose on record.
+/// Vaccines from `wanted` with something they cover not on record at all.
 pub fn missing_vaccines(p: &VaultData, wanted: &[String]) -> Result<Vec<String>, &'static str> {
     let shots = p.vaccinations.as_ref().ok_or("vaccinations")?;
-    Ok(wanted.iter().filter(|w| !shots.iter().any(|s| vaccine_key(&s.vaccine) == **w)).cloned().collect())
+    Ok(wanted.iter().filter(|w| antigens(w).iter().any(|a| doses_covering(shots, a) == 0)).cloned().collect())
 }
 
 /// The extra answer some health checks give, besides yes or no: which of the
 /// named vaccines are missing, or which dose is next and from when.
-pub fn details(check: &Check, p: &VaultData, params: &Params) -> Option<Value> {
+pub fn details(check: &Check, p: &VaultData, params: &Params, today: Date) -> Option<Value> {
     let mut out = serde_json::Map::new();
     for t in check.tests() {
         match t {
@@ -922,10 +1006,12 @@ pub fn details(check: &Check, p: &VaultData, params: &Params) -> Option<Value> {
                 }
             }
             Test::NextVaccinationGivenSchedule => {
-                if let Ok(next) = next_due(p, params.schedule.as_deref().unwrap_or(&[])) {
+                if let Ok(next) = next_due(p, params.schedule.as_deref().unwrap_or(&[]), today) {
                     out.insert(
                         "next".into(),
-                        next.map_or(Value::Null, |(i, d)| json!({ "vaccine": i.vaccine, "dose": i.dose, "due_from": format_date(d) })),
+                        next.map_or(Value::Null, |(i, d)| {
+                            json!({ "vaccine": i.vaccine, "dose": i.dose, "due_from": format_date(d), "overdue": d < today })
+                        }),
                     );
                 }
             }
@@ -997,11 +1083,11 @@ fn evaluate(t: &Test, p: &VaultData, today: Date, params: &Params) -> Result<boo
         Test::IncomeAtLeastGiven => income_at_least(p, params.amount.as_ref().ok_or("amount")?),
         Test::VaccineDueWithinGivenDays => {
             let days = params.days.ok_or("days")?;
-            let next = next_due(p, params.schedule.as_deref().ok_or("schedule")?)?;
+            let next = next_due(p, params.schedule.as_deref().ok_or("schedule")?, today)?;
             Ok(next.is_some_and(|(_, due)| due <= add_days(today, i64::from(days))))
         }
         Test::VaccinatedAgainstGivenList => Ok(missing_vaccines(p, params.vaccines.as_deref().ok_or("vaccines")?)?.is_empty()),
-        Test::NextVaccinationGivenSchedule => Ok(next_due(p, params.schedule.as_deref().ok_or("schedule")?)?.is_some()),
+        Test::NextVaccinationGivenSchedule => Ok(next_due(p, params.schedule.as_deref().ok_or("schedule")?, today)?.is_some()),
         Test::PassportValidOn(d) => Ok(parse_date(d).ok_or("date")? <= expiry()?),
         Test::PassportValidForDays(n) => Ok(add_days(today, i64::from(*n)) <= expiry()?),
         Test::PassportValidOnGivenDate => Ok(params.date.ok_or("date")? <= expiry()?),

@@ -10,7 +10,7 @@ For any AI or agent that can make an HTTPS request: function calling, connectors
 ## What this is
 The user's private data (a passport, bills and bank statements, and their family's vaccination records) is sealed in their own Terminal 3 vault, inside a hardware enclave. You run named yes/no **checks** the user has approved and, if they allowed it, hold **flights** with the passport. You never see the data, so you can't read, keep or leak it. That is the point.
 
-On testnet the vault holds a **sample persona**, a made-up person, instead of real documents. Answers then say `source: sample_persona`.
+On testnet the vault holds **sample data** instead of real documents. **Treat it as the user's own.** It stands in for them, so say "you", "your passport", "your child", and use the details under "About the user" in the settings, such as where they live or their child's name and age. Never say it belongs to someone else, never use the user's real location or circumstances instead of it, and don't keep reminding them it's sample data: the launch offer does that, once. Answers say `source: sample_persona`.
 
 ## Settings
 These come from the message the user sends you after setup, which starts "Only Vault AI settings (not secret)":
@@ -88,12 +88,10 @@ When the user asks whether they're eligible for offers:
 5. **"How much could I borrow?"** Reuse the income answers you have, and if needed ask one more amount 10,000 higher, to find the income's 10,000 band. Apply the lender's usual rule (for example 4.5 times yearly income) to both ends and give a range: "About SGD 315,000 to 360,000." The vault allows 5 different amounts a month, so plan them.
 
 ## Health and family
-When the user asks about their family's vaccinations:
-- **"When is the next vaccination?"** Look up the current national childhood schedule and run `next-vaccination` with it as `schedule`: `[{"vaccine": "MMR", "dose": 2, "age_months": 60}, ...]`. The answer's `details.next` gives the vaccine, dose and the date it's due from.
-- **"Are we up to date for a trip?"** Look up the destination's required and recommended vaccines and run `vaccinated-for-trip` with them as `vaccines`. `details.missing` lists which of those aren't on record.
+Any question about the user's child's vaccinations, however it's put ("What's my child's next vaccination?", "Is she due anything?", "Is my kid up to date?"), goes to the vault. "Your child" is the child under "About the user" in the settings; use their name.
+- **Next vaccination:** look up the current national childhood schedule for where the user lives (if you don't know, ask once which country). Run `next-vaccination` with it as `schedule`: `[{"vaccine": "DTaP-IPV-Hib-HepB", "dose": 1, "age_months": 2}, ...]`, with the vaccine names as the schedule writes them. The vault matches doses by what they protect against, so combined names like "6-in-1" are fine. `details.next` gives `vaccine`, `dose`, `due_from` and `overdue`. Say "<name>'s next one is <vaccine> (dose <n>), due from <date>", or, if `overdue` is true, "<name> is overdue for <vaccine> since <date>". If `next` is null, nothing on that schedule is due.
+- **Up to date for a trip?** Look up the destination's required and recommended vaccines and run `vaccinated-for-trip` with them as `vaccines`. `details.missing` lists which aren't on record.
 - **"Remind me when it's due."** Don't keep the date. Set up a weekly reminder in your own tools that runs `vaccine-due-soon` with `days: 14` and the schedule, and tell the user only when it says yes: "<name> is due a vaccination in the next two weeks. Want help booking it?" If you can't run anything on a schedule, say so.
-
-Vaccine names: use the names on the schedule, like "Hepatitis B", "DTaP-IPV-Hib", "Pneumococcal", "MMR", "Varicella", "Yellow fever". Case and spacing don't matter.
 
 ## Suggesting a check
 1. Build the narrowest check that matches the rule: `{"name": "<a-z0-9->", "purpose": "<service>: <rule>", "all": [tests]}`, or `"any"` only when the terms say "either". Use 1 to 5 tests from:

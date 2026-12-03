@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  isHarness, isLiveIntent, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  isHarness, isLiveIntent, personaAbout, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -76,11 +76,10 @@ function docCard(d: SampleDoc): HTMLElement {
 /** A question and the vault's answer, as a little chat pair. Text only: nothing here is HTML. */
 function answerRow(x: PreviewAnswer): HTMLElement {
   const row = el("div", { className: "qa" });
-  const mark = x.yes === true ? "✓ " : x.yes === false ? "✗ " : "";
-  row.append(
-    el("span", { className: "q", textContent: x.q }),
-    el("span", { className: `a ${x.yes === false ? "no" : "yes"}`, textContent: mark + x.a }),
-  );
+  const answer = el("span", { className: "a" });
+  if (x.yes !== null) answer.append(el("span", { className: x.yes ? "mark yes" : "mark no", textContent: x.yes ? "✓ " : "✗ " }));
+  answer.append(x.a);
+  row.append(el("span", { className: "q", textContent: x.q }), answer);
   return row;
 }
 
@@ -401,7 +400,7 @@ async function main() {
     ticks.textContent = "";
     const live: LiveIntent = intent;
     const p = persona()!;
-    const src: DataSource = { kind: "persona", id: p.id };
+    const src: DataSource = { kind: "persona", id: p.id, about: personaAbout(p, live) };
     const travel = live === "passport" && Boolean(cfg.flight);
     let step = "";
     const at = (name: string, text: string) => { step = name; tick(text); };
@@ -600,7 +599,9 @@ async function main() {
   }
 
   const policySource = (p: Policy): DataSource =>
-    p.persona ? { kind: "persona", id: p.persona } : { kind: "scan", requestId: p.scanner_request_id ?? "" };
+    p.persona
+      ? { kind: "persona", id: p.persona, about: personaAbout(personas.find((x) => x.id === p.persona), p.intent) }
+      : { kind: "scan", requestId: p.scanner_request_id ?? "" };
 
   function renderAis(keys: VaultKey[]) {
     const box = $("m-ais");

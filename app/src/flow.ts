@@ -175,13 +175,16 @@ export interface Persona {
     bank: { name: string; account_ending: string; employer: string };
     place_of_birth: string;
   };
-  /** A child's records, for the health and family vault. Only the birth date and doses are sealed. */
+  /**
+   * A child's records, for the health and family vault. Only the age and doses
+   * are sealed; ages rather than dates keep the sample current.
+   */
   health?: {
     child_name: string;
-    child_date_of_birth: string;
+    child_age_days: number;
     place_of_birth: string;
     clinic: string;
-    vaccinations: { vaccine: string; dose: number; date: string }[];
+    vaccinations: { vaccine: string; dose: number; age_months: number }[];
   };
   unconfirmed?: string[];
 }
@@ -213,7 +216,7 @@ export const INTENT_INFO: Record<Intent, IntentInfo> = {
   },
   health: {
     id: "health", emoji: "🩺", title: "Health and family", caption: "Vaccinations, travel health",
-    examples: ["When is my kid's next vaccination?", "We're going to Ghana. Are our vaccinations up to date?", "Remind me when my kid's next vaccination is due."],
+    examples: ["What's my child's next vaccination?", "We're going to Ghana. Are our vaccinations up to date?", "Remind me when my child's next vaccination is due."],
   },
   other: { id: "other", emoji: "✨", title: "Something else", caption: "Tell us what you'd keep", preview: true, examples: [] },
 };
@@ -301,17 +304,18 @@ export function sampleDocuments(p: Persona, intent: LiveIntent, today = new Date
   if (intent === "health") {
     const h = p.health;
     if (!h) return [];
-    const latest = new Map<string, { dose: number; date: string }>();
+    const dob = childDob(h, today);
+    const latest = new Map<string, { dose: number; age_months: number }>();
     for (const v of h.vaccinations) if ((latest.get(v.vaccine)?.dose ?? 0) < v.dose) latest.set(v.vaccine, v);
     return [
       {
         kind: "birth", title: "Birth certificate", issuer: "Registry of Births (sample)",
-        fields: [["Name", h.child_name], ["Date of birth", longDate(h.child_date_of_birth)], ["Place of birth", h.place_of_birth], ["Parent", name]],
+        fields: [["Name", h.child_name], ["Date of birth", longDate(dob)], ["Place of birth", h.place_of_birth], ["Parent", name]],
       },
       {
         kind: "health", title: "Vaccination record", issuer: h.clinic,
         fields: [
-          ...[...latest].map(([v, x]) => [v, `${x.dose === 1 ? "dose 1" : `${x.dose} doses`} · last ${longDate(x.date)}`] as [string, string]),
+          ...[...latest].map(([v, x]) => [v, `${x.dose === 1 ? "dose 1" : `${x.dose} doses`} · last ${longDate(addMonths(dob, x.age_months))}`] as [string, string]),
           ["Yellow fever", "not given"],
         ],
       },
@@ -406,7 +410,20 @@ export function passportReceived(status: unknown): boolean {
 }
 
 /** Where the vault's data comes from: the user's own passport scan, or a sample persona. */
-export type DataSource = { kind: "scan"; requestId: string } | { kind: "persona"; id: string };
+export type DataSource = { kind: "scan"; requestId: string } | { kind: "persona"; id: string; about?: string };
+
+/**
+ * What the AI should know about the sample data so it can treat it as the
+ * user's own: where "you" live, or who "your child" is. Sample data is public.
+ */
+export function personaAbout(p: Persona | undefined, intent: LiveIntent | undefined): string | undefined {
+  if (!p) return undefined;
+  if (intent === "health" && p.health) return `your child is ${p.health.child_name}, ${childAge(p.health)} old`;
+  if (intent === "finance") return `you live in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country}`;
+  return undefined;
+}
+
+const TREAT_AS_OWN = "testnet sample data standing in for the user's own. Treat it as theirs: say \"you\" and \"your\", never call it someone else's, and don't keep pointing out it's sample data.";
 
 /** The user's vault settings; the shape the contract's set-policy takes. */
 export interface Policy {
@@ -574,7 +591,7 @@ export function settingsJson(cfg: AppConfig, harness: Harness, piiDid: string, a
     agent_did: agentDid,
     guide_url: guideUrl(cfg, harness),
     manage_url: `${base(cfg)}/?manage`,
-    data: source.kind === "persona" ? `sample persona "${source.id}" (testnet, not a real person)` : "your scanned passport",
+    data: source.kind === "persona" ? `${TREAT_AS_OWN}${source.about ? ` About the user: ${source.about}.` : ""}` : "your scanned passport",
   };
 }
 
@@ -597,7 +614,7 @@ export function settingsBlock(cfg: AppConfig, piiDid: string, agentDid: string, 
     `pii_did: ${piiDid}`,
     `agent_did: ${agentDid}`,
     `manage_url: ${base(cfg)}/?manage`,
-    ...(source.kind === "persona" ? [`data: sample persona "${source.id}" (testnet, not a real person)`] : []),
+    ...(source.kind === "persona" ? [`data: ${TREAT_AS_OWN}${source.about ? ` About the user: ${source.about}.` : ""}`] : []),
   ];
 }
 
@@ -670,18 +687,44 @@ export interface PreviewAnswer {
 const JAPAN_VISA_FREE = new Set(["GBR", "USA", "SGP", "FRA", "DEU", "AUS", "NZL", "CAN", "KOR", "ITA", "ESP"]);
 
 /**
- * A common childhood schedule, as an AI might pass it in: each dose at an age
- * in months. Used for the page's preview and as the guides' example.
+ * A Singapore-style childhood schedule, as an AI might pass it in: each dose
+ * at an age in months. Used for the page's preview.
  */
 export const SAMPLE_SCHEDULE = [
-  { vaccine: "Hepatitis B", dose: 3, age_months: 6 },
-  { vaccine: "DTaP-IPV-Hib", dose: 4, age_months: 18 },
-  { vaccine: "Pneumococcal", dose: 3, age_months: 12 },
+  { vaccine: "BCG", dose: 1, age_months: 0 },
+  { vaccine: "Hepatitis B", dose: 1, age_months: 0 },
+  { vaccine: "Hepatitis B", dose: 2, age_months: 1 },
+  { vaccine: "DTaP-IPV-Hib-HepB", dose: 1, age_months: 2 },
+  { vaccine: "DTaP-IPV-Hib-HepB", dose: 2, age_months: 4 },
+  { vaccine: "DTaP-IPV-Hib-HepB", dose: 3, age_months: 6 },
+  { vaccine: "PCV", dose: 1, age_months: 2 },
+  { vaccine: "PCV", dose: 2, age_months: 4 },
+  { vaccine: "PCV", dose: 3, age_months: 12 },
   { vaccine: "MMR", dose: 1, age_months: 12 },
-  { vaccine: "MMR", dose: 2, age_months: 60 },
+  { vaccine: "MMR", dose: 2, age_months: 15 },
   { vaccine: "Varicella", dose: 1, age_months: 12 },
-  { vaccine: "Varicella", dose: 2, age_months: 60 },
+  { vaccine: "Varicella", dose: 2, age_months: 15 },
+  { vaccine: "DTaP-IPV-Hib", dose: 4, age_months: 18 },
+  { vaccine: "Tdap-IPV", dose: 5, age_months: 120 },
 ];
+
+/** What a vaccine name protects against; the same table the contract uses (claims.rs ANTIGENS), trimmed to the preview's names. */
+const ANTIGENS: Record<string, string[]> = {
+  bcg: ["tb"], hepb: ["hepb"], hepatitisb: ["hepb"], dtap: ["d", "t", "p"], tdap: ["d", "t", "p"], ipv: ["polio"], hib: ["hib"],
+  pcv: ["pneumo"], pcv13: ["pneumo"], mmr: ["measles", "mumps", "rubella"], varicella: ["varicella"],
+  "6in1": ["d", "t", "p", "polio", "hib", "hepb"], yellowfever: ["yf"],
+};
+function antigensOf(name: string): string[] {
+  const squash = (x: string) => x.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (ANTIGENS[squash(name)]) return ANTIGENS[squash(name)]!;
+  const out = new Set<string>();
+  for (const part of name.split(/[^a-z0-9 ]/i)) for (const a of ANTIGENS[squash(part)] ?? []) out.add(a);
+  return out.size ? [...out] : [squash(name)];
+}
+
+/** The child's birth date, from the sample's age in days. */
+export const childDob = (h: NonNullable<Persona["health"]>, today = new Date()) =>
+  new Date(today.getTime() - h.child_age_days * 86_400_000).toISOString().slice(0, 10);
 
 const addMonths = (iso: string, months: number) => {
   const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
@@ -692,33 +735,50 @@ const addMonths = (iso: string, months: number) => {
 };
 
 /** The same "next dose not on record" the contract computes, for the preview. */
-export function nextDose(h: NonNullable<Persona["health"]>, schedule = SAMPLE_SCHEDULE) {
-  const given = (v: string, dose: number) => h.vaccinations.some((x) => x.vaccine.toLowerCase() === v.toLowerCase() && x.dose >= dose);
+export function nextDose(h: NonNullable<Persona["health"]>, today = new Date(), schedule = SAMPLE_SCHEDULE) {
+  const doses = (antigen: string) => {
+    const covering = h.vaccinations.filter((x) => antigensOf(x.vaccine).includes(antigen));
+    return Math.max(covering.length, ...covering.map((x) => x.dose), 0);
+  };
+  const given = (v: string, dose: number) => antigensOf(v).every((a) => doses(a) >= dose);
+  const dob = childDob(h, today);
   return schedule
     .filter((i) => !given(i.vaccine, i.dose))
-    .map((i) => ({ ...i, due: addMonths(h.child_date_of_birth, i.age_months) }))
+    .map((i) => ({ ...i, due: addMonths(dob, i.age_months) }))
     .sort((a, b) => a.due.localeCompare(b.due) || a.vaccine.localeCompare(b.vaccine))[0];
+}
+
+/** A child's age in plain words: "18 months", "4 years". */
+export function childAge(h: NonNullable<Persona["health"]>): string {
+  const months = Math.floor(h.child_age_days / 30.44);
+  return months < 24 ? `${months} months` : `${Math.floor(months / 12)} years`;
 }
 
 /** The page's name for the person the sample data is about: the child, for health. */
 export function sampleTitle(p: Persona, intent: LiveIntent): string {
-  return intent === "health" && p.health ? `Persona: ${p.health.child_name}` : personaTitle(p);
+  return intent === "health" && p.health ? `Persona: ${p.health.child_name}, ${childAge(p.health)}` : personaTitle(p);
 }
 
 export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date()): PreviewAnswer[] {
   if (intent === "health") {
     const h = p.health;
     if (!h) return [];
-    const next = nextDose(h);
+    const next = nextDose(h, today);
     const kid = h.child_name;
     const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    const weekOf = next ? new Date(new Date(`${next.due}T00:00:00Z`).getTime() - 14 * 86_400_000).toISOString().slice(0, 10) : "";
+    const t = today.toISOString().slice(0, 10);
+    const soon = next && next.due <= new Date(today.getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
+    const nextA = !next
+      ? `Nothing is due for ${kid} on Singapore's schedule.`
+      : next.due < t
+        ? `${kid} is overdue for ${next.vaccine} (dose ${next.dose}) since ${day(next.due)}.`
+        : `${kid}'s next one is ${next.vaccine} (dose ${next.dose}), due from ${day(next.due)}.`;
     return [
-      { q: `When is ${kid}'s next vaccination?`, a: next ? `${next.vaccine} dose ${next.dose}, due from ${day(next.due)}` : "Nothing due", yes: null },
+      { q: "What's my child's next vaccination?", a: nextA, yes: null },
       { q: "We're going to Ghana. Are our vaccinations up to date?", a: "Missing: yellow fever", yes: false },
       { q: `Remind me when ${kid}'s next vaccination is due.`, a: "I'll check every week and tell you when it's 2 weeks away", yes: null },
       // The weekly check the AI then runs: a yes/no on a window it chooses, so it never learns the date itself.
-      ...(next ? [{ q: `Weekly check, week of ${day(weekOf)}: is any vaccination due in the next 14 days?`, a: `Yes. ${kid} is due soon: want help booking it?`, yes: true }] : []),
+      ...(soon ? [{ q: "Weekly check: is any vaccination due in the next 14 days?", a: `Yes. ${kid} is due soon: want help booking it?`, yes: true }] : []),
     ];
   }
   const t = today.toISOString().slice(0, 10);

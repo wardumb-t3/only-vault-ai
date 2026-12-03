@@ -84,7 +84,7 @@ test("a persona's flights need no scan reference; a scan's do", () => {
   assert.ok(settingsBlock(cfg, "d", "a", true, scan).some((l) => l.startsWith("scanner_request_id: vault_")));
   const p = settingsBlock(cfg, "d", "a", true, alex);
   assert.ok(!p.some((l) => l.startsWith("scanner_request_id")));
-  assert.ok(p.some((l) => l.includes('sample persona "alex"')));
+  assert.ok(p.some((l) => l.includes("Treat it as theirs")));
   assert.ok(!settingsBlock(cfg, "d", "a", false, scan).some((l) => l.startsWith("flight_contract_id")));
 });
 

@@ -20,8 +20,8 @@
 
 extern crate alloc;
 
-/// Health and family records: vaccinations due, missing and next. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.5.0";
+/// Vaccines matched by what they protect against, and "overdue" in answers. MINOR while 0.x; MAJOR on a breaking change after 1.0.
+pub const CONTRACT_VERSION: &str = "0.6.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -282,7 +282,7 @@ mod vault {
             .ok_or("run-check: no scanned document is readable; the user re-runs setup to scan or reconnect it")?;
         write(claims::USAGE_MAP_TAIL, &claims::usage_key(&user, day), &(used + 1))?;
         let (holds, reason) = claims::run(check, &data, day, &params);
-        let details = claims::details(check, &data, &params);
+        let details = claims::details(check, &data, &params, day);
         let offer = holds.is_some() && policy.persona.is_some() && first_offer(&user)?;
         logging::info("run-check: answered")?;
         to_json(&claims::run_output(&check.name, holds, reason, policy.source(), day, policy.daily_limit - used - 1, offer, details))
