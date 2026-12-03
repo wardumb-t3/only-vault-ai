@@ -443,18 +443,9 @@ export interface Policy {
 }
 
 /** The settings for documents kept in the user's own maps, with a persona's sample copied in. */
-/**
- * The persona details as vault-state hands them to the AI. Said outright,
- * because an AI briefed before a switch otherwise trusts its older settings.
- */
-export const ABOUT_IS_CURRENT = `. This is current and replaces any "About the user" in your settings`;
-export function vaultAbout(about: string | undefined): string | undefined {
-  return about ? `${about}${ABOUT_IS_CURRENT}` : undefined;
-}
-
 export function ownMapsPolicy(sample: string, dailyLimit: number, intent?: LiveIntent, about?: string): Policy {
   const daily_limit = Math.min(100, Math.max(1, Math.floor(dailyLimit) || 1));
-  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}), ...(about ? { about: vaultAbout(about) } : {}) };
+  return { own_maps: true, sample, daily_limit, ...(intent ? { intent } : {}), ...(about ? { about } : {}) };
 }
 
 /**
@@ -660,7 +651,7 @@ export function settingsJson(cfg: AppConfig, harness: Harness, piiDid: string, a
     agent_did: agentDid,
     guide_url: guideUrl(cfg, harness),
     manage_url: `${base(cfg)}/?manage`,
-    data: source.kind === "persona" ? `${TREAT_AS_OWN}${source.about ? ` About the user: ${source.about}.` : ""}` : "your scanned passport",
+    data: source.kind === "persona" ? `${TREAT_AS_OWN}${source.about ? ` About the user: ${source.about}. If vault-state returns about_the_user, that is newer: use it instead, with no new brief.` : ""}` : "your scanned passport",
   };
 }
 
@@ -683,7 +674,7 @@ export function settingsBlock(cfg: AppConfig, piiDid: string, agentDid: string, 
     `pii_did: ${piiDid}`,
     `agent_did: ${agentDid}`,
     `manage_url: ${base(cfg)}/?manage`,
-    ...(source.kind === "persona" ? [`data: ${TREAT_AS_OWN}${source.about ? ` About the user: ${source.about}.` : ""}`] : []),
+    ...(source.kind === "persona" ? [`data: ${TREAT_AS_OWN}${source.about ? ` About the user: ${source.about}. If vault-state returns about_the_user, that is newer: use it instead, with no new brief.` : ""}`] : []),
   ];
 }
 

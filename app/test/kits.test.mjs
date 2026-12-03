@@ -203,5 +203,5 @@ test("the page writes each document where the vault reads it, in a format it rea
   const sam = sampleEntries(personas.find((p) => p.id === "sam"));
   assert.equal(sam.find((e) => e.key === "sam/vaccination-record").value, "", "no child: health entries are cleared");
   assert.deepEqual(ownMapsPolicy("alex", 500, "health"), { own_maps: true, sample: "alex", daily_limit: 100, intent: "health" });
-  assert.equal(ownMapsPolicy("sam", 20, "finance", "you live in the United States").about, 'you live in the United States. This is current and replaces any "About the user" in your settings');
+  assert.equal(ownMapsPolicy("sam", 20, "finance", "you live in the United States").about, "you live in the United States");
 });
