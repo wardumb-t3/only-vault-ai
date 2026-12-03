@@ -370,7 +370,7 @@ async function main() {
     }
   });
 
-  // 4. Set everything up with the defaults, then show how to give the AI its pass.
+  // 4. Set everything up with the defaults, then show how to give the AI its Access Key.
   let connected: { harness: Harness; agentDid: string; travel: boolean; src: DataSource; at: number } | null = null;
   const ticks = $("setup-list");
   const tick = (text: string) => {
@@ -406,14 +406,14 @@ async function main() {
       at("choosing what your AI may ask", "Choosing what your AI may ask");
       for (const c of checksForIntent(live, p)) if (!have.has(c.name)) await session.addCheck(cfg, c);
       if (travel) await session.saveTraveller(cfg, personaTraveller(p));
-      at("making your AI's pass", `Making ${AIS[harness].name}'s pass`);
+      at("making your AI's Access Key", `Making ${AIS[harness].name}'s Access Key`);
       await session.retireKeys(cfg, keysReplacedBy(await session.vaultKeys(cfg), harness));
       const agent = await session.createVaultAgent(harness);
       // Show the key before anything else can fail: it can't be fetched again.
       $("agent-key").textContent = agent.apiKey;
       store.set(`agent:${harness}`, agent.agentDid);
       await session.grantAgent(cfg, agent.agentDid, travel);
-      at("adding credits", "Adding credits to the pass");
+      at("adding credits", "Adding credits to the Access Key");
       await session.fundAgent(agent.agentDid, plan.amount);
       connected = { harness, agentDid: agent.agentDid, travel, src, at: Date.now() - 60_000 };
       const message = connectMessage(cfg, harness, session.did, agent.agentDid, travel, src);
@@ -443,8 +443,9 @@ async function main() {
     $("setup-box").hidden = true;
     $("connect-box").hidden = false;
     const name = AIS[harness].name;
-    $("connect-title").textContent = `Give ${name} its pass`;
+    $("connect-title").textContent = `Give ${name} its Access Key`;
     $("give-title").textContent = `Give it to ${name}`;
+    $("key-ai").textContent = name;
     doneSteps(harness, sent);
     showKit();
     // AIs without a download are given the settings by paste, so show them.
@@ -515,16 +516,16 @@ async function main() {
       step(sent
         ? `We've sent your Mind a message in a conversation called "${conversationAlias(mindId)}". Talk to it somewhere else? Paste the settings below there too.`
         : "Paste the settings below into the chat where you talk to your Mind.");
-      step("Then send it the pass, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <pass>" }), ". Delete that message once it says it's saved.");
+      step("Then send it the Access Key, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <Access Key>" }), ". Delete that message once it says it's saved.");
     } else if (h === "muse") {
       step("Paste the settings below into Muse. It will set up the Only Vault AI connector.");
-      step("When Muse asks for the key, paste the pass into its secure credential field, not the chat.");
+      step("When Muse asks for the key, paste the Access Key into its secure credential field, not the chat.");
     } else if (AIS[h].kit) {
       step("Download the file below. Your settings are already in it.");
-      step("Follow ", guide, " to add it and put the pass where it says. Never in a chat.");
+      step("Follow ", guide, " to add it and put the Access Key where it says. Never in a chat.");
     } else {
       step("Give your AI the settings below and ", guide, ".");
-      step("Put the pass in your AI's secret store.");
+      step("Put the Access Key in your AI's secret store.");
     }
   }
 
@@ -568,13 +569,13 @@ async function main() {
     const box = $("m-ais");
     box.textContent = "";
     $("m-settings-box").hidden = true;
-    if (!keys.length) box.append(el("p", { className: "hint", textContent: "No AI is connected. Connect one to give it a pass." }));
+    if (!keys.length) box.append(el("p", { className: "hint", textContent: "No AI is connected. Connect one to give it an Access Key." }));
     for (const k of keys) {
       const row = el("div", { className: "ai-row" });
-      const name = k.harness ? AIS[k.harness].name : "Older pass";
+      const name = k.harness ? AIS[k.harness].name : "Older Access Key";
       const meta = [
-        k.created ? `connected ${k.created} UTC` : "made before this page named its passes",
-        `pass …${k.did.slice(-6)}`,
+        k.created ? `connected ${k.created} UTC` : "made before this page named its Access Keys",
+        `Access Key …${k.did.slice(-6)}`,
       ].join(" · ");
       row.append(el("span", { className: `badge b-${k.harness ?? "other"}`, textContent: name[0]!, ariaHidden: "true" }));
       const body = el("div");
@@ -599,7 +600,7 @@ async function main() {
     const src = policySource(managePolicy);
     $("m-settings").textContent = connectMessage(cfg, h, session!.did, k.did, k.travel, src);
     manageSettings = settingsJson(cfg, h, session!.did, k.did, k.travel, src);
-    $("m-settings-key").textContent = `Settings for ${k.harness ? AIS[k.harness].name : "the older pass"} (pass …${k.did.slice(-6)}).`;
+    $("m-settings-key").textContent = `Settings for ${k.harness ? AIS[k.harness].name : "the older Access Key"} (Access Key …${k.did.slice(-6)}).`;
     $("m-settings-box").hidden = false;
     $("m-settings-box").scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
@@ -614,7 +615,7 @@ async function main() {
       if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free test credits at ${CLAIM_PAGE}.`, true);
       say("Adding credits from your account…");
       await session!.fundAgent(k.did, amount);
-      say(`Added ${amount} credits to the pass …${k.did.slice(-6)}. Ask your AI to try again.`);
+      say(`Added ${amount} credits to the Access Key …${k.did.slice(-6)}. Ask your AI to try again.`);
     } catch (err) {
       const msg = (err as Error).message;
       say(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
@@ -622,7 +623,7 @@ async function main() {
   }
 
   async function disconnect(k: VaultKey, name: string) {
-    if (!confirm(`Stop ${name} (pass …${k.did.slice(-6)}) using your vault? Your other AIs keep theirs.`)) return;
+    if (!confirm(`Stop ${name} (Access Key …${k.did.slice(-6)}) using your vault? Your other AIs keep theirs.`)) return;
     try {
       await session!.retireKeys(cfg, [k.did]);
       say(`${name} can no longer use your vault.`);
@@ -679,10 +680,10 @@ async function main() {
     }
   });
   $("m-revoke").addEventListener("click", async () => {
-    if (!confirm("Stop every AI pass made by this page from using your vault?")) return;
+    if (!confirm("Stop every AI Access Key made by this page from using your vault?")) return;
     try {
       const n = await session!.retireVaultKeys(cfg);
-      say(n ? `Done. ${n} pass(es) can no longer use your vault.` : "No AI passes had access.");
+      say(n ? `Done. ${n} Access Key(s) can no longer use your vault.` : "No AI Access Keys had access.");
       await loadManage();
     } catch (err) {
       say(`Couldn't disconnect: ${(err as Error).message}`, true);
@@ -701,7 +702,7 @@ async function main() {
     }
   });
 
-  $("copy-key").addEventListener("click", copy("agent-key", "Pass"));
+  $("copy-key").addEventListener("click", copy("agent-key", "Access Key"));
   $("copy-settings").addEventListener("click", copy("settings", "Settings"));
   $("m-copy-settings").addEventListener("click", copy("m-settings", "Settings"));
 

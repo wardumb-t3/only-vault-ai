@@ -234,3 +234,4 @@ ol.plain li { margin-bottom: 8px; }
 .who { color: var(--muted); font-size: .88rem; margin-top: 20px; text-align: center; }
 .who summary { cursor: pointer; }
 .who p { text-align: left; }
+.hint strong { color: var(--fg); font-weight: 600; }

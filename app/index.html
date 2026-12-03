@@ -94,12 +94,12 @@
       </div>
     </div>
     <div id="connect-box" hidden>
-      <h2 id="connect-title">Give your AI its pass</h2>
+      <h2 id="connect-title">Give your AI its Access Key</h2>
       <div class="card-step">
         <span class="num">1</span>
         <div>
-          <h3>Copy your AI's pass</h3>
-          <p class="hint">It's shown only once. It can only ask the questions you set up, and you can take it back any time.</p>
+          <h3>Copy your AI's Access Key</h3>
+          <p class="hint"><strong>This will only be shown ONCE.</strong> Make sure you copy it and keep it somewhere safe. This Access Key gives <span id="key-ai">your AI</span> the right to ask specific questions, and you can take it back at any time.</p>
           <div class="secret"><code id="agent-key"></code><button id="copy-key" class="small">Copy</button></div>
         </div>
       </div>
@@ -132,7 +132,7 @@
     <h2>Your vault</h2>
     <p class="hint" id="m-state"></p>
     <h3>Connected AIs</h3>
-    <p class="hint">Each AI has its own pass, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p>
+    <p class="hint">Each AI has its own Access Key, funded from your Terminal 3 account. Disconnecting one doesn't affect the others.</p>
     <div id="m-ais"></div>
     <div id="m-settings-box" hidden>
       <p class="hint"><span id="m-settings-key"></span> Paste these into the chat where you use it if it says it doesn't have them.</p>
@@ -161,7 +161,7 @@
 
   <details class="who">
     <summary>Who sees your data?</summary>
-    <p>Only you. It's sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets a pass that can only ask the yes/no questions you set up; it never sees a value, so it can't read, keep or leak it. If you book a flight, your passport goes from the enclave straight to the airline's booking system (Duffel). Your AI's company and Terminal 3 staff never see it.</p>
+    <p>Only you. It's sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets an Access Key that can only ask the yes/no questions you set up; it never sees a value, so it can't read, keep or leak it. If you book a flight, your passport goes from the enclave straight to the airline's booking system (Duffel). Your AI's company and Terminal 3 staff never see it.</p>
   </details>
   <p class="hint center foot"><a href="privacy.html">Privacy</a> · <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Open source</a></p>
 </main>
