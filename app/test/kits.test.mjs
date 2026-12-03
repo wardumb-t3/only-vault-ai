@@ -166,7 +166,7 @@ test("the AI is told about the launch offer and the new questions", () => {
   for (const needle of ["launch_offer", "request-launch", "visa-free-entry", "income-at-least"]) assert.ok(text.includes(needle), needle);
   assert.ok(text.length < 8000, `${text.length} characters`);
   const w = n8nWorkflow(settings("n8n", false));
-  assert.ok(w.nodes.some((n) => n.name === "Join launch list" && n.parameters.jsonBody.includes("request-launch")));
+  assert.ok(w.nodes.some((n) => n.name === "Answer launch offer" && n.parameters.jsonBody.includes("request-launch") && n.parameters.jsonBody.includes("answer")));
 });
 
 test("health is a live kind of data with its own questions and sample records", async () => {

@@ -45,7 +45,7 @@ export function aiRules(s: Settings): string {
     `When the user wants to do something with an eligibility rule (bet on a prediction market, go live with a trading strategy, claim an airdrop, buy tickets, book travel): call vault-state, find an active check whose "learns" lines match the rule exactly, run it once, and act only on holds: true. On false, say so. On null, name the field from "reason". If no check fits, suggest one.`,
     ``,
     `The launch offer`,
-    `If a run-check response has launch_offer, give your answer, then add that text word for word. It comes once. If the user says yes, call request-launch and tell them its message, word for word. Never call it without their yes.`,
+    `While a run-check has launch_offer, answer, then add it word for word (later, a short yes/no reminder). Call request-launch with their answer "yes" or "no"; give its message word for word.`,
     ``,
     `Visas`,
     `When the user is travelling or asks whether they need a visa: look up the destination's current list of nationalities that can enter without a visa, and run visa-free-entry with that list as countries (ISO codes, the whole list, at least 10), only for a destination they're actually going to. Yes: "No visa needed for your passport." No: "Your passport needs a visa for <destination>."`,
@@ -77,7 +77,7 @@ export function functionTable(s: Settings): string {
     `vault-state {} -> { ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source }`,
     `run-check { "name": "<check>" }, plus what the check takes: "date": "YYYY-MM-DD"; "countries": [ISO codes, at least 10]; "amount": 30000, "currency": "SGD" (yearly); "days": 14; "schedule": [{ vaccine, dose, age_months }]; "vaccines": ["Yellow fever"] -> { check, holds: true/false/null, reason?, details?, source, checks_left_today, launch_offer? }`,
     `propose-check <a check> -> { name, status: "pending", learns, next_step }`,
-    `request-launch { "ai": "${s.ai}" } -> { on_priority_list, already, message } (only after the user says yes to the launch offer)`,
+    `request-launch { "ai": "${s.ai}", "answer": "yes" | "no" } -> { on_priority_list, declined?, message } (only with the user's answer to the launch offer)`,
     ...(s.flight
       ? [
           `search-offers { origin, destination, departure_date: "YYYY-MM-DD", cabin_class: "economy", adult_count: 1 } -> { offers: [{ id, total_amount, total_currency, holdable, payment_required_by, airline, departing_at, arriving_at, passenger_ids }] }`,
@@ -115,7 +115,7 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
     { name: "Missing vaccines", description: "Runs vaccinated-for-trip: which of the vaccines you name are missing from the records.", json: body(s.vault, "run-check", "{ name: 'vaccinated-for-trip', vaccines: $fromAI('vaccines', 'Vaccine names the destination requires or recommends', 'json') }") },
     { name: "Vaccination due soon", description: "Runs vaccine-due-soon: is any vaccination due within some days. Use for reminders, on a schedule.", json: body(s.vault, "run-check", "{ name: 'vaccine-due-soon', days: $fromAI('days', 'Days ahead, like 14', 'number'), schedule: $fromAI('schedule', 'The national childhood schedule: [{ vaccine, dose, age_months }]', 'json') }") },
     { name: "Propose check", description: "Proposes a new check for the user to approve on their manage page. Only after the user said yes.", json: body(s.vault, "propose-check", "$fromAI('check', 'The check: {\"name\": \"a-z0-9-\", \"purpose\": \"service: rule\", \"all\": [tests]}', 'json')") },
-    { name: "Join launch list", description: "Puts the user on the priority list for the launch on real data. Only after they said yes to the launch offer.", json: body(s.vault, "request-launch", "{ ai: 'n8n' }") },
+    { name: "Answer launch offer", description: "Records the user's yes or no to the launch offer. Yes puts them on the priority list for launch on real data. Only with their own answer.", json: body(s.vault, "request-launch", "{ ai: 'n8n', answer: $fromAI('answer', 'yes or no, as the user said', 'string') }") },
   ];
   if (s.flight) {
     const f = s.flight;
@@ -125,7 +125,7 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
       { name: "Order status", description: "Gets a held order's status.", json: body(f, "order-status", "{ order_id: $fromAI('order_id', 'The order id from Hold flight', 'string') }") },
     );
   }
-  const system = [intro(s), ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Next vaccination, Missing vaccines, Vaccination due soon, Propose check, Join launch list${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
+  const system = [intro(s), ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Next vaccination, Missing vaccines, Vaccination due soon, Propose check, Answer launch offer${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
 
   const nodes: Record<string, unknown>[] = [
     { parameters: { options: {} }, type: "@n8n/n8n-nodes-langchain.chatTrigger", typeVersion: 1.1, position: [0, 0], id: uuid(), name: "When chat message received", webhookId: uuid() },

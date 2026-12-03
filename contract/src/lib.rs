@@ -21,7 +21,7 @@
 extern crate alloc;
 
 /// Every sample persona side by side in the user's own maps; the vault reads the selected one. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.8.1";
+pub const CONTRACT_VERSION: &str = "0.9.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -296,19 +296,17 @@ mod vault {
         write(claims::USAGE_MAP_TAIL, &claims::usage_key(&user, day), &(used + 1))?;
         let (holds, reason) = claims::run(check, &data, day, &params);
         let details = claims::details(check, &data, &params, day);
-        let offer = holds.is_some() && data.sample && first_offer(&user)?;
+        let offer = holds.is_some() && data.sample && offer_open(&user)?;
         logging::info("run-check: answered")?;
         let source = if data.sample { claims::SOURCE_PERSONA } else { policy.source() };
         to_json(&claims::run_output(&check.name, holds, reason, source, day, policy.daily_limit - used - 1, offer, details))
     }
 
-    /// True the first time a user on sample data gets an answer, unless they're already on the launch list.
-    fn first_offer(user: &str) -> Result<bool, String> {
-        let key = claims::offered_key(user);
-        if kv_store::get(&map(claims::LAUNCH_MAP_TAIL), key.as_bytes())?.is_some() {
+    /// Whether the launch offer still goes with an answer: until the user says yes or no.
+    fn offer_open(user: &str) -> Result<bool, String> {
+        if kv_store::get(&map(claims::LAUNCH_MAP_TAIL), claims::answered_key(user).as_bytes())?.is_some() {
             return Ok(false);
         }
-        write(claims::LAUNCH_MAP_TAIL, &key, &true)?;
         let list: LaunchList = read(claims::LAUNCH_MAP_TAIL, claims::LAUNCH_LIST_KEY, "launch list")?.unwrap_or_default();
         Ok(!list.entries.iter().any(|e| e.account == account(user)))
     }
@@ -322,16 +320,23 @@ mod vault {
     struct LaunchReq {
         #[serde(default)]
         ai: Option<String>,
+        #[serde(default)]
+        answer: Option<String>,
     }
 
     /// The user (or their agent, when they said yes) asks for a launch on real data.
     pub fn request_launch(input: &[u8]) -> Result<Vec<u8>, String> {
         let user = subject_hex("request-launch")?;
         let req: LaunchReq = if input.is_empty() {
-            LaunchReq { ai: None }
+            LaunchReq { ai: None, answer: None }
         } else {
-            serde_json::from_slice(input).map_err(|_| "request-launch: input is { ai? }".to_string())?
+            serde_json::from_slice(input).map_err(|_| "request-launch: input is { ai?, answer?: \"yes\" | \"no\" }".to_string())?
         };
+        write(claims::LAUNCH_MAP_TAIL, &claims::answered_key(&user), &true)?;
+        if !claims::launch_said_yes(req.answer.as_deref())? {
+            logging::info("request-launch: declined")?;
+            return to_json(&serde_json::json!({ "on_priority_list": false, "declined": true, "message": claims::LAUNCH_DECLINED }));
+        }
         let policy: Option<Policy> = read(claims::POLICIES_MAP_TAIL, &user, "policy")?;
         let data = policy.and_then(|p| p.intent).unwrap_or_else(|| "unknown".to_string());
         let mut list: LaunchList = read(claims::LAUNCH_MAP_TAIL, claims::LAUNCH_LIST_KEY, "launch list")?.unwrap_or_default();

@@ -167,3 +167,13 @@ fn sample_data_gets_higher_monthly_value_limits() {
     assert_eq!(param_limit(MAX_AMOUNTS_PER_MONTH, false), MAX_AMOUNTS_PER_MONTH);
     assert_eq!(param_limit(MAX_AMOUNTS_PER_MONTH, true), MAX_AMOUNTS_PER_MONTH * 4);
 }
+
+#[test]
+fn the_launch_offer_takes_a_yes_or_a_no() {
+    assert_eq!(launch_said_yes(None), Ok(true));
+    assert_eq!(launch_said_yes(Some("yes")), Ok(true));
+    assert_eq!(launch_said_yes(Some("no")), Ok(false));
+    assert!(launch_said_yes(Some("maybe")).is_err());
+    assert_ne!(answered_key("ab"), "offered:ab");
+    assert!(LAUNCH_DECLINED.contains("I want this launched"));
+}

@@ -1209,8 +1209,6 @@ pub fn run_output(
     v
 }
 
-/// Records a run-time value (date, country list, amount) asked of a check this
-/// month. Refuses a new one once the month's allowance is used; repeating one is free.
 /// Sample data is public, so the monthly limits on distinct run-time values only
 /// need to keep a demo from looking unlimited, not to protect anything: they're
 /// raised so people trying it out don't run into them.
@@ -1220,6 +1218,8 @@ pub fn param_limit(max: usize, sample: bool) -> usize {
     if sample { max * SAMPLE_PARAM_FACTOR } else { max }
 }
 
+/// Records a run-time value (date, country list, amount) asked of a check this
+/// month. Refuses a new one once the month's allowance is used; repeating one is free.
 pub fn note_param(asked: &mut Vec<String>, value: &str, max: usize, kind: Param) -> Result<(), String> {
     if asked.iter().any(|d| d == value) {
         return Ok(());
@@ -1288,17 +1288,32 @@ pub fn param_key(caller_hex: &str, kind: Param, check: &str, today: Date) -> Str
 
 // ---------------------------------------------------------------- launch interest
 
-/// What the agent adds after its first answer from sample data, once per user.
+/// What the agent adds after an answer from sample data, until the user says yes or no.
 pub const LAUNCH_OFFER: &str =
     "That was sample data. Want this with your real data? Say yes and I'll get your account on the priority list for launch day.";
 /// What the agent tells the user once they're on the list.
 pub const LAUNCH_DONE: &str =
     "Done! 🎉 Your account is on the priority list. When Only Vault AI launches live, you'll be among the first in.";
-/// Key of the single record listing who asked; the per-user offered flags use `offered_key`.
+/// What the agent tells the user when they say no.
+pub const LAUNCH_DECLINED: &str =
+    "No problem, I won't ask again. If you change your mind, press I want this launched on your manage page.";
+/// Key of the single record listing who asked; each user's yes-or-no flag uses `answered_key`.
 pub const LAUNCH_LIST_KEY: &str = "list";
 
-pub fn offered_key(caller_hex: &str) -> String {
-    format!("offered:{caller_hex}")
+/// Set once the user has answered the launch offer, yes or no. A new key rather
+/// than 0.8's `offered:` flag, so accounts that saw the offer and never answered get asked again.
+pub fn answered_key(caller_hex: &str) -> String {
+    format!("answered:{caller_hex}")
+}
+
+/// The user's answer to the launch offer: yes unless they said no. A missing answer
+/// is yes, so the page's "I want this launched" button and 0.8 agents keep working.
+pub fn launch_said_yes(raw: Option<&str>) -> Result<bool, String> {
+    match raw.map(str::trim) {
+        None | Some("yes") => Ok(true),
+        Some("no") => Ok(false),
+        Some(_) => Err("request-launch: answer is \"yes\" or \"no\"".to_string()),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
