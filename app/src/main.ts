@@ -809,11 +809,12 @@ async function main() {
         const b = el("button", { className: cls, type: "button", textContent: label });
         b.addEventListener("click", () => void run(b));
         actions.append(b);
+        return b;
       };
       // Feedback for this card's actions, where the user is looking.
       const note = el("p", { className: "card-note", hidden: true });
       button("⚙️ Settings", () => showSettings(k));
-      button("＋ Credits", (b) => topUp(k, b, note));
+      const credits = button("＋ Credits", (b) => topUp(k, b, note));
       button("Disconnect", () => disconnect(k, name), "small secondary danger");
       const meta = el("p", { className: "hint" });
       meta.append(since, el("br"), `Access Key …${k.did.slice(-6)}`);
@@ -827,6 +828,13 @@ async function main() {
         }
         used.textContent = `Last used ${ago(u.at)}${u.ok ? "" : " (refused)"} · ${u.fn}`;
         used.classList.add(u.ok ? "ok" : "bad");
+        // Terminal 3 doesn't let the page read an AI key's balance, so a refused last call is the best sign it ran out.
+        if (!u.ok && note.hidden) {
+          note.textContent = `${name}'s last question was refused. If it said it's out of credits, press ＋ Credits.`;
+          note.classList.add("bad");
+          note.hidden = false;
+          credits.className = "small";
+        }
       });
       card.append(top, meta, used, actions, note);
       box.append(card);
@@ -874,6 +882,7 @@ async function main() {
       }
       await session!.fundAgent(k.did, amount);
       tell(`✓ Added ${amount} credits. Ask your AI to try again.`);
+      btn.className = "small secondary";
     } catch (err) {
       const msg = (err as Error).message;
       tell(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
