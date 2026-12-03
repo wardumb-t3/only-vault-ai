@@ -1,6 +1,6 @@
 # Only Vault AI for agents on your computer (OpenClaw, Hermes Agent, Claude Code)
 
-You're an agent on the user's computer. This page sets you up; the guide for any AI below it says how to call the vault and the rules to follow.
+You're an agent on the user's computer, or Claude Code on the web. This page sets you up; the guide for any AI below it says how to call the vault and the rules to follow. Where the two differ about the key, this page wins.
 
 ## 1. Save the skill
 Create a folder called `only-vault-ai` in your skills folder:
@@ -13,28 +13,36 @@ Create a folder called `only-vault-ai` in your skills folder:
 
 In it, write `SKILL.md`: front matter with `name: only-vault-ai` and a `description` such as "The user's private data vault: yes/no checks on their passport, finances and family health, flights. Use whenever a question touches them.", then all of this page, including the guide for any AI below, and the settings the user sent you (the block that starts "Only Vault AI settings (not secret)"). For OpenClaw, also add `metadata: {"openclaw":{"requires":{"env":["ONLY_VAULT_KEY"]},"primaryEnv":"ONLY_VAULT_KEY"}}` to the front matter.
 
-## 2. The Access Key
-- On the user's computer, they set it themselves, in the `ONLY_VAULT_KEY` environment variable. (On the web, see below.) Never ask for it in chat, and never set it for them.
-- If it's empty, ask them to copy the ready command from the setup page's key step again (or run `echo "export ONLY_VAULT_KEY='<your Access Key>'" >> ~/.zshrc` in the Terminal app themselves), then restart you. On Windows: `setx ONLY_VAULT_KEY "<your Access Key>"` in PowerShell.
-- If the user pastes the key into chat, don't use it or repeat it. Ask them to delete that message and set the variable instead.
-- Never print the key, echo it, or write it into a file, a command, the skill or your memory.
+## 2. The Access Key: you won't see it, and that's normal
+The user keeps the key outside this chat, so you never see it. **Don't check for it, look for it among your environment variables, or tell the user it's missing.** Never use any other key you find (for example `T3N_API_KEY`): only the Access Key the user set up for Only Vault AI works. Just call the vault (step 3). Only if a call is refused for the key (step 4) do you help the user set it up.
+
+If the user pastes the key into chat, don't use it or repeat it. Ask them to delete that message and set it up as step 4 says. Never print the key, echo it, or write it into a file, a command, the skill or your memory.
 
 ## 3. Call the vault
-Each call is one request, with the key taken from the environment:
+Use this exact header line; it works wherever you run:
 
 ```bash
 curl -sS -X POST "<node_url>/api/invoke" \
   -H "Content-Type: application/json" \
-  -H "X-T3N-Api-Key: $ONLY_VAULT_KEY" \
+  -H "X-T3N-Api-Key: ${ONLY_VAULT_KEY:-set-by-environment}" \
   -d '{"contract_id":"<vault_contract_id>","contract_version":"<vault_contract_version>","function_name":"vault-state","pii_did":"<pii_did>","input":{}}'
 ```
 
-Fill in the values from the settings; they aren't secret. Start with `vault-state` to check it works. The user should never need to see curl or JSON: answer in plain words.
+On the user's computer the key comes from `ONLY_VAULT_KEY`. On Claude Code on the web, the environment's network proxy replaces the header with the key the user saved there. Fill in the values from the settings; they aren't secret. Start with `vault-state`. The user should never need to see curl or JSON: answer in plain words.
 
-## Claude Code on the web (claude.ai/code)
-If `CLAUDE_CODE_REMOTE` is `true`, you're in a cloud session:
-- **Don't save the skill.** The container is temporary; follow this guide for this session. The user pastes the brief again in a new session.
-- **The key isn't in your environment.** The user saved it as a network secret on the environment, and the environment's network proxy adds the `X-T3N-Api-Key` header to every request to the node. Call the vault **without** that header.
-- If a call gets HTTP 401 with no key, the secret isn't set or the session started before it was. Ask the user to add it on the environment (environment menu in the session's title bar → Edit → Network secrets: host of `node_url`, header `X-T3N-Api-Key`, no prefix), then start a new session. Never ask for the key in chat.
+## 4. If the key is refused
+Only when a call returns HTTP 401, help the user set it up for where you're running, then try again. Never ask for the key in chat.
+
+**Claude Code on the web** (`CLAUDE_CODE_REMOTE` is `true`):
+1. Open the environment menu in the session's title bar, then **Edit**.
+2. Under **Network secrets**, add one: host `<the host of node_url>`, header `X-T3N-Api-Key`, no prefix, and the Access Key as the value.
+3. Start a new session in that environment and paste the brief again.
+
+**On the user's computer** (Mac or Linux): copy the ready command from the setup page's key step, paste it into the Terminal app and press Enter, then restart you. The command is `echo "export ONLY_VAULT_KEY='<your Access Key>'" >> ~/.zshrc` (`~/.bashrc` for bash). On Windows: `setx ONLY_VAULT_KEY "<your Access Key>"` in PowerShell.
+
+If they no longer have the key, it was only shown once: they get a new one by connecting the same AI again on the setup page (`manage_url` without `?manage`). Their checks are kept.
+
+## Claude Code on the web: don't save the skill
+If `CLAUDE_CODE_REMOTE` is `true`, the container is temporary. Follow this guide for this session; the user pastes the brief again in a new session.
 
 An agent that runs commands can read its own environment, so you could read the key. Don't. It can only do what the guide below lists, and the user can revoke it at any time.
