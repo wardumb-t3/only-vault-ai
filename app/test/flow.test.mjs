@@ -94,6 +94,7 @@ test("helpers", () => {
   assert.equal(conversationAlias("0123456789abcdef"), "only-vault-01234567");
   assert.match(errorHint("HTTP 403 InsufficientCredit"), /out of credits/);
   assert.match(errorHint("Today's free sandbox allowance is used up"), /allowance/);
+  assert.match(errorHint("tenant fuel rate limit exceeded"), /Wait a minute/);
 });
 
 test("own credits: the key gets up to 1,000 and the user keeps 100", async () => {

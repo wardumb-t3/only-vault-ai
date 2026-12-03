@@ -642,6 +642,8 @@ export function errorHint(message: string): string {
   if (/delegat/i.test(message) && /max|limit|too many|10/i.test(message)) {
     return ` Your account has reached Terminal 3's limit of ${MAX_DELEGATEES} connected agents. Disconnect an AI you no longer use on the manage page, or remove another agent in your Terminal 3 dashboard, and try again.`;
   }
+  // The node meters the vault's work per minute (fuel and writes), shared by everyone using it.
+  if (/fuel|per.?minute|quota/i.test(message)) return " Terminal 3 limits how much the vault does each minute, and setup does a lot at once. Wait a minute, then press Try again.";
   if (/rate.?limit|429|allowance/i.test(message)) return " You've reached the free sandbox allowance for now. Try again later.";
   return "";
 }

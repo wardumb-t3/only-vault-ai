@@ -374,7 +374,7 @@ async function main() {
       btn.textContent = "Send me a code";
       btn.disabled = false;
       $("otp-row").hidden = true;
-      say(`Sign-in failed: ${(err as Error).message}`, true);
+      say(staleHint(err) ?? `Sign-in failed: ${(err as Error).message}`, true);
     }
   });
 
@@ -753,6 +753,16 @@ async function main() {
   }
 }
 
+/**
+ * A tab opened before the site was updated asks for code files the update
+ * replaced. Say so plainly instead of showing the browser's error.
+ */
+function staleHint(err: unknown): string | null {
+  return /dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(String((err as Error)?.message))
+    ? "This page was updated since you opened it. Reload the page and try again."
+    : null;
+}
+
 function copy(id: string, label: string) {
   return async () => {
     try { await navigator.clipboard.writeText($(id).textContent ?? ""); say(`${label} copied.`); }
@@ -760,4 +770,4 @@ function copy(id: string, label: string) {
   };
 }
 
-main().catch((err) => say(`This page couldn't start: ${(err as Error).message}`, true));
+main().catch((err) => say(staleHint(err) ?? `This page couldn't start: ${(err as Error).message}`, true));
