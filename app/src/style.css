@@ -276,6 +276,8 @@ label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 @media (max-width: 520px) { .ai-grid { grid-template-columns: 1fr; } }
 .ai-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 20px; background: var(--solid); border: 1px solid var(--line); }
 .ai-card .hint { margin: 0; font-size: .8rem; }
+.card-note { margin: 2px 0 0; font-size: .8rem; color: var(--mint); }
+.card-note.bad { color: var(--bad); }
 .ai-card-top { display: flex; gap: 10px; align-items: center; }
 .ai-card-top > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .ai-card-top strong { font-weight: 600; }

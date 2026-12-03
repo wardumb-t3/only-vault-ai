@@ -805,13 +805,15 @@ async function main() {
       top.append(el("span", { className: `badge big b-${k.harness ?? "other"}`, textContent: AI_ICONS[k.harness ?? "other"]!, ariaHidden: "true" }), who);
       const since = k.created ? `Since ${Number(k.created.slice(8, 10))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(k.created.slice(5, 7)) - 1]} ${k.created.slice(0, 4)}` : "From an earlier version";
       const actions = el("div", { className: "ai-actions" });
-      const button = (label: string, run: () => unknown, cls = "small secondary") => {
+      const button = (label: string, run: (b: HTMLButtonElement) => unknown, cls = "small secondary") => {
         const b = el("button", { className: cls, type: "button", textContent: label });
-        b.addEventListener("click", () => void run());
+        b.addEventListener("click", () => void run(b));
         actions.append(b);
       };
+      // Feedback for this card's actions, where the user is looking.
+      const note = el("p", { className: "card-note", hidden: true });
       button("⚙️ Settings", () => showSettings(k));
-      button("＋ Credits", () => topUp(k));
+      button("＋ Credits", (b) => topUp(k, b, note));
       button("Disconnect", () => disconnect(k, name), "small secondary danger");
       const meta = el("p", { className: "hint" });
       meta.append(since, el("br"), `Access Key …${k.did.slice(-6)}`);
@@ -826,7 +828,7 @@ async function main() {
         used.textContent = `Last used ${ago(u.at)}${u.ok ? "" : " (refused)"} · ${u.fn}`;
         used.classList.add(u.ok ? "ok" : "bad");
       });
-      card.append(top, meta, used, actions);
+      card.append(top, meta, used, actions, note);
       box.append(card);
     }
     const add = el("a", { className: "ai-card add", href: "./" });
@@ -849,17 +851,35 @@ async function main() {
     if (manageSettings) download("only-vault-settings.json", JSON.stringify(manageSettings, null, 2) + "\n", "application/json");
   });
 
-  async function topUp(k: VaultKey) {
+  async function topUp(k: VaultKey, btn: HTMLButtonElement, note: HTMLElement) {
+    const tell = (text: string | (string | Node)[], bad = false) => {
+      note.textContent = "";
+      note.append(...(typeof text === "string" ? [text] : text));
+      note.classList.toggle("bad", bad);
+      note.hidden = false;
+    };
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Adding…";
+    tell("Moving credits from your Terminal 3 account…");
     try {
       const credits = await session!.availableCredits();
       const amount = Math.min(500, Math.floor(credits - KEEP_FOR_USER));
-      if (amount < 1) return say(`Your account has ${Math.floor(credits)} credits. Get free test credits at ${CLAIM_PAGE}.`, true);
-      say("Adding credits from your account…");
+      if (amount < 1) {
+        return tell([
+          `Your account has ${Math.floor(credits)} credits, too few to share. Get free test credits on the `,
+          el("a", { href: CLAIM_PAGE, target: "_blank", rel: "noopener", textContent: "Terminal 3 claim page" }),
+          " with the same email, then try again.",
+        ], true);
+      }
       await session!.fundAgent(k.did, amount);
-      say(`Added ${amount} credits to the Access Key …${k.did.slice(-6)}. Ask your AI to try again.`);
+      tell(`✓ Added ${amount} credits. Ask your AI to try again.`);
     } catch (err) {
       const msg = (err as Error).message;
-      say(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
+      tell(`Couldn't add credits: ${msg}.${errorHint(msg)}`, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
     }
   }
 
