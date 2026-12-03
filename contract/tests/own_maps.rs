@@ -75,9 +75,15 @@ fn policies_name_their_own_maps() {
 fn the_pages_sample_entries_answer_like_the_persona() {
     #[derive(serde::Deserialize)]
     struct Entry {
+        map: String,
+        key: String,
         value: String,
     }
     let entries: Vec<Entry> = serde_json::from_str(include_str!("fixtures/alex-own-maps.json")).unwrap();
+    // The page writes each document exactly where the vault reads it for the selected persona.
+    for (e, (tail, key)) in entries.iter().zip(OWN_DOCUMENTS) {
+        assert_eq!((e.map.as_str(), e.key.as_str()), (*tail, own_key(Some("alex"), key).as_str()));
+    }
     let raw: Vec<Vec<u8>> = entries.into_iter().map(|e| e.value.into_bytes()).collect();
     let d = data_from_entries(&raw).unwrap();
     assert_eq!(d.on_file(), vec!["passport", "bills", "health"]);
@@ -90,4 +96,10 @@ fn the_pages_sample_entries_answer_like_the_persona() {
     let schedule = vec![ScheduleItem { vaccine: "DTaP-IPV-Hib".into(), dose: 4, age_months: 18 }];
     let p = Params { schedule: Some(schedule), ..Params::default() };
     assert_eq!(details(&next, &d, &p, TODAY).unwrap()["next"]["dose"], 4);
+}
+
+#[test]
+fn the_vault_reads_only_the_selected_personas_entries() {
+    assert_eq!(own_key(Some("alex"), "passport"), "alex/passport");
+    assert_eq!(own_key(None, "passport"), "passport", "a user's own documents have no prefix");
 }

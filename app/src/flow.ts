@@ -458,6 +458,14 @@ export const OWN_DOCUMENTS = [
 export const OWN_MAPS = ["identity", "finance", "health"] as const;
 
 /**
+ * The entry a document lives in. Every sample persona sits side by side
+ * (`alex/passport`) and the vault reads only the selected one, so switching
+ * persona rewrites nothing. A user's own documents have no prefix. Same rule
+ * as the contract's own_key.
+ */
+export const ownKey = (sample: string | undefined, key: string) => (sample ? `${sample}/${key}` : key);
+
+/**
  * A persona's documents as entries for the user's own maps: only the fields
  * checks read, marked as a sample copy. A persona without a child clears the
  * health entries, so switching never leaves another persona's records behind.
@@ -477,7 +485,7 @@ export function sampleEntries(p: Persona): { map: string; key: string; value: st
     "birth-certificate": p.health ? doc("birth_certificate", { child_age_days: p.health.child_age_days }) : "",
     "vaccination-record": p.health ? doc("vaccination_record", { vaccinations: JSON.stringify(p.health.vaccinations) }) : "",
   };
-  return OWN_DOCUMENTS.map((d) => ({ map: d.map, key: d.key, value: values[d.key]! }));
+  return OWN_DOCUMENTS.map((d) => ({ map: d.map, key: ownKey(p.id, d.key), value: values[d.key]! }));
 }
 
 export function buildPolicy(source: DataSource, dailyLimit: number, intent?: LiveIntent): Policy {

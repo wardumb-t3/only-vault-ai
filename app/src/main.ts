@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  OWN_DOCUMENTS, isHarness, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -424,9 +424,9 @@ async function main() {
         return;
       }
       at("filling your vault", "Filling your vault with sample data");
-      // The sample documents go into the user's own maps, so the vault is truly theirs to manage.
+      // Every persona's sample documents go into the user's own maps once; the vault reads the selected one.
       await session.ensureOwnMaps(cfg);
-      await session.writeOwnDocuments(sampleEntries(p));
+      await loadAllSamples();
       await session.setPolicy(cfg, ownMapsPolicy(p.id, RECOMMENDED.dailyLimit, live));
       const active = (await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name);
       const wanted = checksForIntent(live, p);
@@ -631,20 +631,25 @@ async function main() {
     if (!p || !session) return;
     const docs = [...sampleDocuments(p, "passport"), ...sampleDocuments(p, "finance").filter((d) => d.kind !== "passport"), ...sampleDocuments(p, "health")];
     const own = policy?.own_maps === true;
-    const onFile = own ? await session.ownDocumentsOnFile() : null;
+    const onFile = own ? await session.ownDocumentsOnFile(policy?.sample) : null;
     let shown = 0;
     for (const d of docs) {
       const where = OWN_DOCUMENTS.find((o) => o.kind === d.kind)!;
       if (onFile && !onFile.has(`${where.map}/${where.key}`)) continue;
       shown++;
-      box.append(docCard(d, own ? () => void removeDocument(d.title, where.map, where.key) : undefined));
+      box.append(docCard(d, own ? () => void removeDocument(d.title, where.map, ownKey(policy?.sample, where.key)) : undefined));
     }
-    if (!shown) box.append(el("p", { className: "hint", textContent: "Your vault is empty. Pick a persona below to load sample documents." }));
+    if (!shown) box.append(el("p", { className: "hint", textContent: "Your vault is empty." }));
+    if (own && policy?.sample && shown < docs.length) {
+      const restore = el("button", { className: "small secondary", type: "button", textContent: `Restore ${p.label.split(": ")[0]}'s sample documents` });
+      restore.addEventListener("click", () => void restoreSample(p));
+      box.append(restore);
+    }
     if (!own) box.append(el("p", { className: "hint", textContent: "To remove documents one by one, pick a persona below: it moves your vault to the new layout." }));
   }
 
   async function removeDocument(title: string, map: string, key: string) {
-    if (!confirm(`Remove your ${title.toLowerCase()} from your vault? Your AIs won't get answers that need it. You can load sample documents again by picking a persona.`)) return;
+    if (!confirm(`Remove your ${title.toLowerCase()} from your vault? Your AIs won't get answers that need it. You can restore the sample documents afterwards.`)) return;
     try {
       say(`Removing your ${title.toLowerCase()}…`);
       await session!.writeOwnDocuments([{ map, key, value: "" }]);
@@ -665,9 +670,12 @@ async function main() {
     if (!p || !session || !managePolicy) return;
     try {
       say(`Switching to ${p.label.split(": ")[0]}…`);
-      // Always into the user's own maps; a vault set up before them moves over here.
-      await session.ensureOwnMaps(cfg);
-      await session.writeOwnDocuments(sampleEntries(p));
+      // Usually one call: the documents are already there, the vault just reads another persona's.
+      // A vault set up before the own maps moves over here, once.
+      if (managePolicy.own_maps !== true) {
+        await session.ensureOwnMaps(cfg);
+        await loadAllSamples();
+      }
       await session.setPolicy(cfg, ownMapsPolicy(id, managePolicy.daily_limit, managePolicy.intent));
       const { checks } = await session.getPolicy(cfg);
       const residence = checks.filter((c) => c.status === "active" && /^lives-in-[a-z]{3}$/.test(c.name)).map((c) => c.name);
@@ -683,6 +691,24 @@ async function main() {
     } catch (err) {
       const msg = (err as Error).message;
       say(`Couldn't switch: ${msg}.${errorHint(msg)}`, true);
+    }
+  }
+
+  /** Loads every persona's sample documents into the user's own maps, once. Documents removed since stay removed. */
+  async function loadAllSamples() {
+    if (await session!.sampleLoaded(personas[0]!.id)) return;
+    await session!.writeOwnDocuments(personas.flatMap((x) => sampleEntries(x)));
+  }
+
+  /** Puts one persona's sample documents back, including any removed. */
+  async function restoreSample(p: Persona) {
+    try {
+      say(`Restoring ${p.label.split(": ")[0]}'s sample documents…`);
+      await session!.writeOwnDocuments(sampleEntries(p));
+      say("Restored.");
+      await loadManage();
+    } catch (err) {
+      say(`Couldn't restore them: ${(err as Error).message}`, true);
     }
   }
 

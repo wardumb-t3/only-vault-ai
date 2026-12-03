@@ -6,7 +6,7 @@
 // TDX attestation before trusting it.
 import type * as T3n from "@terminal3/t3n-sdk";
 import {
-  OWN_DOCUMENTS, OWN_MAPS, agentGrantPlan, agentName, isVaultAgentName, vaultKeyGrantees, vaultKeys, vaultReadGrants,
+  OWN_DOCUMENTS, OWN_MAPS, agentGrantPlan, ownKey, agentName, isVaultAgentName, vaultKeyGrantees, vaultKeys, vaultReadGrants,
   type AppConfig, type Check, type CheckView, type Harness, type Policy, type VaultKey,
 } from "./flow.ts";
 
@@ -122,14 +122,20 @@ export class Session {
     for (const e of entries) await this.tenant().maps.entrySet(e.map, e.key, e.value);
   }
 
-  /** Which documents are in the user's own maps: map/key pairs with something in them. */
-  async ownDocumentsOnFile(): Promise<Set<string>> {
+  /** Which of a persona's documents are in the user's own maps, as map/key pairs (unprefixed keys). */
+  async ownDocumentsOnFile(sample?: string): Promise<Set<string>> {
     const on = new Set<string>();
     for (const d of OWN_DOCUMENTS) {
-      const v = await this.tenant().maps.entryGet(d.map, d.key).catch(() => null);
+      const v = await this.tenant().maps.entryGet(d.map, ownKey(sample, d.key)).catch(() => null);
       if (v) on.add(`${d.map}/${d.key}`);
     }
     return on;
+  }
+
+  /** Whether a persona's documents were ever loaded. A removed document reads as "", never loaded as null. */
+  async sampleLoaded(sample: string): Promise<boolean> {
+    const v = await this.tenant().maps.entryGet("identity", ownKey(sample, "passport")).catch(() => null);
+    return v !== null;
   }
 
   async delegationGrants(): Promise<{ grantee: string; contract_id: string; function?: string }[]> {

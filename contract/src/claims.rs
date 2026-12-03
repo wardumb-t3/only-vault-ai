@@ -110,6 +110,16 @@ impl Policy {
 /// The user's own maps and the one entry each document lives in. A map is
 /// the unit of access, so each kind of data can be granted (and deleted) on
 /// its own; an entry is one document, so each can be removed on its own.
+/// The entry key a document is read from. Sample data keeps every persona
+/// side by side (`alex/passport`), and the vault reads only the selected one;
+/// a user's own documents have no prefix.
+pub fn own_key(sample: Option<&str>, key: &str) -> String {
+    match sample {
+        Some(persona) => format!("{persona}/{key}"),
+        None => key.to_string(),
+    }
+}
+
 pub const OWN_DOCUMENTS: &[(&str, &str)] = &[
     ("identity", "passport"),
     ("finance", "bill"),

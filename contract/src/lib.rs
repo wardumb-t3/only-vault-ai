@@ -20,8 +20,8 @@
 
 extern crate alloc;
 
-/// Documents in the user's own maps, one entry each. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.7.0";
+/// Every sample persona side by side in the user's own maps; the vault reads the selected one. MINOR while 0.x; MAJOR on a breaking change after 1.0.
+pub const CONTRACT_VERSION: &str = "0.8.0";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -115,6 +115,7 @@ mod vault {
         if policy.own_maps == Some(true) {
             let mut entries = Vec::new();
             for (tail, key) in claims::OWN_DOCUMENTS {
+                let key = claims::own_key(policy.sample.as_deref(), key);
                 match kv_store::get(&format!("z:{user}:{tail}"), key.as_bytes()) {
                     Ok(Some(entry)) => entries.push(entry),
                     Ok(None) => {}
