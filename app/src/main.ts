@@ -452,7 +452,9 @@ async function main() {
       // Every persona's sample documents go into the user's own maps once; the vault reads the selected one.
       await session.ensureOwnMaps(cfg);
       await loadAllSamples();
-      await session.setPolicy(cfg, ownMapsPolicy(p.id, RECOMMENDED.dailyLimit, live, personaAbout(p, live)));
+      // Connecting another AI keeps the limit the user already chose.
+      const limit = (await session.getPolicy(cfg)).policy?.daily_limit ?? RECOMMENDED.dailyLimit;
+      await session.setPolicy(cfg, ownMapsPolicy(p.id, limit, live, personaAbout(p, live)));
       const active = (await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name);
       const wanted = checksForIntent(live, p);
       at("choosing what your AI may ask", "Choosing what your AI may ask");

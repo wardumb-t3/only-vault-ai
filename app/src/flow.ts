@@ -113,7 +113,7 @@ export const TITLES = ["mr", "ms", "mrs", "miss", "dr"] as const;
 export const AGE_CHOICES = [18, 21] as const;
 
 /** What a user gets without opening Advanced: the most common vault uses, nothing more. */
-export const RECOMMENDED = { ages: [18], passportValidity: true, dailyLimit: 20 } as const;
+export const RECOMMENDED = { ages: [18], passportValidity: true, dailyLimit: 100 } as const;
 
 export type Choices = { ages: readonly number[]; passportValidity: boolean; dailyLimit: number };
 
@@ -377,7 +377,7 @@ export function describePolicy(c: Choices, who = "Your AI"): string {
     ? `${who} may ask: ${parts.join(" · ")} (up to ${c.dailyLimit} questions a day). It can suggest other checks; you approve each one.`
     : `${who} may not ask anything until you approve a check it suggests.`;
 }
-export const DEFAULT_DAILY_LIMIT = 20;
+export const DEFAULT_DAILY_LIMIT = 100;
 
 /** The Private Doc Scanner. Terminal 3's hosted copy by default; set VITE_SCANNER_URL at build time to use your own. */
 export const SCANNER_URL: string =
