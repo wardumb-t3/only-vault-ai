@@ -693,7 +693,7 @@ export function connectMessage(
     "claude-code": generic,
     minds: [
       `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
-      `If you don't have the "Only Vault AI" skill yet, build it from ${guideUrl(cfg, "minds")} word for word (it uses HTTP_Execute and TENET_Update; check your tools for both before saying either is missing). I'll give you the key separately; never ask for it again or repeat it.`,
+      `If you don't have the "Only Vault AI" skill yet, build it from ${guideUrl(cfg, "minds")} word for word (it uses HTTP_Execute and TENET_Update; check your tools for both before saying either is missing). If you don't have both, tell me "This Mind can't use Only Vault AI yet: it needs HTTP_Execute and TENET_Update", and don't ask for the key. Otherwise I'll give you the key separately; never ask for it again or repeat it.`,
     ],
     muse: [
       `Create a custom connector called "Only Vault AI" so you can use my private data without ever seeing it; ${what}.`,

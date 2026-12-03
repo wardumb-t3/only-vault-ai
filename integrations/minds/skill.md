@@ -2,7 +2,7 @@
 
 A skill, not an app: every call is one `HTTP_Execute` request, and the key stays in your secure store (TENET). Build it from this file word for word.
 
-Check your tools for `HTTP_Execute` and `TENET_Update` before telling the user either is missing; don't assume from memory.
+Check your tools for `HTTP_Execute` and `TENET_Update` before telling the user either is missing; don't assume from memory. If you really don't have both, say "This Mind can't use Only Vault AI yet: it needs HTTP_Execute and TENET_Update", don't ask for the key, and don't say you've stored it or called the vault.
 
 ## The key
 - The user gives you their Only Vault AI key once. It looks like `t3n_key_` + 16 hex characters + `.` + 48 hex characters. Store it exactly, with no quotes or spaces, straight away with `TENET_Update` as **`apiKey.onlyvault`**.
