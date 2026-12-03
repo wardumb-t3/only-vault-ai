@@ -1,6 +1,6 @@
 // Copies the AI guides from ../integrations into public/guides, so the page
 // serves them at /guides/*.md for an AI to read from one link.
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const out = new URL("../public/guides/", import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -12,3 +12,10 @@ for (const [from, to] of [
   ["../../integrations/local-agent/guide.md", "local-agent.md"],
   ["../../integrations/chatgpt/guide.md", "chatgpt.md"],
 ]) copyFileSync(new URL(from, import.meta.url), new URL(to, out));
+
+// Grok Bot's guide is its setup on top of the any-AI guide, so the calls and rules have one source.
+const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+writeFileSync(
+  new URL("grok-bot.md", out),
+  `${read("../../integrations/grok-bot/guide.md").trimEnd()}\n\n---\n\n${read("../../integrations/any-ai/guide.md")}`,
+);

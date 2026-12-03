@@ -251,7 +251,7 @@ details.box:not([open]) > summary { margin: 0; }
 
 /* AI icons: a pastel tile each */
 .badge { font-size: 1.15rem; background: var(--soft); color: var(--fg); }
-.b-minds { background: #efe9ff; } .b-muse { background: #ffe9f1; } .b-chatgpt { background: #e6f6ee; } .b-n8n { background: #ffeee6; }
+.b-minds { background: #efe9ff; } .b-muse { background: #ffe9f1; } .b-grok-bot { background: #e9eef5; } .b-chatgpt { background: #e6f6ee; } .b-n8n { background: #ffeee6; }
 .b-openclaw { background: #ffe8e6; } .b-hermes { background: #e8f0ff; } .b-claude-code { background: #f7eee6; } .b-other { background: #eef0f4; }
 label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 .badge.big { width: 44px; height: 44px; border-radius: 15px; font-size: 1.4rem; }

@@ -50,7 +50,7 @@ function download(name: string, data: BlobPart, type: string) {
 
 /** A friendly icon per AI, on the AI cards and the manage page. */
 const AI_ICONS: Record<string, string> = {
-  minds: "🧠", muse: "🎨", chatgpt: "💬", n8n: "🔗", openclaw: "🦞", hermes: "🪽", "claude-code": "⌨️", other: "🤖",
+  minds: "🧠", muse: "🎨", "grok-bot": "🛰️", chatgpt: "💬", n8n: "🔗", openclaw: "🦞", hermes: "🪽", "claude-code": "⌨️", other: "🤖",
   zapier: "⚡", "claude-app": "✳️", gemini: "✨", perplexity: "🔎", grok: "🌀",
 };
 
@@ -568,6 +568,10 @@ async function main() {
       b.append("Send your Mind its Access Key with this message, in the same chat:");
       keyMsg = `Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: ${key}`;
       note = "Delete that message once your Mind says it's saved.";
+    } else if (h === "grok-bot") {
+      a.append("Paste the brief below into a chat with your Bot. It saves Only Vault AI as a skill.");
+      b.append("When your Bot shows a secure secret card, paste this Access Key there, not the chat:");
+      note = "Grok Bot support is in beta. If your Bot later says the key is missing, give it again through the secure card.";
     } else if (h === "muse") {
       a.append("Paste the brief below for Muse to set up your vault.");
       b.append("When Muse asks for its Access Key, paste this into its secure credential field, not the chat:");

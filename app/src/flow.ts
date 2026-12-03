@@ -28,7 +28,7 @@ export interface AppConfig {
  * The AIs the setup page can connect today. "other" (any AI that can make an
  * HTTP call) has no card; it stays for keys made before the page listed AIs.
  */
-export const HARNESSES = ["minds", "muse", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "other"] as const;
+export const HARNESSES = ["minds", "muse", "grok-bot", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "other"] as const;
 export type Harness = (typeof HARNESSES)[number];
 export const isHarness = (s: string | null | undefined): s is Harness => (HARNESSES as readonly string[]).includes(s ?? "");
 
@@ -58,6 +58,7 @@ export interface AiInfo {
 export const AIS: Record<Harness, AiInfo> = {
   minds: { id: "minds", name: "Minds", who: "your Mind", caption: "hellominds.ai", group: "personal", guide: "minds-skill" },
   muse: { id: "muse", name: "Muse", who: "Muse", caption: "as a custom connector", group: "personal", guide: "muse" },
+  "grok-bot": { id: "grok-bot", name: "Grok Bot", who: "your Bot", caption: "as a skill (beta)", group: "personal", guide: "grok-bot" },
   chatgpt: { id: "chatgpt", name: "ChatGPT", who: "your GPT", caption: "as your own private GPT", group: "personal", guide: "chatgpt", kit: "gpt" },
   n8n: { id: "n8n", name: "n8n", who: "your workflow", caption: "a ready-made AI Agent workflow", group: "automation", guide: "n8n", kit: "n8n" },
   openclaw: { id: "openclaw", name: "OpenClaw", who: "OpenClaw", caption: "as a skill", group: "computer", guide: "local-agent", kit: "skill" },
@@ -73,7 +74,7 @@ export const SOON: SoonInfo[] = [
   { id: "claude-app", name: "Claude app", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
   { id: "gemini", name: "Gemini", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
   { id: "perplexity", name: "Perplexity", group: "soon", why: "Perplexity connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
-  { id: "grok", name: "Grok", group: "soon", why: "Grok has no way to keep a private key for a service yet." },
+  { id: "grok", name: "Grok", group: "soon", why: "The Grok app connects to services only through MCP connectors. Grok Bot works today: pick it above." },
 ];
 export const isSoon = (s: string | null | undefined) => SOON.some((x) => x.id === s);
 
@@ -694,6 +695,11 @@ export function connectMessage(
     minds: [
       `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
       `If you don't have the "Only Vault AI" skill yet, build it from ${guideUrl(cfg, "minds")} word for word (it uses HTTP_Execute and TENET_Update; check your tools for both before saying either is missing). If you don't have both, tell me "This Mind can't use Only Vault AI yet: it needs HTTP_Execute and TENET_Update", and don't ask for the key. Otherwise I'll give you the key separately; never ask for it again or repeat it.`,
+    ],
+    "grok-bot": [
+      `Save a skill called "Only Vault AI" so you can use my private data without ever seeing it; ${what}.`,
+      `Read its guide and put all of it in the skill, with the settings below: ${guideUrl(cfg, "grok-bot")}`,
+      `Ask me for the Access Key with a secure secret card named ONLY_VAULT_KEY, never in chat.`,
     ],
     muse: [
       `Create a custom connector called "Only Vault AI" so you can use my private data without ever seeing it; ${what}.`,

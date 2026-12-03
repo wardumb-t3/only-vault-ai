@@ -70,7 +70,8 @@ test("each AI gets its own guide and the same settings, never a key", () => {
   assert.equal(guideUrl(cfg, "minds"), "https://app.example/guides/minds-skill.md");
   assert.equal(guideUrl(cfg, "muse"), "https://app.example/guides/muse.md");
   assert.equal(guideUrl(cfg, "other"), "https://app.example/guides/any-ai.md");
-  for (const h of ["minds", "muse", "other"]) {
+  assert.equal(guideUrl(cfg, "grok-bot"), "https://app.example/guides/grok-bot.md");
+  for (const h of ["minds", "muse", "grok-bot", "other"]) {
     const m = connectMessage(cfg, h, "did:t3n:user", "did:t3n:agent", true, scan);
     assert.match(m, /vault_contract_id: z:op:only-vault-ai/);
     assert.match(m, /manage_url: https:\/\/app.example\/\?manage/);
@@ -78,6 +79,9 @@ test("each AI gets its own guide and the same settings, never a key", () => {
   }
   assert.match(connectMessage(cfg, "muse", "d", "a", false, alex), /custom connector called "Only Vault AI"/);
   assert.match(connectMessage(cfg, "minds", "d", "a", false, alex), /HTTP_Execute and TENET/);
+  const grok = connectMessage(cfg, "grok-bot", "d", "a", false, alex);
+  assert.match(grok, /skill called "Only Vault AI"/);
+  assert.match(grok, /secure secret card named ONLY_VAULT_KEY/);
 });
 
 test("a persona's flights need no scan reference; a scan's do", () => {

@@ -6,7 +6,7 @@ Your AI needs to know things about you to act for you: your age, your nationalit
 
 Only Vault AI keeps your data sealed in your own Terminal 3 vault, inside a hardware enclave. Your AI only ever gets answers to questions you've approved, like "yes, over 18", or results, like a booking reference. It never sees or touches the data itself, so it can't read it, keep it or leak it.
 
-It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, or agents on your computer (**OpenClaw**, **Hermes Agent**, **Claude Code**). Connect as many as you like: each gets its own key.
+It works with **Minds**, **Muse**, **Grok Bot** (beta), **ChatGPT** (as your own GPT), **n8n**, or agents on your computer (**OpenClaw**, **Hermes Agent**, **Claude Code**). Connect as many as you like: each gets its own key.
 
 > **Testnet preview.** Test with sample data only. Keen to bring this to production? Email devrel@terminal3.io. Try it at [onlyvault.72-60-43-195.sslip.io](https://onlyvault.72-60-43-195.sslip.io/).
 
@@ -61,6 +61,7 @@ It works with **Minds**, **Muse**, **ChatGPT** (as your own GPT), **n8n**, or ag
 |---|---|---|
 | **Minds** | A skill using `HTTP_Execute`; the key in the Mind's secure store | [integrations/minds](integrations/minds/) |
 | **Muse** | A custom connector; the key in Muse's secure credential field | [integrations/muse](integrations/muse/) |
+| **Grok Bot** (beta) | A skill; the key in Grok Bot's secure secret card, called from the Bot's command line | [integrations/grok-bot](integrations/grok-bot/) |
 | **ChatGPT** | Your own private GPT with one action; the key as the action's API key. The page gives you its instructions and action schema | [integrations/chatgpt](integrations/chatgpt/guide.md) |
 | **n8n** | A ready-made AI Agent workflow; the key in an n8n Header Auth credential. The page gives you the workflow with your settings filled in | [integrations/n8n](integrations/n8n/guide.md) |
 | **OpenClaw, Hermes Agent, Claude Code** | A skill folder (`SKILL.md` and a call script); the key in an environment variable. The page gives you the folder as a zip | [integrations/local-agent](integrations/local-agent/guide.md) |
@@ -76,7 +77,7 @@ The setup page also lists AIs that can't hold a private key yet (Zapier, the Cla
 | [contract/](contract/) | The `only-vault-ai` Terminal 3 tenant contract (Rust → WASM): named checks, proposals, approvals and the limits. `cargo test` covers the limits and that no output ever carries a passport value |
 | [app/](app/) | The setup page, the per-AI downloads (built in the browser, never holding the key), and a small server for running it on a VPS ([deploy guide](app/deploy/README.md)) or Vercel. The server holds no secrets |
 | [setup/](setup/) | One-time operator script: registers the contract (a build is committed, with its sha256) and seals the sample personas |
-| [integrations/](integrations/) | Guides for Minds, Muse, ChatGPT, n8n, agents on your computer, and any AI |
+| [integrations/](integrations/) | Guides for Minds, Muse, Grok Bot, ChatGPT, n8n, agents on your computer, and any AI |
 | [docs/](docs/) | The connectors design (sending data to a service from the enclave) and a skill for writing new Terminal 3 contracts |
 
 Flight booking reuses the [safe-flight-booking-muse](https://github.com/wardumb-t3/safe-flight-booking-muse) contract and pay server.
