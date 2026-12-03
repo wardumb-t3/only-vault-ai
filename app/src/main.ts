@@ -550,6 +550,15 @@ async function main() {
    * Step 2 in two parts: the brief that sets the vault up in the AI, then the
    * Access Key, ready to copy in the form that AI takes it.
    */
+  // Claude Code runs on the user's computer or in a cloud session; the key goes somewhere different in each.
+  let claudeWhere: "local" | "web" = "local";
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("#where-box button")) {
+    btn.addEventListener("click", () => {
+      claudeWhere = btn.dataset.where === "web" ? "web" : "local";
+      for (const x of document.querySelectorAll<HTMLButtonElement>("#where-box button")) x.setAttribute("aria-pressed", String(x === btn));
+      if (connected) doneSteps(connected.harness, false);
+    });
+  }
   function doneSteps(h: Harness, sent: boolean) {
     const name = AIS[h].name;
     const key = $("agent-key").textContent ?? "";
@@ -561,6 +570,8 @@ async function main() {
     $("brief-title").textContent = `Brief for ${name} (not secret)`;
     let keyMsg = key;
     let note = "";
+    const steps: (string | Node)[][] = [];
+    $("where-box").hidden = h !== "claude-code";
     if (h === "minds") {
       a.append(sent
         ? `We've sent your Mind the brief below, in a conversation called "${conversationAlias(mindId)}". Talk to it somewhere else? Paste it there too.`
@@ -575,6 +586,16 @@ async function main() {
     } else if (h === "muse") {
       a.append("Paste the brief below for Muse to set up your vault.");
       b.append("When Muse asks for its Access Key, paste this into its secure credential field, not the chat:");
+    } else if (h === "claude-code" && claudeWhere === "web") {
+      a.append("Paste the brief below at the start of a Claude Code session. A cloud session is temporary, so paste it again in each new session where you want it.");
+      b.append("Save the Access Key in your environment's settings, not the chat:");
+      const host = new URL(cfg.node_url).host;
+      steps.push(
+        ["In your Claude Code session, open the environment menu in the title bar, then ", el("strong", { textContent: "Edit" }), ". Use an environment only you use."],
+        ["Under ", el("strong", { textContent: "Network secrets" }), ", add one with host ", el("code", { textContent: host }), ", header ", el("code", { textContent: "X-T3N-Api-Key" }), ", no prefix, and the Access Key below as its value."],
+        ["Start a new session in that environment, and paste the brief."],
+      );
+      note = "Claude Code never sees the key: the environment adds it to each call to Terminal 3.";
     } else if (AIS[h].group === "computer") {
       a.append(`Paste the brief below into ${name}. It sets up Only Vault AI as a skill.`);
       b.append("In a terminal, not the chat, add this line to your shell profile (~/.zshrc or ~/.bashrc), then restart ", name, ":");
@@ -591,6 +612,10 @@ async function main() {
     $("settings-box").hidden = !!AIS[h].kit;
     // Where Muse takes the key, as it looks in Muse.
     $("give-b-shots").hidden = h !== "muse";
+    const list = $("give-b-steps");
+    list.textContent = "";
+    for (const st of steps) { const li = el("li"); li.append(...st); list.append(li); }
+    list.hidden = !steps.length;
     $("keymsg").textContent = keyMsg;
     $("give-b-note").textContent = note;
     $("give-b-note").hidden = !note;

@@ -244,6 +244,10 @@ ol.substeps { list-style: none; counter-reset: sub; margin: 8px 0 0; padding: 0;
 ol.substeps > li { counter-increment: sub; position: relative; padding: 0 0 14px 30px; }
 ol.substeps > li::before { content: counter(sub, lower-alpha); position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: .72rem; font-weight: 600; }
 ol.substeps > li > p { margin: 0 0 8px; }
+.seg { display: inline-flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+ol.web-steps { margin: 0 0 10px; padding-left: 20px; }
+ol.web-steps li { margin: 0 0 6px; }
 .box { margin: 0; padding: 10px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); }
 .box pre { margin: 0 0 8px; max-height: 260px; overflow: auto; }
 details.box > summary { margin: 0 0 6px; }

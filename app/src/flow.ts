@@ -689,7 +689,7 @@ export function connectMessage(
   const local = [
     `Set up a skill called "only-vault-ai" so you can use my private data without ever seeing it; ${what}.`,
     `Read its guide and follow it: ${guideUrl(cfg, harness)}`,
-    `The key is in the ONLY_VAULT_KEY environment variable, which I set myself. Never ask for it in chat.`,
+    `I set the key myself, outside this chat, as the guide describes. Never ask for it in chat.`,
   ];
   const intro: Record<Harness, string[]> = {
     chatgpt: generic,

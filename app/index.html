@@ -114,7 +114,12 @@
               </div>
             </li>
             <li>
+              <div id="where-box" class="seg" role="group" aria-label="Where you use it" hidden>
+                <button type="button" class="small secondary" data-where="local" aria-pressed="true">On my computer</button>
+                <button type="button" class="small secondary" data-where="web" aria-pressed="false">On the web (claude.ai/code)</button>
+              </div>
               <p id="give-b"></p>
+              <ol id="give-b-steps" class="web-steps" hidden></ol>
               <p class="hint"><strong>This will only be shown ONCE.</strong> Make sure you copy it and keep it somewhere safe. This Access Key gives <span id="key-ai">your AI</span> the right to ask specific questions, and you can take it back at any time.</p>
               <div class="box"><pre id="keymsg"></pre><button id="copy-keymsg" class="small">Copy</button></div>
               <p id="give-b-note" class="hint"></p>
