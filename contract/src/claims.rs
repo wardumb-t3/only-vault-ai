@@ -1211,6 +1211,15 @@ pub fn run_output(
 
 /// Records a run-time value (date, country list, amount) asked of a check this
 /// month. Refuses a new one once the month's allowance is used; repeating one is free.
+/// Sample data is public, so the monthly limits on distinct run-time values only
+/// need to keep a demo from looking unlimited, not to protect anything: they're
+/// raised so people trying it out don't run into them.
+pub const SAMPLE_PARAM_FACTOR: usize = 4;
+
+pub fn param_limit(max: usize, sample: bool) -> usize {
+    if sample { max * SAMPLE_PARAM_FACTOR } else { max }
+}
+
 pub fn note_param(asked: &mut Vec<String>, value: &str, max: usize, kind: Param) -> Result<(), String> {
     if asked.iter().any(|d| d == value) {
         return Ok(());

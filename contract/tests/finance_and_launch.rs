@@ -160,3 +160,10 @@ fn policies_take_an_intent() {
     assert_eq!(parse_policy(br#"{"persona":"alex","daily_limit":20,"intent":"finance"}"#).unwrap().intent.as_deref(), Some("finance"));
     assert!(parse_policy(br#"{"persona":"alex","daily_limit":20,"intent":"pets"}"#).is_err());
 }
+
+#[test]
+fn sample_data_gets_higher_monthly_value_limits() {
+
+    assert_eq!(param_limit(MAX_AMOUNTS_PER_MONTH, false), MAX_AMOUNTS_PER_MONTH);
+    assert_eq!(param_limit(MAX_AMOUNTS_PER_MONTH, true), MAX_AMOUNTS_PER_MONTH * 4);
+}

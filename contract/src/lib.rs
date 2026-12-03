@@ -21,7 +21,7 @@
 extern crate alloc;
 
 /// Every sample persona side by side in the user's own maps; the vault reads the selected one. MINOR while 0.x; MAJOR on a breaking change after 1.0.
-pub const CONTRACT_VERSION: &str = "0.8.0";
+pub const CONTRACT_VERSION: &str = "0.8.1";
 
 wit_bindgen::generate!({
     world: "only-vault-ai",
@@ -285,14 +285,14 @@ mod vault {
                 policy.daily_limit
             ));
         }
+        let data = scanned(&user, &policy)?
+            .ok_or("run-check: no scanned document is readable; the user re-runs setup to scan or reconnect it")?;
         for (kind, value, max) in claims::param_log(&params) {
             let key = claims::param_key(&user, kind, &check.name, day);
             let mut asked: Vec<String> = read(claims::USAGE_MAP_TAIL, &key, "run-time value log")?.unwrap_or_default();
-            claims::note_param(&mut asked, &value, max, kind)?;
+            claims::note_param(&mut asked, &value, claims::param_limit(max, data.sample), kind)?;
             write(claims::USAGE_MAP_TAIL, &key, &asked)?;
         }
-        let data = scanned(&user, &policy)?
-            .ok_or("run-check: no scanned document is readable; the user re-runs setup to scan or reconnect it")?;
         write(claims::USAGE_MAP_TAIL, &claims::usage_key(&user, day), &(used + 1))?;
         let (holds, reason) = claims::run(check, &data, day, &params);
         let details = claims::details(check, &data, &params, day);
