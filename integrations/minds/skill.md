@@ -86,7 +86,7 @@ When the user is travelling, or asks whether they need a visa:
 When the user asks whether they're eligible for offers:
 1. Find each offer's rules: minimum age, where you must live, minimum yearly income, how recent the proof of address must be.
 2. Run `over-21`, `lives-in-<country>` and `address-proof-recent` once each, and reuse the answers across offers.
-3. For each offer's income rule, run `income-at-least` with its yearly `amount` and `currency`.
+3. For each offer's income rule, run `income-at-least` with its yearly `amount` and `currency`. Use the currency the user is paid in, from "About the user" in the settings: convert an offer's minimum into it at today's rate if needed. If a check says the statements are in a different currency, the user's vault data has changed since you were set up: ask them to paste the brief again from the manage page.
 4. Tell the user which offers they qualify for, naming the providers. If an answer is `null` because the income is too close to tell, say you can't tell for that offer.
 5. **"How much could I borrow?"** Reuse the income answers you have, and if needed ask one more amount 10,000 higher, to find the income's 10,000 band. Apply the lender's usual rule (for example 4.5 times yearly income) to both ends and give a range: "About SGD 315,000 to 360,000." The vault allows 5 different amounts a month, so plan them.
 

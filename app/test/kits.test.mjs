@@ -187,7 +187,7 @@ test("health is a live kind of data with its own questions and sample records", 
   assert.match(answers[3].q, /^Weekly check/);
   const { personaAbout, settingsBlock } = await import("../src/flow.ts");
   assert.equal(personaAbout(alex, "health"), "your child is Mia, 17 months old");
-  assert.equal(personaAbout(alex, "finance"), "you live in Singapore");
+  assert.equal(personaAbout(alex, "finance"), "you live in Singapore and are paid in SGD, so ask about income in SGD");
   assert.ok(gptInstructions(settings("chatgpt", true, scan)).includes("vaccine-due-soon"));
 });
 

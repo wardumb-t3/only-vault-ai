@@ -754,8 +754,12 @@ async function main() {
       }
       if (cfg.flight) await session.saveTraveller(cfg, personaTraveller(p)).catch(() => { /* flights not set up */ });
       store.set("persona", id);
-      say(`Done. Your vault now holds ${p.label.split(": ")[0]}'s sample data. Open Settings on each AI and paste the brief again, so it knows the new details.`);
+      say("");
       await loadManage();
+      // Each AI was told the old persona's details (where they live, their currency, their child), so it needs the new brief.
+      const note = $("m-switched");
+      note.textContent = `Your vault now holds ${p.label.split(": ")[0]}'s sample data. Your AIs still know the old details: on each AI below, press ⚙️ Settings and paste the brief into it again.`;
+      note.hidden = false;
     } catch (err) {
       const msg = (err as Error).message;
       say(`Couldn't switch: ${msg}.${errorHint(msg)}`, true);

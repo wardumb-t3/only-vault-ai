@@ -420,7 +420,9 @@ export type DataSource = { kind: "scan"; requestId: string } | { kind: "persona"
 export function personaAbout(p: Persona | undefined, intent: LiveIntent | undefined): string | undefined {
   if (!p) return undefined;
   if (intent === "health" && p.health) return `your child is ${p.health.child_name}, ${childAge(p.health)} old`;
-  if (intent === "finance") return `you live in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country}`;
+  if (intent === "finance") {
+    return `you live in ${PLACE_NAMES[p.bills.residence_country] ?? p.bills.residence_country} and are paid in ${p.bills.income_currency}, so ask about income in ${p.bills.income_currency}`;
+  }
   return undefined;
 }
 
