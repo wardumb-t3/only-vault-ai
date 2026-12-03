@@ -15,7 +15,7 @@ In it, write `SKILL.md`: front matter with `name: only-vault-ai` and a `descript
 
 ## 2. The Access Key
 - On the user's computer, they set it themselves, in the `ONLY_VAULT_KEY` environment variable. (On the web, see below.) Never ask for it in chat, and never set it for them.
-- If it's empty, ask them to add `export ONLY_VAULT_KEY='<your Access Key>'` to their shell profile (`~/.zshrc` or `~/.bashrc`) in a terminal, then restart you.
+- If it's empty, ask them to copy the ready command from the setup page's key step again (or run `echo "export ONLY_VAULT_KEY='<your Access Key>'" >> ~/.zshrc` in the Terminal app themselves), then restart you. On Windows: `setx ONLY_VAULT_KEY "<your Access Key>"` in PowerShell.
 - If the user pastes the key into chat, don't use it or repeat it. Ask them to delete that message and set the variable instead.
 - Never print the key, echo it, or write it into a file, a command, the skill or your memory.
 

@@ -598,8 +598,9 @@ async function main() {
       note = "Claude Code never sees the key: the environment adds it to each call to Terminal 3.";
     } else if (AIS[h].group === "computer") {
       a.append(`Paste the brief below into ${name}. It sets up Only Vault AI as a skill.`);
-      b.append("In a terminal, not the chat, add this line to your shell profile (~/.zshrc or ~/.bashrc), then restart ", name, ":");
-      keyMsg = `export ONLY_VAULT_KEY='${key}'`;
+      b.append("Open the Terminal app, paste this and press Enter. Then restart ", name, ". It saves the key on your computer, never in the chat:");
+      keyMsg = `echo "export ONLY_VAULT_KEY='${key}'" >> ~/.zshrc`;
+      note = "Using bash instead of zsh? Change ~/.zshrc to ~/.bashrc. On Windows, run setx ONLY_VAULT_KEY \"<your Access Key>\" in PowerShell instead.";
     } else if (AIS[h].kit) {
       a.append("Download the file below and follow ", guide, ". Your settings are already in it.");
       const where = AIS[h].kit === "n8n" ? "the Value of the Header Auth credential" : "the action's API key";
