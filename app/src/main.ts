@@ -583,6 +583,8 @@ async function main() {
       a.append("Paste the brief below for your AI to set up your vault, and give it ", guide, ".");
       b.append("Put your AI's Access Key in its secret store. Never in a chat:");
     }
+    // Where Muse takes the key, as it looks in Muse.
+    $("give-b-shots").hidden = h !== "muse";
     $("keymsg").textContent = keyMsg;
     $("give-b-note").textContent = note;
     $("give-b-note").hidden = !note;
