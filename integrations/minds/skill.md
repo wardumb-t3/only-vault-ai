@@ -2,6 +2,8 @@
 
 A skill, not an app: every call is one `HTTP_Execute` request, and the key stays in your secure store (TENET). Build it from this file word for word.
 
+Check your tools for `HTTP_Execute` and `TENET_Update` before telling the user either is missing; don't assume from memory.
+
 ## The key
 - The user gives you their Only Vault AI key once. It looks like `t3n_key_` + 16 hex characters + `.` + 48 hex characters. Store it exactly, with no quotes or spaces, straight away with `TENET_Update` as **`apiKey.onlyvault`**.
 - **Its one use, and a required one:** the `X-T3N-Api-Key` header of your `HTTP_Execute` requests to `{node_url}/api/invoke`. That isn't "taking it out"; it's what the key is for. If `HTTP_Execute` can reference the TENET value directly, use that, so the value isn't written into the conversation.
