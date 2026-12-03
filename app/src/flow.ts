@@ -772,12 +772,18 @@ function financeAnswers(p: Persona, age: number): PreviewAnswer[] {
     { name: "Premier Card", min: hi },
   ];
   const okCards = adult ? cards.filter((c) => earns(c.min)) : [];
-  const notCard = cards.find((c) => !okCards.includes(c));
   const cardsA = !adult
     ? "None yet: these cards are for over-21s."
     : !okCards.length
       ? "None yet: they all need a yearly income."
-      : `You qualify for ${okCards.map((c) => c.name).join(" and ")}.${notCard ? ` Not ${notCard.name}: it needs ${amt(notCard.min)} a year.` : ""}`;
+      : `You qualify for ${okCards.map((c) => c.name).join(" and ")}.`;
+  // A premium card priced just above the person's band, and a similar one they do qualify for.
+  const premier = { name: "Merlion Premier Card", min: hi };
+  const premierA = !okCards.length
+    ? "Not yet: like the others, it needs you to be over 21 with a yearly income."
+    : earns(premier.min)
+      ? "Yes, you qualify for that one too."
+      : `It requires a higher yearly income (${amt(premier.min)}). What about the Rewards Plus Card? It has similar features, and you'd qualify.`;
 
   const lenders = [
     { name: "Merlion Bank", min: lo },
@@ -798,6 +804,11 @@ function financeAnswers(p: Persona, age: number): PreviewAnswer[] {
       q: "Find me the credit cards I'm eligible for.",
       a: cardsA,
       yes: okCards.length ? true : false,
+    },
+    {
+      q: `What about the ${premier.name}?`,
+      a: premierA,
+      yes: okCards.length && earns(premier.min) ? true : okCards.length ? null : false,
     },
     {
       q: "Which mortgage providers would lend to me, and how much?",

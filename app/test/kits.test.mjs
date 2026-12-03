@@ -158,8 +158,9 @@ test("each kind of data gets its own sample answers and questions", async () => 
   const jo = personas.find((p) => p.id === "jo");
   assert.match(previewAnswers("passport", jo, today)[0].a, /Renew it first/, "Jo's passport runs out on 20 Jan 2027");
   const fin = previewAnswers("finance", alex, today);
-  assert.equal(fin[0].a, "You qualify for Everyday Card and Rewards Card. Not Premier Card: it needs SGD 100,000 a year.");
-  assert.match(fin[1].a, /^Merlion Bank and Lion Home Loans would consider you\. About SGD 315,000 to SGD 360,000/);
+  assert.equal(fin[0].a, "You qualify for Everyday Card and Rewards Card.");
+  assert.equal(fin[1].a, "It requires a higher yearly income (SGD 100,000). What about the Rewards Plus Card? It has similar features, and you'd qualify.");
+  assert.match(fin[2].a, /^Merlion Bank and Lion Home Loans would consider you\. About SGD 315,000 to SGD 360,000/);
   const sam = personas.find((p) => p.id === "sam");
   assert.match(previewAnswers("finance", sam, today)[0].a, /over-21s/);
   assert.deepEqual(checksForIntent("passport", alex).map((c) => c.name), ["over-18", "passport-valid-for-trip", "visa-free-entry"]);
