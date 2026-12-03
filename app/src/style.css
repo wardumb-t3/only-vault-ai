@@ -164,6 +164,19 @@ label.intent .emoji { flex: none; display: grid; place-items: center; width: 40p
 .qa .a { align-self: flex-start; max-width: 85%; padding: .55rem .95rem; border-radius: 20px 20px 20px 6px; background: var(--solid); border: 1px solid var(--line); font-size: .88rem; }
 .qa .a.yes::first-letter { color: var(--mint); }
 .qa .a.no::first-letter { color: var(--bad); }
+.personas { margin: 0 0 12px; }
+.personas .hint { margin: 0 0 6px; }
+.persona-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+label.persona-card {
+  position: relative; display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 16px; background: var(--solid); color: var(--fg); font-size: .9rem; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+label.persona-card:hover { box-shadow: var(--shadow); }
+label.persona-card input { position: absolute; opacity: 0; pointer-events: none; }
+label.persona-card:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+label.persona-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.persona-card .face { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--soft); font-size: 1rem; }
+label.persona-card small { line-height: 1.3; }
 details.more { margin-top: 12px; }
 details.more select { margin-top: 8px; }
 

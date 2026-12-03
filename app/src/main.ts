@@ -46,6 +46,9 @@ function download(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+/** A face per sample persona, so the cards are easy to tell apart. */
+const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔", ren: "🧑‍💼" };
+
 const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
 
 /** A sample document, laid out like the real thing. Text only. */
@@ -252,6 +255,25 @@ async function main() {
     box.hidden = false;
   }
 
+  /** One small card per sample persona; picking one redraws the documents and answers. */
+  function personaPicker(): HTMLElement {
+    const wrap = el("div", { className: "personas" });
+    wrap.append(el("p", { className: "hint", textContent: "Try a different persona" }));
+    const grid = el("div", { className: "persona-cards", role: "radiogroup", ariaLabel: "Persona" });
+    for (const p of personas) {
+      const [name, about = ""] = p.label.split(": ");
+      const card = el("label", { className: "persona-card" });
+      const input = el("input", { type: "radio", name: "persona", value: p.id, checked: p.id === persona()!.id });
+      input.addEventListener("change", () => { personaId = p.id; store.set("persona", p.id); renderPreview(); });
+      const text = el("span", { className: "card-text" });
+      text.append(el("strong", { textContent: name }), el("small", { textContent: about }));
+      card.append(input, el("span", { className: "face", textContent: PERSONA_FACES[p.id] ?? "🧑", ariaHidden: "true" }), text);
+      grid.append(card);
+    }
+    wrap.append(grid);
+    return wrap;
+  }
+
   function renderPreview() {
     const box = $("intent-preview");
     box.textContent = "";
@@ -281,26 +303,19 @@ async function main() {
     const who = el("div", { className: "sample" });
     const head = el("div", { className: "sample-head" });
     head.append(
-      el("span", { className: "face", textContent: intent === "health" ? "👧" : "🧑", ariaHidden: "true" }),
+      el("span", { className: "face", textContent: intent === "health" ? "👧" : PERSONA_FACES[persona()!.id] ?? "🧑", ariaHidden: "true" }),
       el("strong", { textContent: sampleTitle(persona()!, intent as LiveIntent) }),
     );
     const stack = el("div", { className: "docs" });
     for (const d of docs) stack.append(docCard(d));
     who.append(head, stack);
-    box.append(el("p", { className: "label", textContent: "Your sample data" }), who);
+    box.append(el("p", { className: "label", textContent: "Your sample data" }));
+    if (live && personas.length > 1 && intent !== "health") box.append(personaPicker());
+    box.append(who);
     box.append(el("p", { className: "label", textContent: `What you could ask ${AIS[harness].who}` }));
     for (const a of answers) box.append(answerRow(a));
     if (live) {
       box.append(el("p", { className: "hint", textContent: "It gets you answers without the AI ever seeing the actual data." }));
-      if (personas.length > 1 && intent !== "health") {
-        const more = el("details", { className: "more" });
-        more.append(el("summary", { textContent: "Try a different persona" }));
-        const sel = el("select", { ariaLabel: "Persona" });
-        for (const p of personas) sel.add(new Option(p.label, p.id, false, p.id === personaId));
-        sel.addEventListener("change", () => { personaId = sel.value; store.set("persona", personaId); renderPreview(); });
-        more.append(sel);
-        box.append(more);
-      }
     }
     box.hidden = false;
   }
