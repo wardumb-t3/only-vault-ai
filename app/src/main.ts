@@ -261,15 +261,20 @@ async function main() {
   }
 
   /** One small card per sample persona; picking one redraws the documents and answers. */
-  function personaPicker(): HTMLElement {
+  function personaPicker(
+    current = persona()!.id,
+    onPick: (id: string) => void = (id) => { personaId = id; store.set("persona", id); renderPreview(); },
+    title = "Try a different persona",
+    group = "persona",
+  ): HTMLElement {
     const wrap = el("div", { className: "personas" });
-    wrap.append(el("p", { className: "hint", textContent: "Try a different persona" }));
+    wrap.append(el("p", { className: "hint", textContent: title }));
     const grid = el("div", { className: "persona-cards", role: "radiogroup", ariaLabel: "Persona" });
     for (const p of personas) {
       const [name, about = ""] = p.label.split(": ");
       const card = el("label", { className: "persona-card" });
-      const input = el("input", { type: "radio", name: "persona", value: p.id, checked: p.id === persona()!.id });
-      input.addEventListener("change", () => { personaId = p.id; store.set("persona", p.id); renderPreview(); });
+      const input = el("input", { type: "radio", name: group, value: p.id, checked: p.id === current });
+      input.addEventListener("change", () => onPick(p.id));
       const text = el("span", { className: "card-text" });
       text.append(el("strong", { textContent: name }), el("small", { textContent: about }));
       card.append(input, el("span", { className: "face", textContent: PERSONA_FACES[p.id] ?? "🧑", ariaHidden: "true" }), text);
@@ -586,15 +591,47 @@ async function main() {
     try {
       const { policy, checks } = await session!.getPolicy(cfg);
       managePolicy = policy;
+      const current = personas.find((x) => x.id === policy?.persona);
       $("m-state").textContent = policy
-        ? `Your vault is set up${policy.persona ? ` with sample data (${policy.persona})` : ""}.`
+        ? current ? `Your vault holds sample data: ${current.label.split(": ")[0]}'s documents.` : "Your vault is set up."
         : "No vault set up on this account yet. Start from the beginning.";
+      const box = $("m-persona");
+      box.textContent = "";
+      if (policy?.persona) box.append(personaPicker(policy.persona, (id) => void switchPersona(id), "Switch persona. Only Alex has a child's health records.", "m-persona"));
       $<HTMLInputElement>("m-limit").value = String(policy?.daily_limit ?? DEFAULT_DAILY_LIMIT);
       renderChecks(checks);
       renderAis(await session!.vaultKeys(cfg));
       launchCta($("m-launch"), policy?.intent ?? "-");
     } catch (err) {
       $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
+    }
+  }
+
+  /**
+   * Swaps the vault's sample data for another persona's, for every connected
+   * AI. The settings keep the limit and the kind of data; a "lives in"
+   * question follows the new persona's country, and flights use their passport.
+   */
+  async function switchPersona(id: string) {
+    const p = personas.find((x) => x.id === id);
+    if (!p || !session || !managePolicy) return;
+    try {
+      say(`Switching to ${p.label.split(": ")[0]}…`);
+      await session.setPolicy(cfg, { ...managePolicy, persona: id });
+      const { checks } = await session.getPolicy(cfg);
+      const residence = checks.filter((c) => c.status === "active" && /^lives-in-[a-z]{3}$/.test(c.name)).map((c) => c.name);
+      if (residence.length) {
+        const wanted = checksForIntent("finance", p).find((c) => c.name.startsWith("lives-in-"))!;
+        for (const name of residence) if (name !== wanted.name) await session.removeCheck(cfg, name);
+        if (!residence.includes(wanted.name)) await session.addCheck(cfg, wanted);
+      }
+      if (cfg.flight) await session.saveTraveller(cfg, personaTraveller(p)).catch(() => { /* flights not set up */ });
+      store.set("persona", id);
+      say(`Done. Your vault now holds ${p.label.split(": ")[0]}'s sample data. Open Settings on each AI and paste the brief again, so it knows the new details.`);
+      await loadManage();
+    } catch (err) {
+      const msg = (err as Error).message;
+      say(`Couldn't switch: ${msg}.${errorHint(msg)}`, true);
     }
   }
 
