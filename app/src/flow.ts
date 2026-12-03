@@ -557,6 +557,8 @@ export const CLAIM_PAGE = "https://www.terminal3.io/claim-page";
 
 /** Credits to give an AI's key from the user's own balance by default; flights use about 100 per search and hold. */
 export const TARGET_AGENT_CREDITS = 1000;
+/** What ＋ Credits moves to an AI's key, when the user has it. */
+export const TOP_UP_CREDITS = 1000;
 /** Never fund below this. */
 export const MIN_AGENT_CREDITS = 100;
 /** Left in the user's own balance for their own calls (sign-in, grants, re-running setup). */

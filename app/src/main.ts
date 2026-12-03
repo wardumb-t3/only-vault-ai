@@ -1,5 +1,5 @@
 import {
-  AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER,
+  AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
   OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
@@ -937,7 +937,7 @@ async function main() {
     tell("Moving credits from your Terminal 3 account…");
     try {
       const credits = await session!.availableCredits();
-      const amount = Math.min(500, Math.floor(credits - KEEP_FOR_USER));
+      const amount = Math.min(TOP_UP_CREDITS, Math.floor(credits - KEEP_FOR_USER));
       if (amount < 1) {
         return tell([
           `Your account has ${Math.floor(credits)} credits, too few to share. Get free test credits on the `,
