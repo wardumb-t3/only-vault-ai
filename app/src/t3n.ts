@@ -113,7 +113,14 @@ export class Session {
       } catch (err) {
         if (!/already.?exists/i.test(String((err as Error).message))) throw err;
       }
-      await tenant.maps.update(tail, { extraReadGrants: vaultReadGrants(cfg, false) as unknown as string[] });
+    }
+    await this.grantOwnMapsRead(cfg);
+  }
+
+  /** Lets the vault contract read the own maps. Each contract version has its own id, so this follows every upgrade. */
+  async grantOwnMapsRead(cfg: AppConfig): Promise<void> {
+    for (const tail of OWN_MAPS) {
+      await this.tenant().maps.update(tail, { extraReadGrants: vaultReadGrants(cfg, false) as unknown as string[] });
     }
   }
 

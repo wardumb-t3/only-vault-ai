@@ -665,6 +665,7 @@ async function main() {
       const { policy, checks } = await session!.getPolicy(cfg);
       managePolicy = policy;
       const current = personas.find((x) => x.id === (policy?.sample ?? policy?.persona));
+      if (policy?.own_maps === true) await followUpgrade(policy, current);
       $("m-state").textContent = policy
         ? "Everything sealed in your vault. Only you see this page: your AIs get answers, never these details."
         : "No vault set up on this account yet. Start from the beginning.";
@@ -683,6 +684,22 @@ async function main() {
     } catch (err) {
       $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
     }
+  }
+
+  /**
+   * After a contract upgrade, re-grants the new version read access to the own
+   * maps (without it the vault reads as empty) and adds the persona details
+   * that vaults set up before 0.10.0 lack. Once per account and contract id.
+   */
+  async function followUpgrade(policy: Policy, current: Persona | undefined) {
+    const mark = `reads:${session!.did}`;
+    if (store.get(mark) === String(cfg.vault.contract_numeric_id)) return;
+    await session!.grantOwnMapsRead(cfg);
+    if (current && !policy.about) {
+      managePolicy = { ...policy, about: personaAbout(current, policy.intent) };
+      await session!.setPolicy(cfg, managePolicy);
+    }
+    store.set(mark, String(cfg.vault.contract_numeric_id));
   }
 
   /**

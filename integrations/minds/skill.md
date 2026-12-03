@@ -42,6 +42,8 @@ The response body is the function's JSON result.
 | `hold-offer` | flight | `{ offer_id, passenger_id, total_amount, total_currency }`, plus `scanner_request_id` if your settings have one | `{ id, pnr, status, total_amount, total_currency, payment_required_by, ticketed, slices }` |
 | `order-status` | flight | `{ order_id }` | same as `hold-offer` |
 
+If `vault-state` returns `ready: false` with nothing `on_file`, don't say the vault is empty or answer from it. Tell the user: "I can't see your documents right now. Please open your manage page once, then ask me again." Give them `manage_url` from the settings. Opening it reconnects the vault after an update.
+
 **Errors:**
 - **HTTP 401 saying "malformed":** the stored key isn't in a valid shape, usually from a bad paste. A key is `t3n_key_`, 16 hex characters, a dot, then 48 hex characters: about 73 characters, one line, no spaces, quotes or `Bearer`. Check what you stored against that (without revealing it), and ask the user to paste it again using the setup page's **Copy key** button.
 - **Any other HTTP 401:** the key is wrong or was revoked. Ask the user to get a fresh key from the setup page: `manage_url` without `?manage`, choosing the same AI. Their approved checks are kept. The manage page itself doesn't issue keys.

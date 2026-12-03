@@ -60,7 +60,7 @@ export function aiRules(s: Settings): string {
     `Build the narrowest check: {"name": "<a-z0-9->", "purpose": "<service>: <rule>", "all": [tests]}, or "any" only when the terms say "either". 1 to 5 tests from: {"age_over": N}, {"nationality_in": ["GB"]}, {"nationality_not_in": ["US"]}, {"passport_valid_on": "YYYY-MM-DD"}, {"passport_valid_for_days": N}, "passport_valid_on_given_date", "nationality_in_given_list" (you give the list when you run it), {"resident_in": ["SG"]}, {"address_proof_within_days": N}, {"income_at_least": {"amount": N, "currency": "SGD"}}, "income_at_least_given" (you give the amount and currency when you run it), "vaccine_due_within_given_days" (days and schedule), "vaccinated_against_given_list" (vaccines), "next_vaccination_given_schedule" (schedule). Call propose-check, tell the user in one line what you'd learn (its "learns"), and send them to the manage page to approve it. Run it only after they say they've approved it. If it's refused as letting you learn too much, don't rephrase it; offer an existing check.`,
     ``,
     `Errors`,
-    `HTTP 401 saying "malformed": the key was stored wrongly; ask the user to paste it again with the setup page's Copy key button. Any other 401: the key was revoked; the user gets a fresh one from the setup page (${s.manage_url.replace(/\?manage$/, "")}), choosing the same AI. HTTP 403 with InsufficientCredit: the key is out of credits; the user tops it up at the manage page. Any other 403: that function isn't granted.`,
+    `HTTP 401 saying "malformed": the key was stored wrongly; the user pastes it again via the setup page's Copy key. Any other 401: the key was revoked; the user gets a fresh one from the setup page (${s.manage_url.replace(/\?manage$/, "")}), choosing the same AI. HTTP 403 with InsufficientCredit: the key is out of credits; the user tops it up at the manage page. Any other 403: that function isn't granted. Empty on_file: user opens the manage page, then asks again.`,
     ...(s.flight
       ? [
           ``,
@@ -74,7 +74,7 @@ export function aiRules(s: Settings): string {
 /** The functions and their input, one line each. */
 export function functionTable(s: Settings): string {
   return [
-    `vault-state {} -> { ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source, about_the_user? (current; wins over settings) }`,
+    `vault-state {} -> { ready, on_file, checks: [{ name, purpose, status, takes, learns }], checks_left_today, source, about_the_user? }`,
     `run-check { "name": "<check>" }, plus what the check takes: "date": "YYYY-MM-DD"; "countries": [ISO codes, at least 10]; "amount": 30000, "currency": "SGD" (yearly); "days": 14; "schedule": [{ vaccine, dose, age_months }]; "vaccines": ["Yellow fever"] -> { check, holds: true/false/null, reason?, details?, source, checks_left_today, launch_offer? }`,
     `propose-check <a check> -> { name, status: "pending", learns, next_step }`,
     `request-launch { "ai": "${s.ai}", "answer": "yes" | "no" } -> { on_priority_list, declined?, message } (only with the user's answer to the launch offer)`,
