@@ -341,3 +341,16 @@ details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top:
   background: var(--solid); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 500; font-size: .92rem; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
+/* A long brief: a faded preview by default, everything on Show all; Copy always copies the whole thing */
+.box-title { margin: 0 0 6px; color: var(--muted); font-size: .86rem; font-weight: 500; }
+.fold .fold-body { position: relative; max-height: 132px; overflow: hidden; border-radius: 12px; }
+.fold .fold-body pre { margin: 0; }
+.fold .fold-body::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 72px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--solid)); }
+.fold.open .fold-body { max-height: none; }
+.fold.open .fold-body::after { display: none; }
+.box-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.link { background: none; border: 0; color: var(--accent); padding: 6px 8px; }
+.link:hover { text-decoration: underline; opacity: 1; }
+.fold.open .fold-body pre { max-height: none; overflow: visible; }

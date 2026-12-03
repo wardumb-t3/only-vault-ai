@@ -111,11 +111,15 @@
             <li>
               <p id="give-a"></p>
               <div id="kit-box" hidden></div>
-              <details id="settings-box" class="box" open>
-                <summary id="brief-title">Brief for your AI (not secret)</summary>
-                <pre id="settings"></pre>
-                <button id="copy-settings" class="small">Copy</button> <button id="dl-settings" class="small secondary">Download settings.json</button>
-              </details>
+              <div id="settings-box" class="box fold">
+                <p class="box-title" id="brief-title">Brief for your AI (not secret)</p>
+                <div class="fold-body"><pre id="settings"></pre></div>
+                <div class="box-actions">
+                  <button id="copy-settings" class="small">Copy</button>
+                  <button id="dl-settings" class="small secondary">Download settings.json</button>
+                  <button class="small link fold-toggle" type="button" aria-expanded="false">Show all</button>
+                </div>
+              </div>
             </li>
             <li>
               <p id="give-b"></p>
@@ -154,8 +158,14 @@
       <div id="m-ais" class="ai-grid"></div>
       <div id="m-settings-box" class="box" hidden>
         <p class="hint"><span id="m-settings-key"></span> Paste these into the chat where you use it if it says it doesn't have them.</p>
-        <pre id="m-settings"></pre>
-        <button id="m-copy-settings" class="small">Copy</button> <button id="m-dl-settings" class="small secondary">Download settings.json</button>
+        <div class="fold">
+          <div class="fold-body"><pre id="m-settings"></pre></div>
+          <div class="box-actions">
+            <button id="m-copy-settings" class="small">Copy</button>
+            <button id="m-dl-settings" class="small secondary">Download settings.json</button>
+            <button class="small link fold-toggle" type="button" aria-expanded="false">Show all</button>
+          </div>
+        </div>
       </div>
     </div>
 

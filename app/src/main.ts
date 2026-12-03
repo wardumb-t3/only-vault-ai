@@ -479,8 +479,6 @@ async function main() {
     $("key-ai").textContent = name;
     doneSteps(harness, sent);
     showKit();
-    // AIs without a download are given the settings by paste, so show them.
-    $<HTMLDetailsElement>("settings-box").open = !AIS[harness].kit;
     const tries = $("try-list");
     tries.textContent = "";
     for (const ex of INTENT_INFO[intent].examples) tries.append(el("li", { textContent: `"${ex}"` }));
@@ -888,6 +886,15 @@ async function main() {
     }
   });
 
+  // Long briefs start as a faded preview; Copy always takes all of it.
+  for (const toggle of document.querySelectorAll<HTMLButtonElement>(".fold-toggle")) {
+    toggle.addEventListener("click", () => {
+      const fold = toggle.closest(".fold")!;
+      const open = fold.classList.toggle("open");
+      toggle.textContent = open ? "Show less" : "Show all";
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+  }
   $("copy-key").addEventListener("click", copy("agent-key", "Access Key"));
   $("copy-keymsg").addEventListener("click", copy("keymsg", "Access Key message"));
   $("copy-settings").addEventListener("click", copy("settings", "Settings"));
