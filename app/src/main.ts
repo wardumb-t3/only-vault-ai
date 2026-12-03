@@ -72,7 +72,6 @@ function answerRow(x: PreviewAnswer): HTMLElement {
     el("span", { className: "q", textContent: x.q }),
     el("span", { className: `a ${x.yes === false ? "no" : "yes"}`, textContent: mark + x.a }),
   );
-  if (x.how) row.append(el("small", { className: "how", textContent: x.how }));
   return row;
 }
 
@@ -295,8 +294,8 @@ async function main() {
       box.append(el("p", { className: "hint", textContent: "It gets the answer, never the details behind it." }));
       if (personas.length > 1 && intent !== "health") {
         const more = el("details", { className: "more" });
-        more.append(el("summary", { textContent: "Try a different sample person" }));
-        const sel = el("select", { ariaLabel: "Sample person" });
+        more.append(el("summary", { textContent: "Try a different persona" }));
+        const sel = el("select", { ariaLabel: "Persona" });
         for (const p of personas) sel.add(new Option(p.label, p.id, false, p.id === personaId));
         sel.addEventListener("change", () => { personaId = sel.value; store.set("persona", personaId); renderPreview(); });
         more.append(sel);

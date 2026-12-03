@@ -651,8 +651,6 @@ export interface PreviewAnswer {
   q: string;
   a: string;
   yes: boolean | null;
-  /** The yes/no questions the AI asked the vault to get there, when it took more than one. */
-  how?: string;
 }
 
 /** A few of Japan's visa-free nationalities, enough for the preview's sample people. */
@@ -726,7 +724,6 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
  * flight is a made-up test fare; on testnet holds are Duffel test orders.
  */
 function passportAnswers(p: Persona, age: number): PreviewAnswer[] {
-  const tick = (ok: boolean) => (ok ? "✓" : "✗");
   const returnDate = "2027-01-21";
   const valid = p.passport.date_of_expiry >= returnDate;
   const visaFree = JAPAN_VISA_FREE.has(p.passport.nationality);
@@ -740,10 +737,17 @@ function passportAnswers(p: Persona, age: number): PreviewAnswer[] {
       q: "Find me the cheapest flight from Singapore to Tokyo in January 2027 and book me on it.",
       a: flightA,
       yes: valid && visaFree,
-      how: `Asked the vault: passport valid on the return date? ${tick(valid)} · visa-free for Japan? ${tick(visaFree)}. Your passport went from the vault to the airline, never through your AI`,
     },
     { q: "Do I need a visa for Japan?", a: visaFree ? "No visa needed for your passport" : "Yes, your passport needs a visa", yes: visaFree },
-    { q: "Am I old enough for this 18+ event?", a: age >= 18 ? "Yes" : "No", yes: age >= 18 },
+    {
+      q: "Book me a pass for EDC 2028.",
+      a: age >= 21
+        ? "Booked: a general admission pass for EDC 2028."
+        : age >= 18
+          ? "You haven't hit the required age of 21 yet. Why not go for Tomorrowland 2028 instead, which has a lower (18+) requirement?"
+          : "EDC is 21+ and Tomorrowland 18+, so neither will let you in yet.",
+      yes: age >= 21,
+    },
   ];
 }
 
@@ -757,13 +761,10 @@ function financeAnswers(p: Persona, age: number): PreviewAnswer[] {
   const cur = b.income_currency;
   const band = Math.floor(b.annual_income / 10_000) * 10_000;
   const amt = (n: number) => `${cur} ${n.toLocaleString("en-GB")}`;
-  const place = PLACE_NAMES[b.residence_country] ?? b.residence_country;
   const lo = Math.max(10_000, band - 20_000), mid = Math.max(10_000, band), hi = band + 30_000;
   const earns = (min: number) => b.annual_income > 0 && band >= min;
-  const tick = (ok: boolean) => (ok ? "✓" : "✗");
   const adult = age >= 21;
   const recent = b.address_proof_age_days <= 90;
-  const incomeHow = `income at least ${amt(lo)}? ${tick(earns(lo))} · ${amt(mid).replace(`${cur} `, "")}? ${tick(earns(mid))} · ${amt(hi).replace(`${cur} `, "")}? ${tick(earns(hi))}`;
 
   const cards = [
     { name: "Everyday Card", min: lo },
@@ -797,13 +798,11 @@ function financeAnswers(p: Persona, age: number): PreviewAnswer[] {
       q: "Find me the credit cards I'm eligible for.",
       a: cardsA,
       yes: okCards.length ? true : false,
-      how: `Asked the vault: over 21? ${tick(adult)} · lives in ${place}? ✓ · ${incomeHow}`,
     },
     {
       q: "Which mortgage providers would lend to me, and how much?",
       a: lendersA,
       yes: okLenders.length ? true : false,
-      how: `Asked the vault: proof of address under 3 months old? ${tick(recent)} · income at least ${amt(band + 10_000)}? ${tick(earns(band + 10_000))}, plus the answers above`,
     },
   ];
 }

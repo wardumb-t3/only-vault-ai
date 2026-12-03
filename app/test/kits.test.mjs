@@ -152,6 +152,9 @@ test("each kind of data gets its own sample answers and questions", async () => 
   const today = new Date("2026-12-02T00:00:00Z");
   assert.deepEqual(previewAnswers("passport", alex, today).map((a) => a.yes), [true, true, true]);
   assert.match(previewAnswers("passport", alex, today)[0].a, /^Cheapest: 14 Jan/);
+  const sam19 = personas.find((p) => p.id === "sam");
+  assert.match(previewAnswers("passport", sam19, today)[2].a, /^You haven't hit the required age of 21 yet\. Why not go for Tomorrowland 2028/);
+  assert.match(previewAnswers("passport", alex, today)[2].a, /^Booked/);
   const jo = personas.find((p) => p.id === "jo");
   assert.match(previewAnswers("passport", jo, today)[0].a, /Renew it first/, "Jo's passport runs out on 20 Jan 2027");
   const fin = previewAnswers("finance", alex, today);
