@@ -12,7 +12,20 @@ import type { Session } from "./t3n.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
-const say = (text: string, bad = false) => { statusEl.textContent = text; statusEl.className = bad ? "bad" : ""; };
+const statusHome = { parent: statusEl.parentElement!, next: statusEl.nextSibling };
+// The manage panel the user last acted in: its result shows there, not at the foot of the page.
+let actedIn: HTMLElement | null = null;
+document.addEventListener("click", (e) => { actedIn = (e.target as Element).closest<HTMLElement>("#s-manage .panel"); }, true);
+const say = (text: string, bad = false) => {
+  statusEl.textContent = text;
+  statusEl.className = bad ? "bad" : "";
+  const where = actedIn?.isConnected && !actedIn.closest("[hidden]") ? actedIn : null;
+  if (where) {
+    if (statusEl.parentElement !== where) where.append(statusEl);
+  } else if (statusEl.parentElement !== statusHome.parent) {
+    statusHome.parent.insertBefore(statusEl, statusHome.next);
+  }
+};
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), props);
 
