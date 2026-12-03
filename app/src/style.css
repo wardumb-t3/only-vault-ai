@@ -54,6 +54,8 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 .top { margin-bottom: 26px; }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-weight: 600; font-size: .95rem; }
 .brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: var(--ink-fg); font-size: .85rem; }
+.brand-link { display: inline-flex; align-items: center; gap: 8px; color: inherit; }
+.brand-link:hover .logo { transform: scale(1.05); }
 .brand .by { color: var(--muted); font-weight: 400; font-size: .82rem; }
 .testnet { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 12px 12px 18px; border-radius: 18px; font-size: .85rem; line-height: 1.5;
   background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(12px); }
