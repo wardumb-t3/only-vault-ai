@@ -107,15 +107,29 @@
         <span class="num">2</span>
         <div>
           <h3 id="give-title">Give it to your AI</h3>
-          <ol id="done-steps" class="plain"></ol>
-          <div id="kit-box" hidden></div>
-          <details id="settings-box"><summary>Settings for your AI (not secret)</summary><pre id="settings"></pre><button id="copy-settings" class="small">Copy</button> <button id="dl-settings" class="small secondary">Download settings.json</button></details>
+          <ol class="substeps">
+            <li>
+              <p id="give-a"></p>
+              <div id="kit-box" hidden></div>
+              <details id="settings-box" class="box" open>
+                <summary id="brief-title">Brief for your AI (not secret)</summary>
+                <pre id="settings"></pre>
+                <button id="copy-settings" class="small">Copy</button> <button id="dl-settings" class="small secondary">Download settings.json</button>
+              </details>
+            </li>
+            <li>
+              <p id="give-b"></p>
+              <div class="box"><pre id="keymsg"></pre><button id="copy-keymsg" class="small">Copy</button></div>
+              <p id="give-b-note" class="hint"></p>
+            </li>
+          </ol>
         </div>
       </div>
       <div class="card-step">
         <span class="num">3</span>
         <div>
           <h3>Ask it something</h3>
+          <p class="hint">Go ahead and ask it some questions! Here are some examples you can try.</p>
           <ul id="try-list" class="try"></ul>
         </div>
       </div>

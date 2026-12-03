@@ -235,3 +235,13 @@ ol.plain li { margin-bottom: 8px; }
 .who summary { cursor: pointer; }
 .who p { text-align: left; }
 .hint strong { color: var(--fg); font-weight: 600; }
+
+/* Step 2's two parts, each with its box to copy from */
+ol.substeps { list-style: none; counter-reset: sub; margin: 8px 0 0; padding: 0; }
+ol.substeps > li { counter-increment: sub; position: relative; padding: 0 0 14px 30px; }
+ol.substeps > li::before { content: counter(sub, lower-alpha); position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: .72rem; font-weight: 600; }
+ol.substeps > li > p { margin: 0 0 8px; }
+.box { margin: 0; padding: 10px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); }
+.box pre { margin: 0 0 8px; max-height: 260px; overflow: auto; }
+details.box > summary { margin: 0 0 6px; }
+details.box:not([open]) > summary { margin: 0; }

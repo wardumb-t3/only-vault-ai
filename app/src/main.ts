@@ -507,26 +507,46 @@ async function main() {
     box.hidden = false;
   }
 
+  /**
+   * Step 2 in two parts: the brief that sets the vault up in the AI, then the
+   * Access Key, ready to copy in the form that AI takes it.
+   */
   function doneSteps(h: Harness, sent: boolean) {
-    const list = $("done-steps");
-    list.textContent = "";
-    const step = (...parts: (string | Node)[]) => { const li = el("li"); li.append(...parts); list.append(li); };
+    const name = AIS[h].name;
+    const key = $("agent-key").textContent ?? "";
     const guide = el("a", { href: guideUrl(cfg, h), target: "_blank", rel: "noopener", textContent: "the guide" });
+    const a = $("give-a");
+    const b = $("give-b");
+    a.textContent = "";
+    b.textContent = "";
+    $("brief-title").textContent = `Brief for ${name} (not secret)`;
+    let keyMsg = key;
+    let note = "";
     if (h === "minds") {
-      step(sent
-        ? `We've sent your Mind a message in a conversation called "${conversationAlias(mindId)}". Talk to it somewhere else? Paste the settings below there too.`
-        : "Paste the settings below into the chat where you talk to your Mind.");
-      step("Then send it the Access Key, in the same chat: ", el("code", { textContent: "Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: <Access Key>" }), ". Delete that message once it says it's saved.");
+      a.append(sent
+        ? `We've sent your Mind the brief below, in a conversation called "${conversationAlias(mindId)}". Talk to it somewhere else? Paste it there too.`
+        : "Paste the brief below for your Mind to set up your vault.");
+      b.append("Send your Mind its Access Key with this message, in the same chat:");
+      keyMsg = `Store my Only Vault AI key with TENET_Update as apiKey.onlyvault: ${key}`;
+      note = "Delete that message once your Mind says it's saved.";
     } else if (h === "muse") {
-      step("Paste the settings below into Muse. It will set up the Only Vault AI connector.");
-      step("When Muse asks for the key, paste the Access Key into its secure credential field, not the chat.");
+      a.append("Paste the brief below for Muse to set up your vault.");
+      b.append("When Muse asks for its Access Key, paste this into its secure credential field, not the chat:");
     } else if (AIS[h].kit) {
-      step("Download the file below. Your settings are already in it.");
-      step("Follow ", guide, " to add it and put the Access Key where it says. Never in a chat.");
+      a.append("Download the file below and follow ", guide, ". Your settings are already in it.");
+      const where = AIS[h].kit === "n8n"
+        ? "the Value of the Header Auth credential"
+        : AIS[h].kit === "gpt"
+          ? "the action's API key"
+          : "ONLY_VAULT_KEY";
+      b.append(`Put ${name}'s Access Key in ${where}, as the guide says. Never in a chat:`);
     } else {
-      step("Give your AI the settings below and ", guide, ".");
-      step("Put the Access Key in your AI's secret store.");
+      a.append("Paste the brief below for your AI to set up your vault, and give it ", guide, ".");
+      b.append("Put your AI's Access Key in its secret store. Never in a chat:");
     }
+    $("keymsg").textContent = keyMsg;
+    $("give-b-note").textContent = note;
+    $("give-b-note").hidden = !note;
   }
 
   $("dl-settings").addEventListener("click", () => {
@@ -703,6 +723,7 @@ async function main() {
   });
 
   $("copy-key").addEventListener("click", copy("agent-key", "Access Key"));
+  $("copy-keymsg").addEventListener("click", copy("keymsg", "Access Key message"));
   $("copy-settings").addEventListener("click", copy("settings", "Settings"));
   $("m-copy-settings").addEventListener("click", copy("m-settings", "Settings"));
 
