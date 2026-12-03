@@ -323,6 +323,8 @@ async function main() {
   $("data-back").addEventListener("click", () => show("ai"));
   $("data-next").addEventListener("click", () => {
     if (!isLiveIntent(intent)) return;
+    // Connecting another AI in the same visit: already signed in, so go straight to setup.
+    if (session) return void setUp();
     show("signin");
     $<HTMLInputElement>("email").focus();
   });
@@ -358,6 +360,12 @@ async function main() {
         say("We've emailed you a code.");
       }));
       say("");
+      // Back to its first state, in case this visit comes back to sign-in.
+      resolveCode = null;
+      btn.textContent = "Send me a code";
+      btn.disabled = false;
+      $("otp-row").hidden = true;
+      $<HTMLInputElement>("otp").value = "";
       track("signin", manageMode ? "-" : harness);
       if (manageMode) await loadManage();
       else await setUp();
