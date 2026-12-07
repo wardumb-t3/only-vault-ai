@@ -12,6 +12,12 @@ import {
 
 type Sdk = typeof T3n;
 
+export interface StoredTraveller {
+  title: string;
+  phone_number: string;
+  passport?: { number: string; issuing_country: string; expires_on: string; date_of_birth: string; sex: string };
+}
+
 export class Session {
   private constructor(
     private readonly sdk: Sdk,
@@ -84,6 +90,13 @@ export class Session {
    * The flight contract's traveller record: title and phone, plus a typed-in
    * passport for a sample persona. A scanned passport is read from the scan instead.
    */
+  /** The traveller record the flight service holds for this user, or null if there is none. */
+  async getTraveller(cfg: AppConfig): Promise<StoredTraveller | null> {
+    if (!cfg.flight) return null;
+    const r = (await this.call(cfg.flight, "get-traveller")) as { found: boolean; traveller?: StoredTraveller };
+    return r.found ? r.traveller ?? null : null;
+  }
+
   saveTraveller(cfg: AppConfig, traveller: { title: string; phone_number: string; passport?: Record<string, string> }) {
     if (!cfg.flight) throw new Error("Flights are not configured on this page.");
     return this.call(cfg.flight, "save-traveller", traveller);

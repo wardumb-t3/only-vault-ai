@@ -137,12 +137,15 @@ test("a persona's passport name becomes the profile name the airline gets", asyn
   assert.deepEqual(personaName({ passport: { given_names: "MARY-JO ANN", surname: "O'NEIL" } }), { first_name: "Mary-Jo Ann", last_name: "O'Neil" });
 });
 
-test("the flight details card shows the persona's valid sample phone", async () => {
-  const { travelDoc } = await import("../src/flow.ts");
-  const personas = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
-  const list = personas.personas ?? personas;
+test("the flight details card shows the stored record, and a stale one is caught", async () => {
+  const { travelDoc, travellerMatches, personaTraveller } = await import("../src/flow.ts");
+  const list = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
   for (const p of list) {
     assert.match(p.phone, /^\+[1-9]\d{6,14}$/);
-    assert.deepEqual(travelDoc(p).fields.find(([k]) => k === "Phone"), ["Phone", "+44 20 8016 0509"]);
+    const stored = { ...personaTraveller(p), passport: { ...personaTraveller(p).passport, issuing_country: "GB", sex: "f" } };
+    assert.equal(travellerMatches(stored, p), true);
+    assert.equal(travellerMatches({ ...stored, phone_number: "+447700900101" }, p), false);
+    assert.equal(travellerMatches(null, p), false);
+    assert.deepEqual(travelDoc(p, stored).fields.find(([k]) => k === "Phone"), ["Phone", "+44 20 8016 0509"]);
   }
 });

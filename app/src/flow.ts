@@ -514,13 +514,27 @@ export function personaName(p: Persona): { first_name: string; last_name: string
   return { first_name: title(p.passport.given_names), last_name: title(p.passport.surname) };
 }
 
-/** The traveller record flights use, as a read-only card: it lives with the flight service, not in the vault maps. */
-export function travelDoc(p: Persona): SampleDoc {
+/** Whether the flight service's stored record still matches the persona. */
+export function travellerMatches(stored: { title: string; phone_number: string; passport?: { number: string; expires_on: string; date_of_birth: string } } | null, p: Persona): boolean {
+  const want = personaTraveller(p);
+  return !!stored && stored.title === want.title && stored.phone_number === want.phone_number
+    && stored.passport?.number === want.passport.number && stored.passport.expires_on === want.passport.expires_on
+    && stored.passport.date_of_birth === want.passport.date_of_birth;
+}
+
+/** The record the flight service holds, as a read-only card: the airline gets these with the persona's name. */
+export function travelDoc(p: Persona, stored: { title: string; phone_number: string; passport?: { number: string } }): SampleDoc {
+  const n = personaName(p);
   return {
     kind: "travel",
     title: "Flight booking details",
-    issuer: "Sent only to the airline",
-    fields: [["Name", Object.values(personaName(p)).join(" ")], ["Title", p.title.charAt(0).toUpperCase() + p.title.slice(1)], ["Phone", p.phone.replace(/^\+44(\d{2})(\d{4})(\d{4})$/, "+44 $1 $2 $3")]],
+    issuer: "Held by the flight service, sent only to the airline",
+    fields: [
+      ["Name", `${n.first_name} ${n.last_name}`],
+      ["Title", stored.title.charAt(0).toUpperCase() + stored.title.slice(1)],
+      ["Phone", stored.phone_number.replace(/^\+44(\d{2})(\d{4})(\d{4})$/, "+44 $1 $2 $3")],
+      ["Passport no.", stored.passport?.number ?? "none"],
+    ],
   };
 }
 

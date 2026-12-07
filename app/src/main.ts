@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, offeredAis, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, travelDoc, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, travelDoc, travellerMatches, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -787,13 +787,6 @@ async function main() {
       managePolicy = { ...policy, about };
       await session!.setPolicy(cfg, managePolicy);
     }
-    // Bump when the traveller details the airline gets change, so existing vaults pick them up once.
-    const traveller = `traveller:${session!.did}`;
-    if (cfg.flight && current && store.get(traveller) !== "2") {
-      await session!.saveTraveller(cfg, personaTraveller(current));
-      await session!.setProfileName(personaName(current));
-      store.set(traveller, "2");
-    }
     const mark = `reads:${session!.did}`;
     if (store.get(mark) === String(cfg.vault.contract_numeric_id)) return;
     await session!.grantOwnMapsRead(cfg);
@@ -820,13 +813,40 @@ async function main() {
       box.append(docCard(d, own ? () => void removeDocument(d.title, where.map, ownKey(policy?.sample, where.key)) : undefined));
     }
     if (!shown) box.append(el("p", { className: "hint", textContent: "Your vault is empty." }));
-    if (cfg.flight) box.append(docCard(travelDoc(p)));
+    if (cfg.flight) {
+      try {
+        box.append(docCard(travelDoc(p, await syncTraveller(p))));
+      } catch (err) {
+        box.append(el("p", { className: "hint", textContent: `Couldn't read your flight booking details: ${(err as Error).message}` }));
+      }
+    }
     if (own && policy?.sample && shown < docs.length) {
       const restore = el("button", { className: "small secondary", type: "button", textContent: `Restore ${p.label.split(": ")[0]}'s sample documents` });
       restore.addEventListener("click", () => void restoreSample(p));
       box.append(restore);
     }
     if (!own) box.append(el("p", { className: "hint", textContent: "To remove documents one by one, pick a persona below: it moves your vault to the new layout." }));
+  }
+
+  /**
+   * Reads the traveller record the flight service holds and re-saves it, with
+   * the profile name, whenever it no longer matches the persona. Returns what
+   * is stored, so the vault shows what the airline will really get.
+   */
+  async function syncTraveller(p: Persona) {
+    let stored = await session!.getTraveller(cfg);
+    const named = `named:${session!.did}`;
+    if (!travellerMatches(stored, p)) {
+      await session!.saveTraveller(cfg, personaTraveller(p));
+      stored = await session!.getTraveller(cfg);
+      store.set(named, "");
+    }
+    if (store.get(named) !== p.id) {
+      await session!.setProfileName(personaName(p));
+      store.set(named, p.id);
+    }
+    if (!stored) throw new Error("The flight service didn't keep the traveller record.");
+    return stored;
   }
 
   /**
