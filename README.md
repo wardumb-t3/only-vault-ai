@@ -1,6 +1,6 @@
 # Only Vault AI
 
-**Secured by Terminal 3.** *Use your favourite AI with your private data. It can't leak what it can't see.*
+**Secured by Terminal 3.** *Use your favorite AI with your private data. It can't leak what it can't see.*
 
 Your AI needs to know things about you to act for you: your age, your nationality, whether you need a visa, where you live, whether you earn enough for a loan. But anything you paste into a chat can be stored, logged, or passed on to parties you'll never know about.
 

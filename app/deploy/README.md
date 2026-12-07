@@ -75,7 +75,7 @@ This should show **your** `vault.contract_id`, ending `:only-vault-ai`.
 curl -s https://vault.example.com/guides/minds-skill.md | head -1
 ```
 
-This should print the skill's title. Then open `https://vault.example.com/` in a browser. You should see "Use your favourite AI with your private data".
+This should print the skill's title. Then open `https://vault.example.com/` in a browser. You should see "Use your favorite AI with your private data".
 
 Logs: `journalctl -u only-vault-ai -f`.
 

@@ -1,6 +1,6 @@
 // The user's own T3N session, in their browser. Everything here runs as the
 // user (their email sign-in): it creates the AI's key in the user's own
-// organisation, funds it from their own credits, and signs every grant over
+// organization, funds it from their own credits, and signs every grant over
 // their data. Calls go through the same-origin
 // relay /t3 (a Vercel rewrite to the node), and the SDK verifies the node's
 // TDX attestation before trusting it.
@@ -87,19 +87,19 @@ export class Session {
   }
 
   /**
-   * The flight contract's traveller record: title and phone, plus a typed-in
+   * The flight contract's traveler record: title and phone, plus a typed-in
    * passport for a sample persona. A scanned passport is read from the scan instead.
    */
-  /** The traveller record the flight service holds for this user, or null if there is none. */
+  /** The traveler record the flight service holds for this user, or null if there is none. */
   async getTraveller(cfg: AppConfig): Promise<StoredTraveller | null> {
     if (!cfg.flight) return null;
     const r = (await this.call(cfg.flight, "get-traveller")) as { found: boolean; traveller?: StoredTraveller };
     return r.found ? r.traveller ?? null : null;
   }
 
-  saveTraveller(cfg: AppConfig, traveller: { title: string; phone_number: string; passport?: Record<string, string> }) {
+  saveTraveller(cfg: AppConfig, traveler: { title: string; phone_number: string; passport?: Record<string, string> }) {
     if (!cfg.flight) throw new Error("Flights are not configured on this page.");
-    return this.call(cfg.flight, "save-traveller", traveller);
+    return this.call(cfg.flight, "save-traveller", traveler);
   }
 
   /**
@@ -114,7 +114,7 @@ export class Session {
   /** Deletes what the hosted contracts keep for this user. The scan itself stays in the user's own vault. */
   async forget(cfg: AppConfig): Promise<void> {
     await this.call(cfg.vault, "forget");
-    if (cfg.flight) await this.call(cfg.flight, "forget-traveller").catch(() => { /* no traveller record */ });
+    if (cfg.flight) await this.call(cfg.flight, "forget-traveller").catch(() => { /* no traveler record */ });
     await this.tenant().maps.update("intake", { extraReadGrants: [] as unknown as string[] }).catch(() => { /* no scanner vault */ });
     // The documents stay the user's; the vault just can't read them any more.
     for (const tail of OWN_MAPS) {
@@ -179,7 +179,7 @@ export class Session {
 
   /**
    * Cuts these keys off from the vault and deletes them where they live in the
-   * user's own organisation. Only keys from this page are touched.
+   * user's own organization. Only keys from this page are touched.
    */
   async retireKeys(cfg: AppConfig, dids: string[]): Promise<number> {
     const ours = new Set(vaultKeyGrantees(await this.delegationGrants(), cfg));
@@ -203,7 +203,7 @@ export class Session {
     return (await this.client.getBalance()).available / 1_000_000;
   }
 
-  /** Creates the AI's key in the user's own organisation, creating one if they have none. */
+  /** Creates the AI's key in the user's own organization, creating one if they have none. */
   async createVaultAgent(harness: Harness): Promise<{ agentDid: string; apiKey: string }> {
     const orgs = (await this.client.myOrgs()).map((d) => d.value);
     const org = orgs[0] ?? (await this.client.createOrganisation("Only Vault AI")).value;
@@ -216,7 +216,7 @@ export class Session {
     await this.client.fundAgent(agentDid, this.sdk.toBaseUnits(credits));
   }
 
-  /** The user's Only Vault AI keys (agents this page created), across their organisations; newest last. */
+  /** The user's Only Vault AI keys (agents this page created), across their organizations; newest last. */
   async listVaultAgents(): Promise<{ did: string; name: string; org: string }[]> {
     const orgData = this.sdk.createOrgDataClientFromSession(this.client, this.baseUrl);
     const out: { did: string; name: string; org: string }[] = [];
@@ -234,7 +234,7 @@ export class Session {
   /**
    * Whether this AI key has had a check answered since `sinceMs`: the moment
    * the user's AI first uses the vault. Null when the activity log can't be
-   * read (for example, an account in several organisations).
+   * read (for example, an account in several organizations).
    */
   async firstAnswer(agentDid: string, sinceMs: number): Promise<boolean | null> {
     try {

@@ -173,7 +173,7 @@ label.intent .emoji { flex: none; display: grid; place-items: center; width: 40p
 .qa .a { align-self: flex-start; max-width: 85%; padding: .55rem .95rem; border-radius: 20px 20px 20px 6px; background: var(--solid); border: 1px solid var(--line); font-size: .88rem; }
 .qa .mark.yes { color: var(--mint); }
 .qa .mark.no { color: var(--bad); }
-.personas { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.personas { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .personas .hint { margin: 0 0 8px; }
 .persona-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 @media (max-width: 520px) { .persona-cards { grid-template-columns: 1fr; } }
@@ -274,6 +274,9 @@ details.box:not([open]) > summary { margin: 0; }
 .b-openclaw { background: #ffe8e6; } .b-hermes { background: #e8f0ff; } .b-claude-code { background: #f7eee6; } .b-other { background: #eef0f4; }
 label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 .badge.big { width: 44px; height: 44px; border-radius: 15px; font-size: 1.4rem; }
+.badge.logo { background: #fff; border: 1px solid var(--line); }
+.badge.logo img { width: 62%; height: 62%; object-fit: contain; display: block; }
+.badge.logo.b-minds img, .badge.logo.b-grok-bot img, .badge.logo.b-grok img { width: 100%; height: 100%; border-radius: inherit; }
 
 /* Manage: one small card per job */
 .manage { display: grid; gap: 12px; margin-bottom: 16px; }
@@ -314,10 +317,10 @@ label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 .doc-top { align-items: center; }
 .doc-remove { margin-left: 8px; padding: 3px 10px; font-size: .75rem; color: var(--muted); }
 .doc-remove:hover { color: var(--bad); }
-details.persona-switch { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+details.persona-switch { margin: 4px 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 details.persona-switch > summary { cursor: pointer; color: var(--muted); font-size: .86rem; font-weight: 500; }
 details.persona-switch > summary:hover { color: var(--fg); }
-details.persona-switch .personas { margin-top: 10px; padding-top: 0; border-top: 0; }
+details.persona-switch .personas { margin: 10px 0 0; padding-bottom: 0; border-bottom: 0; }
 .demo-dialog { max-width: 360px; width: calc(100% - 32px); padding: 24px; border: 1px solid var(--line); border-radius: 24px; background: var(--solid); color: var(--fg); box-shadow: var(--shadow); text-align: center; }
 .demo-dialog::backdrop { background: rgb(29 29 34 / 25%); backdrop-filter: blur(4px); }
 .demo-dialog h3 { margin: 4px 0 8px; }

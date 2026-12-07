@@ -159,7 +159,7 @@ export interface CheckView {
   learns: string[];
 }
 
-/** A synthetic sample traveller (public/personas.json). Not a real person. */
+/** A synthetic sample traveler (public/personas.json). Not a real person. */
 export interface Persona {
   id: string;
   label: string;
@@ -292,9 +292,9 @@ const COUNTRY_FULL: Record<string, string> = {
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const longDate = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const longDate = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
 const daysBefore = (today: Date, n: number) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10);
-const money = (cur: string, n: number) => `${cur} ${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (cur: string, n: number) => `${cur} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** The sample person's documents for the kind of data picked, filled in as if read from the real thing. Sample data is public. */
 export function sampleDocuments(p: Persona, intent: LiveIntent, today = new Date()): SampleDoc[] {
@@ -514,7 +514,7 @@ export function buildPolicy(source: DataSource, dailyLimit: number, intent?: Liv
   return intent ? { ...base, intent } : base;
 }
 
-/** The traveller record the flight contract takes for a persona: its synthetic passport, typed in. */
+/** The traveler record the flight contract takes for a persona: its synthetic passport, typed in. */
 /** The persona's passport name, as a profile name: "ALEX" "SAMPLE" becomes Alex Sample. */
 export function personaName(p: Persona): { first_name: string; last_name: string } {
   const title = (w: string) => w.toLowerCase().replace(/(^|[ '-])\p{L}/gu, (c) => c.toUpperCase());
@@ -633,7 +633,7 @@ export interface VaultKey {
   did: string;
   harness: Harness | null;
   created: string | null;
-  /** The key's organisation, when it is in one of the user's own (so it can be deleted, not just cut off). */
+  /** The key's organization, when it is in one of the user's own (so it can be deleted, not just cut off). */
   org: string | null;
   travel: boolean;
 }
@@ -714,7 +714,7 @@ export function settingsBlock(cfg: AppConfig, piiDid: string, agentDid: string, 
           `flight_contract_id: ${cfg.flight.contract_id}`,
           `flight_contract_version: ${cfg.flight.contract_version}`,
           `pay_base_url: ${cfg.flight.pay_base_url}`,
-          // hold-offer's reference to the sealed scan; a persona's passport is in the traveller record instead.
+          // hold-offer's reference to the sealed scan; a persona's passport is in the traveler record instead.
           ...(source.kind === "scan" ? [`scanner_request_id: ${source.requestId}`] : []),
         ]
       : []),
@@ -889,7 +889,7 @@ export function previewAnswers(intent: LiveIntent, p: Persona, today = new Date(
     if (!h) return [];
     const next = nextDose(h, today);
     const kid = h.child_name;
-    const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
     const t = today.toISOString().slice(0, 10);
     const soon = next && next.due <= new Date(today.getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
     const nextA = !next
@@ -957,7 +957,7 @@ function financeAnswers(p: Persona, age: number): PreviewAnswer[] {
   const b = p.bills;
   const cur = b.income_currency;
   const band = Math.floor(b.annual_income / 10_000) * 10_000;
-  const amt = (n: number) => `${cur} ${n.toLocaleString("en-GB")}`;
+  const amt = (n: number) => `${cur} ${n.toLocaleString("en-US")}`;
   const lo = Math.max(10_000, band - 20_000), mid = Math.max(10_000, band), hi = band + 30_000;
   const earns = (min: number) => b.annual_income > 0 && band >= min;
   const adult = age >= 21;

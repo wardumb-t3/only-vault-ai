@@ -67,6 +67,21 @@ const AI_ICONS: Record<string, string> = {
   zapier: "⚡", "claude-app": "✳️", gemini: "✨", perplexity: "🔎", grok: "🌀",
 };
 
+/** Apps whose own logo is in /img/ai/; the rest keep their emoji. */
+const AI_LOGOS = new Set(["minds", "muse", "grok-bot", "chatgpt", "n8n", "claude-code", "claude-app", "gemini", "perplexity", "grok"]);
+
+/** An app's logo, or its emoji when there is none. */
+function aiBadge(id: string, name: string, big = false): HTMLElement {
+  const badge = el("span", { className: `badge${big ? " big" : ""} b-${id}`, ariaHidden: "true" });
+  if (AI_LOGOS.has(id)) {
+    badge.classList.add("logo");
+    badge.append(el("img", { src: `/img/ai/${id}.svg`, alt: "", width: 22, height: 22 }));
+  } else {
+    badge.textContent = AI_ICONS[id] ?? name[0]!.toUpperCase();
+  }
+  return badge;
+}
+
 /** "just now", "5 minutes ago", "3 hours ago", "2 days ago". */
 function ago(ms: number): string {
   const min = Math.round((Date.now() - ms) / 60_000);
@@ -194,7 +209,7 @@ async function main() {
   const card = (id: string, name: string, caption: string, soon: boolean) => {
     const label = el("label", { className: soon ? "card soon-card" : "card" });
     const input = el("input", { type: "radio", name: "ai", value: id, checked: id === choice });
-    const badge = el("span", { className: `badge b-${id}`, textContent: AI_ICONS[id] ?? name[0]!.toUpperCase(), ariaHidden: "true" });
+    const badge = aiBadge(id, name);
     const text = el("span", { className: "card-text" });
     text.append(el("strong", { textContent: name }));
     if (caption) text.append(el("small", { textContent: caption }));
@@ -391,13 +406,13 @@ async function main() {
     const stack = el("div", { className: "docs" });
     for (const d of docs) stack.append(docCard(d));
     who.append(head, stack);
+    if (live && personas.length > 1 && intent !== "health") box.append(personaPicker(undefined, undefined, "Pick a persona"));
     box.append(el("p", { className: "label", textContent: "Your sample data" }));
     box.append(who);
     box.append(el("p", { className: "label", textContent: `What you could ask ${AIS[harness].who}` }));
     for (const a of answers) box.append(answerRow(a));
     if (live) {
       box.append(el("p", { className: "hint", textContent: "It gets you answers without the AI ever seeing the actual data." }));
-      if (personas.length > 1 && intent !== "health") box.append(personaPicker());
     }
     box.hidden = false;
   }
@@ -834,7 +849,7 @@ async function main() {
   }
 
   /**
-   * Reads the traveller record the flight service holds and re-saves it, with
+   * Reads the traveler record the flight service holds and re-saves it, with
    * the profile name, whenever it no longer matches the persona. Returns what
    * is stored, so the vault shows what the airline will really get.
    */
@@ -850,7 +865,7 @@ async function main() {
       await session!.setProfileName(personaName(p));
       store.set(named, p.id);
     }
-    if (!stored) throw new Error("The flight service didn't keep the traveller record.");
+    if (!stored) throw new Error("The flight service didn't keep the traveler record.");
     return stored;
   }
 
@@ -976,8 +991,8 @@ async function main() {
       const top = el("div", { className: "ai-card-top" });
       const who = el("div");
       who.append(el("strong", { textContent: name }), el("span", { className: "pill on", textContent: "Connected" }));
-      top.append(el("span", { className: `badge big b-${k.harness ?? "other"}`, textContent: AI_ICONS[k.harness ?? "other"]!, ariaHidden: "true" }), who);
-      const since = k.created ? `Since ${Number(k.created.slice(8, 10))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(k.created.slice(5, 7)) - 1]} ${k.created.slice(0, 4)}` : "From an earlier version";
+      top.append(aiBadge(k.harness ?? "other", name, true), who);
+      const since = k.created ? `Since ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(k.created.slice(5, 7)) - 1]} ${Number(k.created.slice(8, 10))}, ${k.created.slice(0, 4)}` : "From an earlier version";
       const actions = el("div", { className: "ai-actions" });
       const button = (label: string, run: (b: HTMLButtonElement) => unknown, cls = "small secondary") => {
         const b = el("button", { className: cls, type: "button", textContent: label });

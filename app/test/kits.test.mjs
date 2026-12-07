@@ -147,7 +147,7 @@ test("each kind of data gets its own sample answers and questions", async () => 
   const docs = sampleDocuments(alex, "finance", today);
   assert.deepEqual(docs.map((d) => d.kind), ["bill", "bank", "passport"]);
   assert.deepEqual(Object.fromEntries(docs[1].fields)["Yearly income"], "SGD 72,000.00");
-  assert.equal(Object.fromEntries(docs[0].fields)["Bill date"], "12 Nov 2026", "20 days before today");
+  assert.equal(Object.fromEntries(docs[0].fields)["Bill date"], "Nov 12, 2026", "20 days before today");
   assert.equal(sampleDocuments(alex, "passport", today)[0].mrz.length, 44);
   const { personaTitle } = await import("../src/flow.ts");
   assert.equal(personaTitle(alex), "Persona: Alex");
@@ -183,7 +183,7 @@ test("health is a live kind of data with its own questions and sample records", 
   assert.equal(sampleTitle(alex, "health"), "Persona: Mia, 17 months");
   assert.deepEqual(sampleDocuments(alex, "health").map((d) => d.kind), ["birth", "health"]);
   const answers = previewAnswers("health", alex, today);
-  assert.match(answers[0].a, /^Mia's next one is DTaP-IPV-Hib \(dose 4\), due from 1\d December\.$/);
+  assert.match(answers[0].a, /^Mia's next one is DTaP-IPV-Hib \(dose 4\), due from December 1\d\.$/);
   assert.match(answers[3].q, /^Weekly check/);
   const { personaAbout, settingsBlock } = await import("../src/flow.ts");
   assert.equal(personaAbout(alex, "health"), "your child is Mia, 17 months old");
