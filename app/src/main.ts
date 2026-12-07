@@ -478,7 +478,8 @@ async function main() {
     const live: LiveIntent = intent;
     const p = persona()!;
     const src: DataSource = { kind: "persona", id: p.id, about: personaAbout(p, live), intent: live };
-    const travel = live === "passport" && Boolean(cfg.flight);
+    // Every persona's passport is in the vault whatever data they picked, so every AI can book flights.
+    const travel = Boolean(cfg.flight);
     let step = "";
     const at = (name: string, text: string) => { step = name; tick(text); };
     try {
