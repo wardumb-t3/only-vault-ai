@@ -508,6 +508,12 @@ export function buildPolicy(source: DataSource, dailyLimit: number, intent?: Liv
 }
 
 /** The traveller record the flight contract takes for a persona: its synthetic passport, typed in. */
+/** The persona's passport name, as a profile name: "ALEX" "SAMPLE" becomes Alex Sample. */
+export function personaName(p: Persona): { first_name: string; last_name: string } {
+  const title = (w: string) => w.toLowerCase().replace(/(^|[ '-])\p{L}/gu, (c) => c.toUpperCase());
+  return { first_name: title(p.passport.given_names), last_name: title(p.passport.surname) };
+}
+
 export function personaTraveller(p: Persona) {
   return {
     title: p.title,

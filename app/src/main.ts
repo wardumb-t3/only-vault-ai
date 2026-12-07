@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, offeredAis, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -504,7 +504,10 @@ async function main() {
       // A "lives in" question from a persona tried earlier no longer fits the data; drop it so they don't pile up.
       for (const name of staleResidenceChecks(active, wanted)) await session.removeCheck(cfg, name);
       for (const c of wanted) if (!active.includes(c.name)) await session.addCheck(cfg, c);
-      if (travel) await session.saveTraveller(cfg, personaTraveller(p));
+      if (travel) {
+        await session.saveTraveller(cfg, personaTraveller(p));
+        await session.setProfileName(personaName(p));
+      }
       at("making your AI's Access Key", `Making ${AIS[harness].name}'s Access Key`);
       await session.retireKeys(cfg, keysReplacedBy(await session.vaultKeys(cfg), harness));
       const agent = await session.createVaultAgent(harness);
@@ -784,6 +787,11 @@ async function main() {
       managePolicy = { ...policy, about };
       await session!.setPolicy(cfg, managePolicy);
     }
+    const named = `named:${session!.did}`;
+    if (cfg.flight && current && !store.get(named)) {
+      await session!.setProfileName(personaName(current));
+      store.set(named, "1");
+    }
     const mark = `reads:${session!.did}`;
     if (store.get(mark) === String(cfg.vault.contract_numeric_id)) return;
     await session!.grantOwnMapsRead(cfg);
@@ -883,7 +891,10 @@ async function main() {
         for (const name of residence) if (name !== wanted.name) await session.removeCheck(cfg, name);
         if (!residence.includes(wanted.name)) await session.addCheck(cfg, wanted);
       }
-      if (cfg.flight) await session.saveTraveller(cfg, personaTraveller(p)).catch(() => { /* flights not set up */ });
+      if (cfg.flight) {
+        await session.saveTraveller(cfg, personaTraveller(p));
+        await session.setProfileName(personaName(p));
+      }
       store.set("persona", id);
       say("");
       await loadManage();

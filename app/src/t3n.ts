@@ -89,6 +89,15 @@ export class Session {
     return this.call(cfg.flight, "save-traveller", traveller);
   }
 
+  /**
+   * The flight contract fills the passenger's name from the T3N profile
+   * ({{profile.first_name}} / {{profile.last_name}}); without one the airline
+   * call fails. The page never asks for a name, so the persona's goes there.
+   */
+  async setProfileName(name: { first_name: string; last_name: string }): Promise<void> {
+    await this.client.submitUserInput({ profile: name });
+  }
+
   /** Deletes what the hosted contracts keep for this user. The scan itself stays in the user's own vault. */
   async forget(cfg: AppConfig): Promise<void> {
     await this.call(cfg.vault, "forget");

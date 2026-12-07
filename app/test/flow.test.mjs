@@ -130,3 +130,9 @@ test("a page can offer one AI only", async () => {
   assert.deepEqual(offeredAis({ ais: ["minds"] }), ["minds"]);
   assert.deepEqual(offeredAis({ ais: ["nope"] }), [...HARNESSES]);
 });
+
+test("a persona's passport name becomes the profile name the airline gets", async () => {
+  const { personaName } = await import("../src/flow.ts");
+  assert.deepEqual(personaName({ passport: { given_names: "ALEX", surname: "SAMPLE" } }), { first_name: "Alex", last_name: "Sample" });
+  assert.deepEqual(personaName({ passport: { given_names: "MARY-JO ANN", surname: "O'NEIL" } }), { first_name: "Mary-Jo Ann", last_name: "O'Neil" });
+});
