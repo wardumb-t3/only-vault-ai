@@ -4,7 +4,7 @@
     "label": "Alex: adult, British, lives in Singapore",
     "tests": "Over 18 and 21, visa-free in most places, earns SGD 72,000 a year",
     "title": "ms",
-    "phone": "+447700900101",
+    "phone": "+442080160509",
     "passport": {
       "given_names": "ALEX",
       "surname": "SAMPLE",
@@ -111,7 +111,7 @@
     "label": "Sam: 19, American",
     "tests": "Over 18 but not 21; caught by \"no US persons\" rules",
     "title": "mr",
-    "phone": "+12025550101",
+    "phone": "+442080160509",
     "passport": {
       "given_names": "SAM",
       "surname": "SAMPLE",
@@ -150,7 +150,7 @@
     "label": "Kim: 17, Singaporean",
     "tests": "Under 18: every adult check says no",
     "title": "miss",
-    "phone": "+6580000101",
+    "phone": "+442080160509",
     "passport": {
       "given_names": "KIM",
       "surname": "SAMPLE",
@@ -189,7 +189,7 @@
     "label": "Jo: adult, French, passport expires January 2027",
     "tests": "Passes age checks; fails 6-month and Schengen validity rules",
     "title": "mr",
-    "phone": "+33700000101",
+    "phone": "+442080160509",
     "passport": {
       "given_names": "JO",
       "surname": "SAMPLE",

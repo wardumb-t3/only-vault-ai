@@ -787,10 +787,12 @@ async function main() {
       managePolicy = { ...policy, about };
       await session!.setPolicy(cfg, managePolicy);
     }
-    const named = `named:${session!.did}`;
-    if (cfg.flight && current && !store.get(named)) {
+    // Bump when the traveller details the airline gets change, so existing vaults pick them up once.
+    const traveller = `traveller:${session!.did}`;
+    if (cfg.flight && current && store.get(traveller) !== "2") {
+      await session!.saveTraveller(cfg, personaTraveller(current));
       await session!.setProfileName(personaName(current));
-      store.set(named, "1");
+      store.set(traveller, "2");
     }
     const mark = `reads:${session!.did}`;
     if (store.get(mark) === String(cfg.vault.contract_numeric_id)) return;
