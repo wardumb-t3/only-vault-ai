@@ -126,14 +126,14 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
     );
   }
   // The chat opens with the user's greeting, not a brief, so the agent needs telling to check the vault first.
-  const opening = `Never ask the user for their income, age, nationality or other details: the vault holds them, and the checks compare them for you. For income, look up each offer's minimum and run Income check with it.\n\nOn the user's first message in a conversation, even just "Hi", call Vault state before you reply. Then say in one line that you're connected to their vault and ask what they'd like to know, with two or three natural questions that fit what's on file. Call Vault state again whenever they say their vault changed.`;
+  const opening = `Never ask the user for their income, age, nationality or other details: the vault holds them, and the checks compare them for you. For income, look up each offer's minimum and run Income check with it.\n\nAct, don't ask: do what the user asks in one go, and when they say yes to something you offered, do it straight away. Only your replies are remembered, not tool results, so name each check's result in your reply (for example \"income at least 30,000 SGD: yes\") and reuse it instead of asking again.\n\nOn the user's first message in a conversation, even just "Hi", call Vault state before you reply. Then say in one line that you're connected to their vault and ask what they'd like to know, with two or three natural questions that fit what's on file. Call Vault state again whenever they say their vault changed.`;
   const system = [intro(s), ``, opening, ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Next vaccination, Missing vaccines, Vaccination due soon, Propose check, Answer launch offer${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
 
   const nodes: Record<string, unknown>[] = [
     { parameters: { options: {} }, type: "@n8n/n8n-nodes-langchain.chatTrigger", typeVersion: 1.1, position: [0, 0], id: uuid(), name: "When chat message received", webhookId: uuid() },
     { parameters: { options: { systemMessage: system } }, type: "@n8n/n8n-nodes-langchain.agent", typeVersion: 1.7, position: [280, 0], id: uuid(), name: "AI Agent" },
-    { parameters: { model: { __rl: true, value: "gpt-4o-mini", mode: "list", cachedResultName: "gpt-4o-mini" }, options: {} }, type: "@n8n/n8n-nodes-langchain.lmChatOpenAi", typeVersion: 1.2, position: [120, 260], id: uuid(), name: "OpenAI Chat Model" },
-    { parameters: {}, type: "@n8n/n8n-nodes-langchain.memoryBufferWindow", typeVersion: 1.3, position: [280, 260], id: uuid(), name: "Simple Memory" },
+    { parameters: { model: { __rl: true, value: "gpt-4.1-mini", mode: "list", cachedResultName: "gpt-4.1-mini" }, options: {} }, type: "@n8n/n8n-nodes-langchain.lmChatOpenAi", typeVersion: 1.2, position: [120, 260], id: uuid(), name: "OpenAI Chat Model" },
+    { parameters: { contextWindowLength: 20 }, type: "@n8n/n8n-nodes-langchain.memoryBufferWindow", typeVersion: 1.3, position: [280, 260], id: uuid(), name: "Simple Memory" },
     ...tools.map((t, i) => ({
       parameters: {
         toolDescription: t.description,
