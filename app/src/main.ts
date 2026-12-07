@@ -68,14 +68,19 @@ const AI_ICONS: Record<string, string> = {
 };
 
 /** Apps whose own logo is in /img/ai/; the rest keep their emoji. */
-const AI_LOGOS = new Set(["minds", "muse", "grok-bot", "chatgpt", "n8n", "claude-code", "claude-app", "gemini", "perplexity", "grok"]);
+const AI_LOGOS: Record<string, string> = {
+  minds: "minds.svg", muse: "muse.png", "grok-bot": "grok-bot.svg", chatgpt: "chatgpt.svg", n8n: "n8n.svg",
+  openclaw: "openclaw.png", hermes: "hermes.png", "claude-code": "claude-code.svg",
+  zapier: "zapier.png", "claude-app": "claude-app.svg", gemini: "gemini.svg", perplexity: "perplexity.svg", grok: "grok.svg",
+};
 
 /** An app's logo, or its emoji when there is none. */
 function aiBadge(id: string, name: string, big = false): HTMLElement {
   const badge = el("span", { className: `badge${big ? " big" : ""} b-${id}`, ariaHidden: "true" });
-  if (AI_LOGOS.has(id)) {
+  const logo = AI_LOGOS[id];
+  if (logo) {
     badge.classList.add("logo");
-    badge.append(el("img", { src: `/img/ai/${id}.svg`, alt: "", width: 22, height: 22 }));
+    badge.append(el("img", { src: `/img/ai/${logo}`, alt: "", width: 22, height: 22 }));
   } else {
     badge.textContent = AI_ICONS[id] ?? name[0]!.toUpperCase();
   }
