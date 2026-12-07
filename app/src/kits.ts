@@ -125,7 +125,9 @@ export function n8nWorkflow(s: Settings, opts: { template?: boolean } = {}) {
       { name: "Order status", description: "Gets a held order's status.", json: body(f, "order-status", "{ order_id: $fromAI('order_id', 'The order id from Hold flight', 'string') }") },
     );
   }
-  const system = [intro(s), ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Next vaccination, Missing vaccines, Vaccination due soon, Propose check, Answer launch offer${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
+  // The chat opens with the user's greeting, not a brief, so the agent needs telling to check the vault first.
+  const opening = `On the user's first message in a conversation, even just "Hi", call Vault state before you reply. Then say in one line that you're connected to their vault and ask what they'd like to know, with two or three natural questions that fit what's on file. Call Vault state again whenever they say their vault changed.`;
+  const system = [intro(s), ``, opening, ``, `Tools: Vault state, Run check, Run check on a date, Visa check, Income check, Next vaccination, Missing vaccines, Vaccination due soon, Propose check, Answer launch offer${s.flight ? ", Search flights, Hold flight, Order status" : ""}.`, ``, functionTable(s), ``, aiRules(s)].join("\n");
 
   const nodes: Record<string, unknown>[] = [
     { parameters: { options: {} }, type: "@n8n/n8n-nodes-langchain.chatTrigger", typeVersion: 1.1, position: [0, 0], id: uuid(), name: "When chat message received", webhookId: uuid() },
