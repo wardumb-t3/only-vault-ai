@@ -26,7 +26,10 @@ export interface KitStep {
   link?: { href: string; label: string };
   file?: KitFile;
   copy?: { label: string; data: string };
+  /** A screenshot of where to click, from public/img. */
+  shot?: Shot;
 }
+export interface Shot { src: string; alt: string; width: number; height: number }
 export interface KitDownload { steps: KitStep[] }
 
 /** What every AI is told, whatever it runs in. The Minds, Muse and any-AI guides carry the same rules. */
@@ -285,7 +288,10 @@ export function kitFor(_cfg: AppConfig, settings: object): KitDownload | null {
       return {
         steps: [
           { text: "Download your workflow. Your settings are already in it.", file: { name: "only-vault-ai-n8n.json", data: json(n8nWorkflow(s)), type: "application/json" } },
-          { text: "In n8n, open Workflows, choose Import from File, and pick the file you just downloaded." },
+          {
+            text: "In n8n, create a new workflow. Press ⋯ at the top, then Import → From file, and pick the file you just downloaded.",
+            shot: { src: "/img/n8n-import.png", alt: "n8n's workflow menu, with Import open and From file highlighted", width: 650, height: 780 },
+          },
         ],
       };
     case "gpt":

@@ -220,6 +220,11 @@ ol.kit-steps { margin: 0; padding-left: 20px; }
 ol.kit-steps li { margin: 0 0 10px; }
 ol.kit-steps li:last-child { margin-bottom: 0; }
 ol.kit-steps li > span { display: block; margin-bottom: 6px; }
+ol.kit-steps .shot { margin-top: 10px; max-width: 420px; }
+.shot.tall { height: 280px; }
+.shots.one-col { grid-template-columns: 1fr; gap: 16px; }
+.shots.one-col .shot { height: auto; max-height: 300px; }
+.shots.one-col .shot img { max-width: min(100%, 560px); }
 .watch { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding: .8rem 1.1rem; border-radius: 999px; background: var(--solid); border: 1px solid var(--line); }
 .watch p { margin: 0; font-weight: 500; font-size: .9rem; }
 .watch .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }

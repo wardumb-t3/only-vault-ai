@@ -6,7 +6,7 @@ import {
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
 } from "./flow.ts";
-import { kitFor } from "./kits.ts";
+import { kitFor, type Shot } from "./kits.ts";
 import type { Minds } from "./minds.ts";
 import type { Session } from "./t3n.ts";
 
@@ -102,6 +102,34 @@ function docCard(d: SampleDoc, onRemove?: () => void): HTMLElement {
   if (d.mrz) card.append(el("code", { className: "mrz", textContent: d.mrz }));
   return card;
 }
+
+/** A screenshot in its soft frame. */
+function shotBox(x: Shot, tall = false): HTMLElement {
+  const box = el("div", { className: tall ? "shot tall" : "shot" });
+  box.append(el("img", { src: x.src, alt: x.alt, width: x.width, height: x.height, loading: "lazy" }));
+  return box;
+}
+
+/** Text with **bold** runs, for screenshot captions. */
+function rich(text: string): (string | Node)[] {
+  return text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? el("strong", { textContent: part }) : part));
+}
+
+type KeyShot = Shot & { caption: string };
+/** Where each AI takes its Access Key, as it looks there. */
+const KEY_SHOTS: Partial<Record<Harness, KeyShot[]>> = {
+  muse: [
+    { src: "/img/muse-connect.png", alt: "In Muse, the Onlyvault connector with a Connect button", width: 351, height: 144, caption: "Tap **Connect** on the Onlyvault connector." },
+    { src: "/img/muse-add-key.png", alt: "Muse's Add custom connector box, with a field for the key and an Add button", width: 662, height: 269, caption: "Paste your Access Key and tap **Add**." },
+  ],
+  n8n: [
+    { src: "/img/n8n-vault-state.png", alt: "The Vault state node on the n8n canvas", width: 116, height: 140, caption: "Open the **Vault state** node." },
+    { src: "/img/n8n-header-auth.png", alt: "The node's Header Auth setting, with a Connect to Header Auth button", width: 700, height: 240, caption: "Under Header Auth, choose **Connect to Header Auth**." },
+    { src: "/img/n8n-key.png", alt: "The Header Auth credential, with Name X-T3N-Api-Key and a hidden Value", width: 800, height: 264, caption: "Name: **X-T3N-Api-Key**. Value: your Access Key. **Save**, then pick this credential on each Only Vault tool." },
+    { src: "/img/n8n-openai-node.png", alt: "The OpenAI Chat Model node on the n8n canvas", width: 158, height: 154, caption: "Open **OpenAI Chat Model** and pick the model **gpt-4.1-mini**." },
+    { src: "/img/n8n-openai-key.png", alt: "n8n's OpenAI credential, with an API Key field and a Save button", width: 800, height: 229, caption: "Create an OpenAI credential with your **OpenAI API key** and **Save**." },
+  ],
+};
 
 /** A question and the vault's answer, as a little chat pair. Text only: nothing here is HTML. */
 function answerRow(x: PreviewAnswer): HTMLElement {
@@ -592,6 +620,7 @@ async function main() {
         });
         li.append(b);
       }
+      if (st.shot) li.append(shotBox(st.shot, true));
       list.append(li);
     }
     box.append(list);
@@ -659,15 +688,28 @@ async function main() {
       note = "Then choose Create, and share it with Only me: it's set up for your vault.";
     } else if (AIS[h].kit === "n8n") {
       a.append("Add the ready-made workflow to n8n:");
-      b.append("In the workflow, open the Header Auth credential and paste this Access Key as its Value:");
+      b.append("Put this Access Key in the workflow's Header Auth credential, as the pictures below show:");
+      note = "Then save the workflow, press Open chat at the bottom of the canvas, and say Hi.";
     } else {
       a.append("Paste the brief below for your AI to set up your vault, and give it ", guide, ".");
       b.append("Put your AI's Access Key in its secret store. Never in a chat:");
     }
     // Kit AIs get their settings inside the download, so the brief would only be a second copy.
     $("settings-box").hidden = !!AIS[h].kit;
-    // Where Muse takes the key, as it looks in Muse.
-    $("give-b-shots").hidden = h !== "muse";
+    const shots = $("give-b-shots");
+    shots.textContent = "";
+    (KEY_SHOTS[h] ?? []).forEach((x, i) => {
+      const fig = el("figure");
+      const cap = el("figcaption");
+      const text = el("span");
+      text.append(...rich(x.caption));
+      cap.append(el("span", { className: "shot-n", textContent: String(i + 1) }), text);
+      fig.append(shotBox(x), cap);
+      shots.append(fig);
+    });
+    shots.hidden = !KEY_SHOTS[h];
+    // Wide screenshots (n8n's panels) need the full width to stay readable.
+    shots.classList.toggle("one-col", (KEY_SHOTS[h] ?? []).some((x) => x.width > 2.2 * x.height));
     const list = $("give-b-steps");
     list.textContent = "";
     for (const st of steps) { const li = el("li"); li.append(...st); list.append(li); }
