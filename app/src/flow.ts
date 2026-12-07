@@ -570,7 +570,7 @@ export const TOP_UP_CREDITS = 1000;
 /** Never fund below this. */
 export const MIN_AGENT_CREDITS = 100;
 /** Left in the user's own balance for their own calls (sign-in, grants, re-running setup). */
-export const KEEP_FOR_USER = 100;
+export const KEEP_FOR_USER = 300;
 
 /** How much to give the AI's key from what the user has, in whole credits. */
 export function fundingPlan(availableCredits: number): { amount: number; enough: boolean } {

@@ -755,7 +755,20 @@ async function main() {
       renderAis(await session!.vaultKeys(cfg));
       launchCta($("m-launch"), policy?.intent ?? "-");
     } catch (err) {
-      $("m-state").textContent = `Couldn't load your settings: ${(err as Error).message}`;
+      const msg = (err as Error).message;
+      const state = $("m-state");
+      if (/InsufficientCredit/i.test(msg)) {
+        // The page reads the vault as the user, so their own account pays; their AIs' keys are separate.
+        state.textContent = "";
+        state.append(
+          "Your Terminal 3 account is out of credits, so this page can't read your vault. Your vault and your AIs' keys are fine. Get free credits on the ",
+          el("a", { href: CLAIM_PAGE, target: "_blank", rel: "noopener", textContent: "Terminal 3 claim page" }),
+          ` with the same email, then reload. Your account: `,
+          el("code", { textContent: session!.did }),
+        );
+      } else {
+        state.textContent = `Couldn't load your settings: ${msg}`;
+      }
     }
   }
 

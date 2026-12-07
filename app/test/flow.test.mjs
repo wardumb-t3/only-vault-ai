@@ -106,11 +106,11 @@ test("helpers", () => {
   assert.match(errorHint("contract error: you already have 10 approved checks; remove one first"), /manage page/);
 });
 
-test("own credits: the key gets up to 1,000 and the user keeps 100", async () => {
+test("own credits: the key gets up to 1,000 and the user keeps 300", async () => {
   const { fundingPlan, agentName, isVaultAgentName } = await import("../src/flow.ts");
   assert.deepEqual(fundingPlan(20000), { amount: 1000, enough: true });
-  assert.deepEqual(fundingPlan(450), { amount: 350, enough: true });
-  assert.deepEqual(fundingPlan(150), { amount: 0, enough: false });
+  assert.deepEqual(fundingPlan(650), { amount: 350, enough: true });
+  assert.deepEqual(fundingPlan(350), { amount: 0, enough: false });
   const n = agentName("muse", new Date("2026-11-26T03:04:00Z"));
   assert.equal(n, "Only Vault AI (muse) 2026-11-26 03:04 UTC");
   assert.ok(isVaultAgentName(n));
