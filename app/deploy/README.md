@@ -130,3 +130,11 @@ Then repeat steps 3 and 4 and restart. Step 3 is quick when the contract hasn't 
 ```bash
 sudo systemctl restart only-vault-ai
 ```
+
+## A Minds-only page
+
+The same code serves a page that offers Minds alone: run the operator with `--ais minds`. Each page has its own copy of the code, `.env`, port and hostname. Pages that share an operator `.env` share the contract, so a user's vault is the same on both. The Minds OAuth client must list this page's address as a redirect URI and authorised origin.
+
+```bash
+sudo npm run operator -- --base-url https://minds.example.com --minds-client-id <client id> --ais minds
+```

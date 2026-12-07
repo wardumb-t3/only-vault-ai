@@ -2,7 +2,7 @@
  * Operator setup for Only Vault AI, run once by whoever hosts it (e.g. Terminal 3).
  *
  *   npm run operator -- --base-url https://<your domain> [--minds-client-id <oauth client id>] \
- *     [--flight-config <muse-vault.json URL or file>] [--app-id <bazaar app>] [--skill-id <bazaar skill>]
+ *     [--flight-config <muse-vault.json URL or file>] [--app-id <bazaar app>] [--skill-id <bazaar skill>] [--ais minds]
  *   npm run operator -- --launch-interest      prints who asked for the launch on real data
  *
  * Registers the only-vault-ai contract in the operator's tenant, creates its
@@ -161,6 +161,8 @@ const config = {
       }
     : {}),
   minds: { oauth_client_id: clientId ?? "", app_id: arg("--app-id") ?? "", skill_id: arg("--skill-id") ?? "" },
+  // A page that offers only these AIs, such as a Minds-only demo.
+  ...(arg("--ais") ? { ais: arg("--ais")!.split(",").map((a) => a.trim()).filter(Boolean) } : {}),
 };
 writeFileSync(OUT, JSON.stringify(config, null, 2) + "\n");
 console.log(`wrote ${OUT.pathname}`);

@@ -123,3 +123,10 @@ test("a lives-in question from another persona is dropped, nothing else", async 
   assert.deepEqual(staleResidenceChecks(["over-18", "lives-in-fra", "lives-in-sgp", "my-airdrop"], wanted), ["lives-in-fra"]);
   assert.deepEqual(staleResidenceChecks(["lives-in-sgp"], [{ name: "over-18" }]), [], "a passport setup keeps the bills question");
 });
+
+test("a page can offer one AI only", async () => {
+  const { offeredAis, HARNESSES } = await import("../src/flow.ts");
+  assert.deepEqual(offeredAis({}), [...HARNESSES]);
+  assert.deepEqual(offeredAis({ ais: ["minds"] }), ["minds"]);
+  assert.deepEqual(offeredAis({ ais: ["nope"] }), [...HARNESSES]);
+});

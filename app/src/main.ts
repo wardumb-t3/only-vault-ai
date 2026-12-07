@@ -1,5 +1,5 @@
 import {
-  AIS, AI_GROUPS, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
+  AIS, AI_GROUPS, offeredAis, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
   OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, previewAnswers, settingsJson, sourceTag,
   validEmail,
@@ -129,9 +129,18 @@ async function main() {
   const from = sourceTag(params.get("from") ?? store.get("from"));
   if (params.has("from")) store.set("from", from);
 
+  const offered = offeredAis(cfg);
+  /** Set when the page offers one AI only, such as the Minds-only demo. */
+  const only = offered.length === 1 ? AIS[offered[0]!] : null;
+  const isOffered = (h: string | null): h is Harness => isHarness(h) && offered.includes(h);
   const wanted = params.get("ai");
-  let choice: string = isHarness(wanted) || isSoon(wanted) ? wanted! : isHarness(store.get("ai")) ? store.get("ai")! : "minds";
-  let harness: Harness = isHarness(choice) ? choice : "minds";
+  let choice: string = isOffered(wanted) || (!only && isSoon(wanted)) ? wanted! : isOffered(store.get("ai")) ? store.get("ai")! : offered[0]!;
+  let harness: Harness = isHarness(choice) ? choice : offered[0]!;
+  const another = only ? `Connect another ${only.who.replace(/^your /, "")}` : "Connect another AI";
+  if (only) {
+    $("hero").querySelector(".soft")!.textContent = `Use ${only.who}`;
+    $("another-ai").textContent = another;
+  }
   let mindId = store.get("mind") ?? "";
   const storedIntent = store.get("intent") ?? "";
   let intent: Intent = (INTENTS as readonly string[]).includes(storedIntent) ? (storedIntent as Intent) : "passport";
@@ -162,8 +171,8 @@ async function main() {
   };
   for (const g of AI_GROUPS) {
     const cards = [
-      ...HARNESSES.filter((h) => AIS[h].group === g.id).map((h) => card(h, AIS[h].name, AIS[h].caption, false)),
-      ...SOON.filter((s) => s.group === g.id).map((s) => card(s.id, s.name, "", true)),
+      ...offered.filter((h) => AIS[h].group === g.id).map((h) => card(h, AIS[h].name, AIS[h].caption, false)),
+      ...(cfg.ais ? [] : SOON.filter((s) => s.group === g.id).map((s) => card(s.id, s.name, "", true))),
     ];
     if (!cards.length) continue;
     const box = el("div", { className: g.id === "soon" ? "choices cards soon-row" : "choices cards" });
@@ -178,7 +187,8 @@ async function main() {
       builders.append(el("p", { className: "group-title", textContent: g.title }), box);
       if (cards.some((c) => c.querySelector("input")!.checked)) builders.open = true;
     } else {
-      groups.append(el("p", { className: "group-title", textContent: g.id === "personal" ? "Chat apps" : g.title }), box);
+      if (!only) groups.append(el("p", { className: "group-title", textContent: g.id === "personal" ? "Chat apps" : g.title }));
+      groups.append(box);
     }
   }
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="ai"]')];
@@ -905,7 +915,7 @@ async function main() {
       box.append(card);
     }
     const add = el("a", { className: "ai-card add", href: "./" });
-    add.append(el("span", { className: "plus", textContent: "＋", ariaHidden: "true" }), el("strong", { textContent: keys.length ? "Connect another AI" : "Connect an AI" }));
+    add.append(el("span", { className: "plus", textContent: "＋", ariaHidden: "true" }), el("strong", { textContent: keys.length ? another : only ? `Connect ${only.who}` : "Connect an AI" }));
     box.append(add);
   }
 

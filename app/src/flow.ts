@@ -22,6 +22,8 @@ export interface AppConfig {
     app_id?: string;
     skill_id?: string;
   };
+  /** Only these AIs are offered (for example ["minds"] for a Minds-only page). Absent: all of them. */
+  ais?: string[];
 }
 
 /**
@@ -31,6 +33,12 @@ export interface AppConfig {
 export const HARNESSES = ["minds", "muse", "grok-bot", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "other"] as const;
 export type Harness = (typeof HARNESSES)[number];
 export const isHarness = (s: string | null | undefined): s is Harness => (HARNESSES as readonly string[]).includes(s ?? "");
+
+/** The AIs this page offers, in the page's order. */
+export function offeredAis(cfg: Pick<AppConfig, "ais">): Harness[] {
+  const only = (cfg.ais ?? []).filter(isHarness);
+  return only.length ? HARNESSES.filter((h) => only.includes(h)) : [...HARNESSES];
+}
 
 export type AiGroup = "personal" | "automation" | "computer" | "soon" | "other";
 export const AI_GROUPS: { id: AiGroup; title: string }[] = [
