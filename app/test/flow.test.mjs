@@ -136,3 +136,13 @@ test("a persona's passport name becomes the profile name the airline gets", asyn
   assert.deepEqual(personaName({ passport: { given_names: "ALEX", surname: "SAMPLE" } }), { first_name: "Alex", last_name: "Sample" });
   assert.deepEqual(personaName({ passport: { given_names: "MARY-JO ANN", surname: "O'NEIL" } }), { first_name: "Mary-Jo Ann", last_name: "O'Neil" });
 });
+
+test("the flight details card shows the persona's valid sample phone", async () => {
+  const { travelDoc } = await import("../src/flow.ts");
+  const personas = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
+  const list = personas.personas ?? personas;
+  for (const p of list) {
+    assert.match(p.phone, /^\+[1-9]\d{6,14}$/);
+    assert.deepEqual(travelDoc(p).fields.find(([k]) => k === "Phone"), ["Phone", "+44 20 8016 0509"]);
+  }
+});

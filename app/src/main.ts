@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, offeredAis, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, travelDoc, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -80,7 +80,7 @@ function ago(ms: number): string {
 /** A face per sample persona, so the cards are easy to tell apart. */
 const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔" };
 
-const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜" };
+const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜", travel: "✈️" };
 
 /** A sample document, laid out like the real thing. Text only. */
 function docCard(d: SampleDoc, onRemove?: () => void): HTMLElement {
@@ -820,6 +820,7 @@ async function main() {
       box.append(docCard(d, own ? () => void removeDocument(d.title, where.map, ownKey(policy?.sample, where.key)) : undefined));
     }
     if (!shown) box.append(el("p", { className: "hint", textContent: "Your vault is empty." }));
+    if (cfg.flight) box.append(docCard(travelDoc(p)));
     if (own && policy?.sample && shown < docs.length) {
       const restore = el("button", { className: "small secondary", type: "button", textContent: `Restore ${p.label.split(": ")[0]}'s sample documents` });
       restore.addEventListener("click", () => void restoreSample(p));

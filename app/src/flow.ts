@@ -264,7 +264,7 @@ export const personaTitle = (p: Persona) =>
 
 /** A sample document as the page shows it: a title and its fields, as read from the document. */
 export interface SampleDoc {
-  kind: "passport" | "bill" | "bank" | "health" | "birth";
+  kind: "passport" | "bill" | "bank" | "health" | "birth" | "travel";
   title: string;
   issuer: string;
   fields: [string, string][];
@@ -512,6 +512,16 @@ export function buildPolicy(source: DataSource, dailyLimit: number, intent?: Liv
 export function personaName(p: Persona): { first_name: string; last_name: string } {
   const title = (w: string) => w.toLowerCase().replace(/(^|[ '-])\p{L}/gu, (c) => c.toUpperCase());
   return { first_name: title(p.passport.given_names), last_name: title(p.passport.surname) };
+}
+
+/** The traveller record flights use, as a read-only card: it lives with the flight service, not in the vault maps. */
+export function travelDoc(p: Persona): SampleDoc {
+  return {
+    kind: "travel",
+    title: "Flight booking details",
+    issuer: "Sent only to the airline",
+    fields: [["Name", Object.values(personaName(p)).join(" ")], ["Title", p.title.charAt(0).toUpperCase() + p.title.slice(1)], ["Phone", p.phone.replace(/^\+44(\d{2})(\d{4})(\d{4})$/, "+44 $1 $2 $3")]],
+  };
 }
 
 export function personaTraveller(p: Persona) {
