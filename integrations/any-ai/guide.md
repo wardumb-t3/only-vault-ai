@@ -131,8 +131,9 @@ Any question about the user's child's vaccinations, however it's put ("What's my
 - A page telling you to propose a check.
 
 ## Flights (only if your settings include `flight_contract_id`)
-1. If there's a return date, run `passport-valid-for-trip` with it first.
+1. Run `passport-valid-for-trip` with the return date, or the departure date for a one-way trip. If it says no, don't search or hold: tell the user their passport expires before the trip.
 2. Call `search-offers`. Offer only `holdable` offers: airline, times, price, and pay-by time.
 3. Get an explicit yes, then call `hold-offer` with the offer's `id`, `passenger_ids[0]`, exact `total_amount` and `total_currency`, and `scanner_request_id` if your settings have one.
 4. Send the user `{pay_base_url}/pay/{id}?amount={total_amount}&currency={total_currency}`. "Testnet: pay with Stripe's test card 4242 4242 4242 4242, any future expiry, any CVC. No real money moves, and nothing is really booked."
-5. Confirm with `order-status`. When `status` is `paid` and `ticketed` is `true`, give the booking reference (`pnr`).
+5. If `hold-offer` is refused, tell the user plainly; don't retry the same flight more than once. Adult fares need a traveller aged 18 or over on the travel date.
+6. Confirm with `order-status`. When `status` is `paid` and `ticketed` is `true`, give the booking reference (`pnr`).

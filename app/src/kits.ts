@@ -68,7 +68,7 @@ export function aiRules(s: Settings): string {
       ? [
           ``,
           `Flights`,
-          `If there's a return date, run passport-valid-for-trip with it first. Call search-offers and offer only holdable offers (airline, times, price, pay-by time). After an explicit yes, call hold-offer with the offer's id, passenger_ids[0], exact total_amount and total_currency${s.flight.scanner_request_id ? `, and scanner_request_id ${s.flight.scanner_request_id}` : ""}. Send the user ${s.flight.pay_base_url}/pay/{id}?amount={total_amount}&currency={total_currency}. Testnet: pay with Stripe's test card 4242 4242 4242 4242, any future expiry, any CVC; no real money moves and nothing is really booked. Confirm with order-status; when status is paid and ticketed is true, give the booking reference (pnr).`,
+          `Run passport-valid-for-trip with the return date (one-way: the departure date) first; on no, don't book. Call search-offers and offer only holdable offers (airline, times, price, pay-by time). After an explicit yes, call hold-offer with the offer's id, passenger_ids[0], exact total_amount and total_currency${s.flight.scanner_request_id ? `, and scanner_request_id ${s.flight.scanner_request_id}` : ""}. Send the user ${s.flight.pay_base_url}/pay/{id}?amount={total_amount}&currency={total_currency}. Testnet: Stripe test card 4242 4242 4242 4242, any future expiry and CVC; no real money moves. Confirm with order-status; when status is paid and ticketed is true, give the booking reference (pnr).`,
         ]
       : []),
   ].join("\n");
