@@ -230,13 +230,20 @@ export const INTENT_INFO: Record<Intent, IntentInfo> = {
   other: { id: "other", emoji: "✨", title: "Something else", caption: "Tell us what you'd keep", preview: true, examples: [] },
 };
 
+export const PASSPORT_TRIP_CHECK: Check = { name: "passport-valid-for-trip", purpose: "Travel: is the passport valid on the return date", all: ["passport_valid_on_given_date"] };
+
+/** Flights are open to every vault, and the AI runs the passport check before it books, so it comes with them. */
+export function withFlightChecks(checks: Check[], flights: boolean): Check[] {
+  return flights && !checks.some((c) => c.name === PASSPORT_TRIP_CHECK.name) ? [...checks, PASSPORT_TRIP_CHECK] : checks;
+}
+
 /** The checks the page adds for each kind of data. The AI supplies dates, country lists and amounts when it asks. */
 export function checksForIntent(intent: LiveIntent, p: Persona | undefined): Check[] {
   const over18: Check = { name: "over-18", purpose: "Adult-only signups, events and services", all: [{ age_over: 18 }] };
   if (intent === "passport") {
     return [
       over18,
-      { name: "passport-valid-for-trip", purpose: "Travel: is the passport valid on the return date", all: ["passport_valid_on_given_date"] },
+      PASSPORT_TRIP_CHECK,
       { name: "visa-free-entry", purpose: "Travel: can this passport enter the destination without a visa", all: ["nationality_in_given_list"] },
     ];
   }

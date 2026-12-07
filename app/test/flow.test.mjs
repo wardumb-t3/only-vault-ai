@@ -149,3 +149,13 @@ test("the flight details card shows the stored record, and a stale one is caught
     assert.deepEqual(travelDoc(p, stored).fields.find(([k]) => k === "Phone"), ["Phone", "+44 20 8016 0509"]);
   }
 });
+
+test("vaults with flights always get the passport check the AI runs before booking", async () => {
+  const { withFlightChecks, checksForIntent, PASSPORT_TRIP_CHECK } = await import("../src/flow.ts");
+  const list = JSON.parse(readFileSync(new URL("../public/personas.json", import.meta.url), "utf8"));
+  for (const intent of ["passport", "finance", "health"]) {
+    const names = withFlightChecks(checksForIntent(intent, list[0]), true).map((c) => c.name);
+    assert.equal(names.filter((n) => n === PASSPORT_TRIP_CHECK.name).length, 1, intent);
+  }
+  assert.ok(!withFlightChecks(checksForIntent("health", list[0]), false).some((c) => c.name === PASSPORT_TRIP_CHECK.name));
+});

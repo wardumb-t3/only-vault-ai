@@ -1,7 +1,7 @@
 import {
   AIS, AI_GROUPS, offeredAis, CLAIM_PAGE, DEFAULT_DAILY_LIMIT, DEVREL_EMAIL, HARNESSES, INTENTS, INTENT_INFO, KEEP_FOR_USER, TOP_UP_CREDITS,
   REPO_URL, RECOMMENDED, SOON, buildPolicy, checksForIntent, connectMessage, conversationAlias, errorHint, fundingPlan, guideUrl,
-  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, travelDoc, travellerMatches, previewAnswers, settingsJson, sourceTag,
+  OWN_DOCUMENTS, isHarness, ownKey, isLiveIntent, ownMapsPolicy, personaAbout, sampleEntries, staleResidenceChecks, isSoon, keysReplacedBy, sampleDocuments, sampleTitle, personaTraveller, personaName, travelDoc, travellerMatches, withFlightChecks, PASSPORT_TRIP_CHECK, previewAnswers, settingsJson, sourceTag,
   validEmail,
   type AppConfig, type CheckView, type DataSource, type EventName, type Harness, type Intent, type LiveIntent, type Persona,
   type Policy, type PreviewAnswer, type SampleDoc, type VaultKey,
@@ -499,7 +499,7 @@ async function main() {
       const limit = (await session.getPolicy(cfg)).policy?.daily_limit ?? RECOMMENDED.dailyLimit;
       await session.setPolicy(cfg, ownMapsPolicy(p.id, limit, live, personaAbout(p, live)));
       const active = (await session.getPolicy(cfg)).checks.filter((c) => c.status === "active").map((c) => c.name);
-      const wanted = checksForIntent(live, p);
+      const wanted = withFlightChecks(checksForIntent(live, p), travel);
       at("choosing what your AI may ask", "Choosing what your AI may ask");
       // A "lives in" question from a persona tried earlier no longer fits the data; drop it so they don't pile up.
       for (const name of staleResidenceChecks(active, wanted)) await session.removeCheck(cfg, name);
@@ -741,6 +741,11 @@ async function main() {
       managePolicy = policy;
       const current = personas.find((x) => x.id === (policy?.sample ?? policy?.persona));
       if (policy?.own_maps === true) await followUpgrade(policy, current);
+      // Vaults set up before flights came with every kind of data lack the check the AI runs before booking.
+      if (policy && cfg.flight && !checks.some((c) => c.name === PASSPORT_TRIP_CHECK.name)) {
+        await session!.addCheck(cfg, PASSPORT_TRIP_CHECK);
+        checks.push(...(await session!.getPolicy(cfg)).checks.filter((c) => c.name === PASSPORT_TRIP_CHECK.name));
+      }
       $("m-state").textContent = policy
         ? "Everything sealed in your vault. Only you see this page: your AIs get answers, never these details."
         : "No vault set up on this account yet. Start from the beginning.";
