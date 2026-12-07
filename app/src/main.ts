@@ -140,6 +140,10 @@ async function main() {
   if (only) {
     $("hero").querySelector(".soft")!.textContent = `Use ${only.who}`;
     $("another-ai").textContent = another;
+    const mind = only.who.replace(/^your /, "");
+    document.querySelector('#progress [data-step="ai"]')!.lastChild!.textContent = ` Your ${mind}`;
+    $("s-ai").querySelector("h2")!.textContent = `Your ${mind}`;
+    $("s-ai").querySelector(".hint")!.textContent = `Have more than one ${mind}? Connect one now, then come back for the next: each gets its own key.`;
   }
   let mindId = store.get("mind") ?? "";
   const storedIntent = store.get("intent") ?? "";
