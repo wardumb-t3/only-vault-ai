@@ -41,9 +41,9 @@ export function offeredAis(cfg: Pick<AppConfig, "ais">): Harness[] {
 }
 
 /**
- * Kept in the code but not offered unless a page's config names them. Minds
+ * Kept in the code but not shown unless a page's config names them. Minds
  * stopped letting a Mind call outside services with a key it holds, so a Mind
- * can't reach the vault; it shows under Coming soon instead.
+ * can't reach the vault.
  */
 export const PARKED: readonly Harness[] = ["minds"];
 
@@ -86,7 +86,6 @@ export const AIS: Record<Harness, AiInfo> = {
 /** AIs people ask for that can't hold a private key yet. Picking one is counted, so we know what to build next. */
 export interface SoonInfo { id: string; name: string; group: AiGroup; why: string }
 export const SOON: SoonInfo[] = [
-  { id: "minds", name: "Minds", group: "soon", why: "Minds no longer lets a Mind call outside services with a key it keeps, so a Mind can't reach your vault yet. We'll bring it back when Minds supports it." },
   { id: "zapier", name: "Zapier", group: "soon", why: "Zapier is next after n8n." },
   { id: "claude-app", name: "Claude app", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
   { id: "gemini", name: "Gemini", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
