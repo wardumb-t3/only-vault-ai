@@ -63,14 +63,14 @@ function download(name: string, data: BlobPart, type: string) {
 
 /** A friendly icon per AI, on the AI cards and the manage page. */
 const AI_ICONS: Record<string, string> = {
-  minds: "🧠", muse: "🎨", "grok-bot": "🛰️", chatgpt: "💬", n8n: "🔗", openclaw: "🦞", hermes: "🪽", "claude-code": "⌨️", other: "🤖",
+  minds: "🧠", muse: "🎨", "grok-bot": "🛰️", chatgpt: "💬", n8n: "🔗", openclaw: "🦞", hermes: "🪽", "claude-code": "⌨️", codex: "⌨️", other: "🤖",
   zapier: "⚡", "claude-app": "✳️", gemini: "✨", perplexity: "🔎", grok: "🌀",
 };
 
 /** Apps whose own logo is in /img/ai/; the rest keep their emoji. */
 const AI_LOGOS: Record<string, string> = {
   minds: "minds.svg", muse: "muse.png", "grok-bot": "grok-bot.svg", chatgpt: "chatgpt.svg", n8n: "n8n.svg",
-  openclaw: "openclaw.png", hermes: "hermes.png", "claude-code": "claude-code.svg",
+  openclaw: "openclaw.png", hermes: "hermes.png", "claude-code": "claude-code.svg", codex: "chatgpt.svg",
   zapier: "zapier.png", "claude-app": "claude-app.svg", gemini: "gemini.svg", perplexity: "perplexity.svg", grok: "grok.svg",
 };
 
@@ -233,7 +233,7 @@ async function main() {
       let builders = groups.querySelector<HTMLDetailsElement>("details.builders");
       if (!builders) {
         builders = el("details", { className: "builders" });
-        builders.append(el("summary", { textContent: "For builders: n8n, OpenClaw, Hermes Agent, Claude Code" }));
+        builders.append(el("summary", { textContent: "For builders: n8n, OpenClaw, Hermes Agent, Claude Code, Codex" }));
         groups.append(builders);
       }
       builders.append(el("p", { className: "group-title", textContent: g.title }), box);
@@ -247,7 +247,7 @@ async function main() {
   if (!radios.some((r) => r.checked)) radios[0]!.checked = true;
   const syncAi = () => {
     choice = radios.find((r) => r.checked)?.value ?? "minds";
-    const soon = SOON.find((s) => s.id === choice);
+    const soon = isOffered(choice) ? undefined : SOON.find((s) => s.id === choice);
     $("soon-box").hidden = !soon;
     $("ai-next").hidden = Boolean(soon);
     if (soon) {
@@ -262,7 +262,7 @@ async function main() {
   for (const r of radios) {
     r.addEventListener("change", () => {
       syncAi();
-      if (isSoon(r.value)) track("soon", r.value, "-");
+      if (!isOffered(r.value) && isSoon(r.value)) track("soon", r.value, "-");
     });
   }
   // A plain link to the repo, so it opens even where pop-ups are blocked; the click is only counted.
@@ -704,8 +704,13 @@ async function main() {
     } else if (AIS[h].group === "computer") {
       a.append(`Paste the brief below into ${name}. It sets up Only Vault AI as a skill.`);
       b.append("Open the Terminal app, paste this and press Enter. Then restart ", name, ". It saves the key on your computer, never in the chat:");
-      keyMsg = `echo "export ONLY_VAULT_KEY='${key}'" >> ~/.zshrc`;
-      note = "Using bash instead of zsh? Change ~/.zshrc to ~/.bashrc. On Windows, run setx ONLY_VAULT_KEY \"<your Access Key>\" in PowerShell instead.";
+      // Codex hides variables whose names contain KEY or TOKEN from the commands it runs.
+      const v = h === "codex" ? "ONLY_VAULT_ACCESS" : "ONLY_VAULT_KEY";
+      keyMsg = `echo "export ${v}='${key}'" >> ~/.zshrc`;
+      note = `Using bash instead of zsh? Change ~/.zshrc to ~/.bashrc. On Windows, run setx ${v} "<your Access Key>" in PowerShell instead.`;
+      if (h === "codex") {
+        steps.push(["Codex keeps the network off by default, so it asks before calling the vault: approve it. To skip the question, add ", el("code", { textContent: "[sandbox_workspace_write]" }), " with ", el("code", { textContent: "network_access = true" }), " to ", el("code", { textContent: "~/.codex/config.toml" }), "."]);
+      }
     } else if (AIS[h].kit === "gpt") {
       a.append("Make your own private GPT:");
       b.append("Back in the action, under Authentication, choose API Key, then Custom. Type X-T3N-Api-Key as the header name, and paste this Access Key:");

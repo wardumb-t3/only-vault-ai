@@ -126,9 +126,11 @@ test("a lives-in question from another persona is dropped, nothing else", async 
 
 test("a page can offer one AI only", async () => {
   const { offeredAis, HARNESSES } = await import("../src/flow.ts");
-  assert.deepEqual(offeredAis({}), [...HARNESSES]);
+  const open = HARNESSES.filter((h) => h !== "minds");
+  assert.deepEqual(offeredAis({}), open, "Minds is parked: not offered by default");
+  assert.ok(open.includes("codex"));
   assert.deepEqual(offeredAis({ ais: ["minds"] }), ["minds"]);
-  assert.deepEqual(offeredAis({ ais: ["nope"] }), [...HARNESSES]);
+  assert.deepEqual(offeredAis({ ais: ["nope"] }), open);
 });
 
 test("a persona's passport name becomes the profile name the airline gets", async () => {

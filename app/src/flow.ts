@@ -30,15 +30,22 @@ export interface AppConfig {
  * The AIs the setup page can connect today. "other" (any AI that can make an
  * HTTP call) has no card; it stays for keys made before the page listed AIs.
  */
-export const HARNESSES = ["minds", "muse", "grok-bot", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "other"] as const;
+export const HARNESSES = ["minds", "muse", "grok-bot", "chatgpt", "n8n", "openclaw", "hermes", "claude-code", "codex", "other"] as const;
 export type Harness = (typeof HARNESSES)[number];
 export const isHarness = (s: string | null | undefined): s is Harness => (HARNESSES as readonly string[]).includes(s ?? "");
 
 /** The AIs this page offers, in the page's order. */
 export function offeredAis(cfg: Pick<AppConfig, "ais">): Harness[] {
   const only = (cfg.ais ?? []).filter(isHarness);
-  return only.length ? HARNESSES.filter((h) => only.includes(h)) : [...HARNESSES];
+  return only.length ? HARNESSES.filter((h) => only.includes(h)) : HARNESSES.filter((h) => !PARKED.includes(h));
 }
+
+/**
+ * Kept in the code but not offered unless a page's config names them. Minds
+ * stopped letting a Mind call outside services with a key it holds, so a Mind
+ * can't reach the vault; it shows under Coming soon instead.
+ */
+export const PARKED: readonly Harness[] = ["minds"];
 
 export type AiGroup = "personal" | "automation" | "computer" | "soon" | "other";
 export const AI_GROUPS: { id: AiGroup; title: string }[] = [
@@ -72,12 +79,14 @@ export const AIS: Record<Harness, AiInfo> = {
   openclaw: { id: "openclaw", name: "OpenClaw", who: "OpenClaw", caption: "as a skill", group: "computer", guide: "local-agent" },
   hermes: { id: "hermes", name: "Hermes Agent", who: "Hermes", caption: "as a skill", group: "computer", guide: "local-agent" },
   "claude-code": { id: "claude-code", name: "Claude Code", who: "Claude Code", caption: "as a skill", group: "computer", guide: "local-agent" },
+  codex: { id: "codex", name: "Codex", who: "Codex", caption: "as a skill", group: "computer", guide: "local-agent" },
   other: { id: "other", name: "Another AI", who: "your AI", caption: "anything that can make an HTTP call", group: "other", guide: "any-ai" },
 };
 
 /** AIs people ask for that can't hold a private key yet. Picking one is counted, so we know what to build next. */
 export interface SoonInfo { id: string; name: string; group: AiGroup; why: string }
 export const SOON: SoonInfo[] = [
+  { id: "minds", name: "Minds", group: "soon", why: "Minds no longer lets a Mind call outside services with a key it keeps, so a Mind can't reach your vault yet. We'll bring it back when Minds supports it." },
   { id: "zapier", name: "Zapier", group: "soon", why: "Zapier is next after n8n." },
   { id: "claude-app", name: "Claude app", group: "soon", why: "The Claude app connects to services through connectors with a sign-in, which Terminal 3 doesn't offer yet." },
   { id: "gemini", name: "Gemini", group: "soon", why: "Gemini has no way to keep a private key for a service yet." },
@@ -748,6 +757,7 @@ export function connectMessage(
     openclaw: local,
     hermes: local,
     "claude-code": local,
+    codex: local,
     minds: [
       `I've connected Only Vault AI, my private data vault secured by Terminal 3. My passport is sealed there and you'll never see it; ${what}.`,
       `If you don't have the "Only Vault AI" skill yet, build it from ${guideUrl(cfg, "minds")} word for word (it uses HTTP_Execute and TENET_Update; check your tools for both before saying either is missing). If you don't have both, tell me "This Mind can't use Only Vault AI yet: it needs HTTP_Execute and TENET_Update", and don't ask for the key. Otherwise I'll give you the key separately; never ask for it again or repeat it.`,

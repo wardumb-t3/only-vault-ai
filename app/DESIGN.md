@@ -1,6 +1,6 @@
 # Designing the page
 
-One set of files serves both sites, Only Vault AI and the Minds-only page, so a design change shows on both.
+The page is Only Vault AI. (The Minds-only page uses the same files but is parked for now.)
 
 ## What to edit
 

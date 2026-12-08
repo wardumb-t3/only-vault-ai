@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  AIS, HARNESSES, SOON, keysReplacedBy, parseAgentName, settingsJson, sourceTag, vaultKeys, eventAi, agentName, guideUrl,
+  AIS, HARNESSES, PARKED, SOON, keysReplacedBy, parseAgentName, settingsJson, sourceTag, vaultKeys, eventAi, agentName, guideUrl,
 } from "../src/flow.ts";
 import { gptInstructions, kitFor, n8nWorkflow, openApi } from "../src/kits.ts";
 import { Counter } from "../server/counter.ts";
@@ -21,7 +21,7 @@ test("every AI has a name, a group and a guide; coming-soon ids don't clash", ()
     assert.ok(AIS[h].name && AIS[h].guide && AIS[h].group);
   }
   assert.equal(guideUrl(cfg, "openclaw"), "https://app.example/guides/local-agent.md");
-  for (const s of SOON) assert.ok(!HARNESSES.includes(s.id), s.id);
+  for (const s of SOON) assert.ok(!HARNESSES.includes(s.id) || PARKED.includes(s.id), s.id);
 });
 
 test("key names carry the AI; only the same AI's keys are replaced", () => {
