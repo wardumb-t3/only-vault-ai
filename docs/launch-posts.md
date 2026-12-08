@@ -16,7 +16,7 @@ My agent kept needing private stuff: "is my passport valid for this trip?", "can
 
 So the data sits in a sealed vault (a Terminal 3 TEE), and the skill only asks yes/no questions I approved first. OpenClaw gets "yes, valid until after your return", never the passport number. It can also hold a flight with my passport details without seeing them.
 
-- Install: `clawhub install only-vault-ai`, then the setup page gives you the key command
+- Install: `clawhub install only-vault-ai` (Hermes Agent: `hermes skills install clawhub/only-vault-ai`), then the setup page gives you the key command
 - Key stays in an env var, never in chat
 - Each check is approved by you, and you can revoke the key any time
 
@@ -73,6 +73,8 @@ Agents increasingly need personal data to be useful (book a flight, check eligib
 Only Vault AI keeps the documents in a Terminal 3 vault running in a TEE. The agent gets a key that can only run checks the user approved, each returning yes/no with a short reason. For travel, it can hold a flight using the passport details server side.
 
 It works as a skill for OpenClaw, Hermes Agent, Claude Code and Codex, as a custom GPT, and as an n8n workflow.
+
+Install: `clawhub install only-vault-ai` (OpenClaw), `hermes skills install clawhub/only-vault-ai` (Hermes Agent) or `npx skills add wardumb-t3/only-vault-ai` (Claude Code, Codex).
 
 This is a **testnet preview with sample personas**: no real data, please. The setup page and source are open. I'd especially like criticism of the trust model.
 
