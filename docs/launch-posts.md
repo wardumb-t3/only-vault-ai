@@ -58,9 +58,7 @@ Works the same with a local model: the agent just needs to make one HTTP call.
 
 A skill for Codex that answers questions about your private documents (passport, finances, family health) without Codex ever seeing them. It asks a sealed vault yes/no questions you approved.
 
-Two Codex-specific notes, since they tripped me up:
-- Codex hides env vars with KEY or TOKEN in the name from commands it runs, so the skill reads `ONLY_VAULT_ACCESS`.
-- Network is off in workspace-write by default: approve the call, or set `network_access = true` under `[sandbox_workspace_write]`.
+One Codex-specific note: network is off in workspace-write by default, so set `network_access = true` under `[sandbox_workspace_write]` in `~/.codex/config.toml`.
 
 Install: `npx skills add wardumb-t3/only-vault-ai`. **Testnet preview with sample data only.**
 

@@ -704,12 +704,10 @@ async function main() {
     } else if (AIS[h].group === "computer") {
       a.append(`Paste the brief below into ${name}. It sets up Only Vault AI as a skill.`);
       b.append("Open the Terminal app, paste this and press Enter. Then restart ", name, ". It saves the key on your computer, never in the chat:");
-      // Codex hides variables whose names contain KEY or TOKEN from the commands it runs.
-      const v = h === "codex" ? "ONLY_VAULT_ACCESS" : "ONLY_VAULT_KEY";
-      keyMsg = `echo "export ${v}='${key}'" >> ~/.zshrc`;
-      note = `Using bash instead of zsh? Change ~/.zshrc to ~/.bashrc. On Windows, run setx ${v} "<your Access Key>" in PowerShell instead.`;
+      keyMsg = `echo "export ONLY_VAULT_KEY='${key}'" >> ~/.zshrc`;
+      note = "Using bash instead of zsh? Change ~/.zshrc to ~/.bashrc. On Windows, run setx ONLY_VAULT_KEY \"<your Access Key>\" in PowerShell instead.";
       if (h === "codex") {
-        steps.push(["Codex keeps the network off by default, so it asks before calling the vault: approve it. To skip the question, add ", el("code", { textContent: "[sandbox_workspace_write]" }), " with ", el("code", { textContent: "network_access = true" }), " to ", el("code", { textContent: "~/.codex/config.toml" }), "."]);
+        steps.push(["Codex keeps the network off by default. To let it call the vault, add ", el("code", { textContent: "[sandbox_workspace_write]" }), " with ", el("code", { textContent: "network_access = true" }), " to ", el("code", { textContent: "~/.codex/config.toml" }), "."]);
       }
     } else if (AIS[h].kit === "gpt") {
       a.append("Make your own private GPT:");

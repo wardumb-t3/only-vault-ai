@@ -13,7 +13,7 @@ The user's documents are sealed in a Terminal 3 vault. You ask it yes/no questio
 ## Before the first call
 You need two things from the user, both from https://onlyvault.72-60-43-195.sslip.io:
 1. **Their settings**: a block that starts "Only Vault AI settings (not secret)". They paste it to you. Save it in this skill's folder as `settings.md`.
-2. **Their Access Key**, which they keep outside the chat in the `ONLY_VAULT_KEY` environment variable (`ONLY_VAULT_ACCESS` in Codex). You never see it. Don't look for it, print it or ask for it in chat.
+2. **Their Access Key**, which they keep outside the chat in the `ONLY_VAULT_KEY` environment variable. You never see it. Don't look for it, print it or ask for it in chat.
 
 If there's no `settings.md` yet, send the user to the page above: they pick an AI, a sample persona, sign in, and get the settings and the key command.
 
@@ -25,7 +25,7 @@ In short, every call is:
 ```bash
 curl -sS -X POST "<node_url>/api/invoke" \
   -H "Content-Type: application/json" \
-  -H "X-T3N-Api-Key: ${ONLY_VAULT_KEY:-${ONLY_VAULT_ACCESS:-set-by-environment}}" \
+  -H "X-T3N-Api-Key: ${ONLY_VAULT_KEY:-set-by-environment}" \
   -d '{"contract_id":"<vault_contract_id>","contract_version":"<vault_contract_version>","function_name":"vault-state","pii_did":"<pii_did>","input":{}}'
 ```
 
