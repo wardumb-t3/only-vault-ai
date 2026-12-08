@@ -16,12 +16,15 @@ clawhub skill publish ./skills/only-vault-ai --slug only-vault-ai --name "Only V
 
 Run these from the repo root. ClawHub scans new skills before listing them.
 
-## Everyone else (Claude Code, Codex, Hermes Agent and others)
+## Installing it
 
-The skill follows the open Agent Skills format, so it installs straight from this public repo:
+| Agent | Command |
+|---|---|
+| OpenClaw | `clawhub install only-vault-ai` |
+| Hermes Agent, from ClawHub | `hermes skills install clawhub/only-vault-ai` |
+| Hermes Agent, from GitHub | `hermes skills install wardumb-t3/only-vault-ai/skills/only-vault-ai` |
+| Claude Code, Codex and others | `npx skills add wardumb-t3/only-vault-ai` |
 
-```bash
-npx skills add wardumb-t3/only-vault-ai
-```
+Hermes Agent lists ClawHub skills in its own marketplace, so publishing to ClawHub covers Hermes too.
 
-Hermes Agent has no official publishing flow for its skills hub yet; its users can install with the command above or copy the folder into `~/.hermes/skills/`.
+Without any installer, copy the folder into the agent's skills folder: `~/.claude/skills/` (Claude Code), `~/.agents/skills/` (Codex), `~/.hermes/skills/` (Hermes Agent) or `~/.openclaw/skills/` (OpenClaw).
