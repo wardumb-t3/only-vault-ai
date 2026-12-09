@@ -168,6 +168,21 @@ function typeNames(target: HTMLElement, names: string[]) {
   if (!names.length) return;
   target.textContent = names[0]!;
   if (names.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // The line rewraps as names change length; holding its tallest height keeps the page below still.
+  const line = target.parentElement!;
+  const reserve = () => {
+    const shown = target.textContent;
+    line.style.minHeight = "";
+    let tallest = 0;
+    for (const name of names) {
+      target.textContent = name;
+      tallest = Math.max(tallest, line.offsetHeight);
+    }
+    target.textContent = shown;
+    line.style.minHeight = `${tallest}px`;
+  };
+  reserve();
+  addEventListener("resize", reserve);
   let i = 0, n = names[0]!.length, deleting = true;
   const tick = () => {
     const name = names[i]!;
