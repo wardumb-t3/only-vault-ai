@@ -486,3 +486,5 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
   .value h3 { margin: 0 0 2px; align-self: center; }
   .value p { grid-column: 2; }
 }
+.star-how { margin: 6px 0 0; font-size: .78rem; color: var(--muted); }
+#star-thanks { color: inherit; font-weight: 500; }

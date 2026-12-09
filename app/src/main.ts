@@ -279,27 +279,66 @@ function useCases(box: HTMLElement) {
   restart();
 }
 
-/** Fills the banner's star goal from GitHub's public count. Without it, the banner just asks for a star. */
-async function starGoal(goal: number) {
+/**
+ * Fills the banner's star goal from GitHub's public count, and checks again when
+ * the visitor comes back from GitHub. Starring itself has to happen on GitHub:
+ * doing it from this page would need a GitHub sign-in with write access to the
+ * visitor's repos, which is too much to ask for a star.
+ */
+function starGoal(goal: number) {
   $("star-goal").textContent = String(goal);
   const repo = new URL(REPO_URL).pathname.replace(/^\/|\/$/g, "");
-  let stars: number | null = null;
-  try {
-    const cached = sessionStorage.getItem("only-vault:stars");
-    if (cached) stars = Number(cached);
-  } catch { /* storage off */ }
-  if (stars === null) {
+  let shown: number | null = null;
+
+  const fetchStars = async (): Promise<number | null> => {
     try {
-      const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Accept: "application/vnd.github+json" } });
-      if (r.ok) stars = Number(((await r.json()) as { stargazers_count?: number }).stargazers_count ?? NaN);
-    } catch { /* offline or rate limited: the banner still works */ }
-    if (stars !== null && Number.isFinite(stars)) try { sessionStorage.setItem("only-vault:stars", String(stars)); } catch { /* storage off */ }
-  }
-  if (stars === null || !Number.isFinite(stars)) return;
-  const count = $("star-count");
-  count.textContent = `${stars} / ${goal}`;
-  count.hidden = false;
-  $("star-progress").style.width = `${Math.min(100, (stars / goal) * 100)}%`;
+      const r = await fetch(`https://api.github.com/repos/${repo}`, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+      if (!r.ok) return null;
+      const n = Number(((await r.json()) as { stargazers_count?: number }).stargazers_count);
+      return Number.isFinite(n) ? n : null;
+    } catch { return null; /* offline or rate limited: the banner still works */ }
+  };
+  const render = (stars: number) => {
+    const count = $("star-count");
+    count.textContent = `${stars} / ${goal}`;
+    count.hidden = false;
+    $("star-progress").style.width = `${Math.min(100, (stars / goal) * 100)}%`;
+  };
+  const refresh = async () => {
+    const stars = await fetchStars();
+    if (stars === null) return false;
+    const rose = shown !== null && stars > shown;
+    shown = stars;
+    render(stars);
+    return rose;
+  };
+  refresh();
+
+  // GitHub's count can lag about a minute, so after a trip to GitHub check a few times.
+  let away = false;
+  let polling = 0;
+  const thanks = $("star-thanks");
+  const onReturn = async () => {
+    const run = ++polling;
+    for (const wait of [0, 15_000, 30_000, 30_000, 45_000]) {
+      if (wait) await new Promise((ok) => setTimeout(ok, wait));
+      if (run !== polling) return;
+      if (await refresh()) {
+        thanks.hidden = false;
+        return;
+      }
+    }
+  };
+  const leftForGitHub = () => { away = true; thanks.hidden = true; };
+  $("banner-launch").addEventListener("click", leftForGitHub);
+  document.addEventListener("click", (e) => {
+    if ((e.target as Element).closest?.(`a[href^="${REPO_URL}"]`)) leftForGitHub();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !away) return;
+    away = false;
+    onReturn();
+  });
 }
 
 async function main() {
