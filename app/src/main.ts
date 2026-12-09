@@ -302,7 +302,7 @@ function starGoal(goal: number) {
     const count = $("star-count");
     count.textContent = `${stars} / ${goal}`;
     count.hidden = false;
-    $("star-progress").style.width = `${Math.min(100, (stars / goal) * 100)}%`;
+    $("star-progress").style.width = `${stars > 0 ? Math.max(3, Math.min(100, (stars / goal) * 100)) : 0}%`;
   };
   const refresh = async () => {
     const stars = await fetchStars();
