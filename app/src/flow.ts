@@ -22,6 +22,8 @@ export interface AppConfig {
     app_id?: string;
     skill_id?: string;
   };
+  /** GitHub stars at which we say we'll launch for real, shown in the banner. Absent: 100. */
+  launch_stars?: number;
   /** Only these AIs are offered (for example ["minds"] for a Minds-only page). Absent: all of them. */
   ais?: string[];
 }

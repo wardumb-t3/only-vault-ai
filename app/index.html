@@ -10,23 +10,41 @@
 <body>
 <main>
   <header class="top">
-    <p class="brand"><a href="./" class="brand-link"><span class="logo" aria-hidden="true">🔒</span> Only Vault AI <span class="by">secured by Terminal 3</span></a></p>
+    <p class="brand"><a href="./" class="brand-link"><span class="logo" aria-hidden="true">🔒</span> Only Vault AI <span class="by">Secured on Terminal 3 Network</span></a></p>
     <div class="testnet">
-      <p><strong>Testnet preview.</strong> This is still on Testnet, so use with sample data only. Tell us if you want to use this for real, and we'll launch it!</p>
-      <a id="banner-launch" class="button small" href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">I want this launched</a>
+      <div class="testnet-text">
+        <p><strong>Testnet preview with sample data.</strong> We'll launch Only Vault AI for real once we hit <strong id="star-goal">100</strong> GitHub stars.</p>
+        <div class="star-meter" aria-hidden="true"><span id="star-progress"></span></div>
+      </div>
+      <a id="banner-launch" class="button small star-button" href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener"><span aria-hidden="true">★</span> Star to launch <span id="star-count" class="star-count" hidden></span></a>
     </div>
   </header>
 
   <section class="hero" id="hero">
     <h1><span class="soft">Use your favorite AI</span> with your private data</h1>
     <p class="sub">Your AI gets answers, never your data. It can't leak what it can't see.</p>
-    <div class="story" aria-label="Your AI asks, your vault answers yes or no, and your details stay hidden">
-      <div class="actor ai"><span class="face" aria-hidden="true">🤖</span><span class="bubble">Am I over 18?</span></div>
-      <span class="arrow" aria-hidden="true">→</span>
-      <div class="actor vault"><span class="face" aria-hidden="true">🔒</span><span class="bubble secret-line">Born 19<span class="blur">90-04-12</span></span></div>
-      <span class="arrow" aria-hidden="true">→</span>
-      <div class="actor yes"><span class="face" aria-hidden="true">✅</span><span class="bubble">Yes!</span></div>
+    <p class="why">Why are you trusting your passport, bank statements and health records to <span class="typed" id="why-ai">ChatGPT</span>?</p>
+  </section>
+
+  <section id="landing" class="landing" aria-label="Why Only Vault AI">
+    <div class="values">
+      <div class="value">
+        <span class="value-icon" aria-hidden="true">🔁</span>
+        <h3>Set it up once, use it with every AI</h3>
+        <p>Put your passport, bills and health records in your vault one time. ChatGPT, Claude, Grok and the rest can all use it, with nothing to upload again.</p>
+      </div>
+      <div class="value">
+        <span class="value-icon" aria-hidden="true">🙈</span>
+        <h3>Your AI can't see, keep or leak it</h3>
+        <p>Your documents stay sealed in your vault. Your AI only gets a yes or no to questions you approved, so there is nothing for it to store, train on or leak.</p>
+      </div>
+      <div class="value">
+        <span class="value-icon" aria-hidden="true">🧳</span>
+        <h3>Never locked in to one AI</h3>
+        <p>The vault belongs to you, not to your AI. Switch to a new AI or use several at once, and your data comes with you.</p>
+      </div>
     </div>
+    <div id="usecases" class="usecases" aria-roledescription="carousel" aria-label="What you can do with it"></div>
   </section>
 
   <ol class="progress" id="progress" aria-label="Steps">
@@ -205,10 +223,25 @@
 
   <p id="status" role="status" aria-live="polite"></p>
 
-  <details class="who">
-    <summary>Who sees your data?</summary>
-    <p>Only you. It's sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets an Access Key that can only ask the yes/no questions you set up; it never sees a value, so it can't read, keep or leak it. If you book a flight, your passport goes from the enclave straight to the airline's booking system (Duffel). Your AI's company and Terminal 3 staff never see it.</p>
-  </details>
+  <section id="faq" class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    <details>
+      <summary>How is this different from 1Password?</summary>
+      <p>1Password keeps your logins safe, but personal AI agents aren't supported for anything beyond the usual login details. Private data like your passport, health records and payslips isn't protected from AI there. Only Vault AI is built for exactly that: your AI asks questions about those documents and gets answers, never the documents.</p>
+    </details>
+    <details>
+      <summary>Can my AI really not see my data?</summary>
+      <p>Yes. Your documents are sealed in your Terminal 3 vault, inside a hardware enclave. Your AI gets an Access Key that can only ask the yes/no questions you set up, so it never sees a value and can't read, keep or leak it. If you book a flight, your passport goes from the enclave straight to the airline's booking system. Your AI's company and Terminal 3 staff never see it.</p>
+    </details>
+    <details>
+      <summary>Which AIs does it work with?</summary>
+      <p>Muse, Grok Bot, ChatGPT, n8n, OpenClaw, Hermes Agent, Claude Code and Codex today, with more on the way. Each AI gets its own Access Key, and you can disconnect any of them at any time without affecting the others.</p>
+    </details>
+    <details>
+      <summary>Can I use it with my real documents?</summary>
+      <p>Not yet. This is a testnet preview, so it only uses sample people and documents. Star the project on GitHub to tell us you want it: we'll launch it for real once enough people do.</p>
+    </details>
+  </section>
   <p class="hint center foot"><a href="privacy.html">Privacy</a> · <a href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener">Open source</a></p>
 </main>
 <script type="module" src="/src/main.ts"></script>

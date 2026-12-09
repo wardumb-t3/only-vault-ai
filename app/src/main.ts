@@ -39,7 +39,7 @@ const STEPS = ["ai", "data", "signin", "done", "manage"] as const;
 type Step = (typeof STEPS)[number];
 function show(step: Step, scroll = true) {
   for (const s of STEPS) $(`s-${s}`).hidden = s !== step;
-  $("hero").hidden = step === "done" || step === "manage";
+  for (const id of ["hero", "landing", "faq"]) $(id).hidden = step === "done" || step === "manage";
   // The manage page uses the full width; the setup steps, and the header with them, a narrower column.
   document.body.classList.toggle("wide", step === "manage");
   const progress = $("progress");
@@ -97,8 +97,10 @@ function ago(ms: number): string {
   return `${Math.round(h / 24)} days ago`;
 }
 
-/** A face per sample persona, so the cards are easy to tell apart. */
-const PERSONA_FACES: Record<string, string> = { alex: "🧑", sam: "🧑‍🎓", kim: "🧒", jo: "🧔" };
+/** A face per sample persona, so the cards are easy to tell apart; each card also gets its own color (style.css). */
+const PERSONA_FACES: Record<string, string> = { alex: "👩‍💼", sam: "🧑‍🎓", kim: "🧒", jo: "👨‍🦳" };
+/** What each persona is good for trying, in a few words. */
+const PERSONA_HOOKS: Record<string, string> = { alex: "Has it all", sam: "Just turned 19", kim: "Under 18", jo: "Passport expiring" };
 
 const DOC_EMOJI: Record<SampleDoc["kind"], string> = { passport: "🛂", bill: "💡", bank: "🏦", health: "💉", birth: "📜", travel: "✈️" };
 
@@ -161,6 +163,130 @@ function answerRow(x: PreviewAnswer): HTMLElement {
   return row;
 }
 
+/** Types each AI's name, then deletes it, in turn. Still shows the first name where motion is turned down. */
+function typeNames(target: HTMLElement, names: string[]) {
+  if (!names.length) return;
+  target.textContent = names[0]!;
+  if (names.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let i = 0, n = names[0]!.length, deleting = true;
+  const tick = () => {
+    const name = names[i]!;
+    if (deleting) {
+      n -= 1;
+      if (n === 0) { deleting = false; i = (i + 1) % names.length; }
+    } else {
+      n += 1;
+    }
+    target.textContent = names[i]!.slice(0, n) || "\u200b";
+    const full = !deleting && n === names[i]!.length;
+    if (full) deleting = true;
+    setTimeout(tick, full ? 1800 : deleting && n === name.length - 1 ? 60 : deleting ? 45 : 85);
+  };
+  setTimeout(tick, 1800);
+}
+
+interface UseCaseStep { who: string; icon: string; said: string; secret?: string }
+/** The three things the demo really does, each as You → your AI → your vault → the result. */
+const USE_CASES: { kind: string; tag: string; title: string; steps: UseCaseStep[] }[] = [
+  {
+    kind: "travel", tag: "Travel", title: "Book a flight without handing over your passport",
+    steps: [
+      { who: "You", icon: "🙋", said: "Book me the cheapest flight to Tokyo in January." },
+      { who: "Your AI", icon: "🤖", said: "Picks the flight and asks your vault to hold the seat." },
+      { who: "Your vault", icon: "🔒", said: "Sends your passport straight to the airline:", secret: "T3N100001" },
+      { who: "Done", icon: "✈️", said: "Seat held. Your AI never saw your passport." },
+    ],
+  },
+  {
+    kind: "finance", tag: "Money", title: "Find the credit cards you qualify for",
+    steps: [
+      { who: "You", icon: "🙋", said: "Which credit cards can I get?" },
+      { who: "Your AI", icon: "🤖", said: "Asks your vault: is their income over $5,000 a month?" },
+      { who: "Your vault", icon: "🔒", said: "Checks your bank statements:", secret: "$6,240 / mo" },
+      { who: "Yes", icon: "✅", said: "You qualify for 3 cards. Your AI never saw your income." },
+    ],
+  },
+  {
+    kind: "health", tag: "Family health", title: "Keep your child's vaccinations on track",
+    steps: [
+      { who: "You", icon: "🙋", said: "We're going to Ghana. Are our vaccinations up to date?" },
+      { who: "Your AI", icon: "🤖", said: "Asks your vault: has the child had yellow fever?" },
+      { who: "Your vault", icon: "🔒", said: "Checks the health records:", secret: "Yellow fever: none" },
+      { who: "Not yet", icon: "💉", said: "Book a yellow fever shot before you go. Records stay private." },
+    ],
+  },
+];
+
+/** A carousel of the use cases: each slide's diagram builds left to right, then the next slide comes in. */
+function useCases(box: HTMLElement) {
+  const slides = USE_CASES.map((u, i) => {
+    const slide = el("div", { className: `uc-slide uc-${u.kind}`, role: "group", ariaRoleDescription: "slide", ariaLabel: `${i + 1} of ${USE_CASES.length}: ${u.title}` });
+    const title = el("div", { className: "uc-title" });
+    title.append(el("span", { className: "uc-tag", textContent: u.tag }), el("h3", { textContent: u.title }));
+    const flow = el("div", { className: "uc-flow" });
+    u.steps.forEach((st, j) => {
+      if (j) flow.append(el("span", { className: "uc-arrow", textContent: "→", ariaHidden: "true" }));
+      const node = el("div", { className: j === u.steps.length - 1 ? "uc-node uc-end" : "uc-node" });
+      const who = el("span", { className: "uc-who" });
+      who.append(el("span", { className: "uc-icon", textContent: st.icon, ariaHidden: "true" }), st.who);
+      const said = el("p", { className: "uc-said", textContent: st.said });
+      if (st.secret) said.append(" ", el("span", { className: "blur", textContent: st.secret, ariaHidden: "true" }));
+      node.append(who, said);
+      flow.append(node);
+    });
+    slide.append(title, flow);
+    return slide;
+  });
+  const nav = el("div", { className: "uc-nav" });
+  const dots = USE_CASES.map((u, i) => {
+    const dot = el("button", { className: "uc-dot", type: "button", ariaLabel: u.title });
+    dot.addEventListener("click", () => { go(i); restart(); });
+    return dot;
+  });
+  nav.append(...dots);
+  box.append(...slides, nav);
+  let at = 0;
+  let timer = 0;
+  const go = (i: number) => {
+    at = i;
+    slides.forEach((s, j) => { s.hidden = j !== i; s.classList.toggle("on", j === i); });
+    dots.forEach((d, j) => d.setAttribute("aria-current", String(j === i)));
+  };
+  const restart = () => {
+    clearInterval(timer);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    timer = window.setInterval(() => go((at + 1) % slides.length), 7000);
+  };
+  box.addEventListener("mouseenter", () => clearInterval(timer));
+  box.addEventListener("mouseleave", restart);
+  box.addEventListener("focusin", () => clearInterval(timer));
+  go(0);
+  restart();
+}
+
+/** Fills the banner's star goal from GitHub's public count. Without it, the banner just asks for a star. */
+async function starGoal(goal: number) {
+  $("star-goal").textContent = String(goal);
+  const repo = new URL(REPO_URL).pathname.replace(/^\/|\/$/g, "");
+  let stars: number | null = null;
+  try {
+    const cached = sessionStorage.getItem("only-vault:stars");
+    if (cached) stars = Number(cached);
+  } catch { /* storage off */ }
+  if (stars === null) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Accept: "application/vnd.github+json" } });
+      if (r.ok) stars = Number(((await r.json()) as { stargazers_count?: number }).stargazers_count ?? NaN);
+    } catch { /* offline or rate limited: the banner still works */ }
+    if (stars !== null && Number.isFinite(stars)) try { sessionStorage.setItem("only-vault:stars", String(stars)); } catch { /* storage off */ }
+  }
+  if (stars === null || !Number.isFinite(stars)) return;
+  const count = $("star-count");
+  count.textContent = `${stars} / ${goal}`;
+  count.hidden = false;
+  $("star-progress").style.width = `${Math.min(100, (stars / goal) * 100)}%`;
+}
+
 async function main() {
   const [cfg, personas] = await Promise.all([
     fetch("/only-vault.json").then((r) => r.json() as Promise<AppConfig>),
@@ -181,6 +307,9 @@ async function main() {
   /** Set when the page offers one AI only, such as the Minds-only demo. */
   const only = offered.length === 1 ? AIS[offered[0]!] : null;
   const isOffered = (h: string | null): h is Harness => isHarness(h) && offered.includes(h);
+  typeNames($("why-ai"), offered.filter((h) => h !== "other").map((h) => AIS[h].name));
+  useCases($("usecases"));
+  starGoal(cfg.launch_stars ?? 100);
   const wanted = params.get("ai");
   let choice: string = isOffered(wanted) || (!only && isSoon(wanted)) ? wanted! : isOffered(store.get("ai")) ? store.get("ai")! : offered[0]!;
   let harness: Harness = isHarness(choice) ? choice : offered[0]!;
@@ -364,12 +493,13 @@ async function main() {
     const grid = el("div", { className: "persona-cards", role: "radiogroup", ariaLabel: "Persona" });
     for (const p of personas) {
       const [name, about = ""] = p.label.split(": ");
-      const card = el("label", { className: "persona-card" });
+      const card = el("label", { className: `persona-card p-${p.id}` });
       const input = el("input", { type: "radio", name: group, value: p.id, checked: p.id === current });
       input.addEventListener("change", () => onPick(p.id));
       const text = el("span", { className: "card-text" });
       text.append(el("strong", { textContent: name }), el("small", { textContent: about }));
       card.append(input, el("span", { className: "face", textContent: PERSONA_FACES[p.id] ?? "🧑", ariaHidden: "true" }), text);
+      if (PERSONA_HOOKS[p.id]) card.append(el("span", { className: "p-hook", textContent: PERSONA_HOOKS[p.id] }));
       grid.append(card);
     }
     wrap.append(grid);
@@ -1208,7 +1338,7 @@ async function main() {
     $("signin-back").hidden = true;
     show("signin", false);
     $("progress").hidden = true;
-    $("hero").hidden = true;
+    for (const id of ["hero", "landing", "faq"]) $(id).hidden = true;
   } else {
     show("ai", false);
   }
