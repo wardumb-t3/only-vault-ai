@@ -501,10 +501,11 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 .typed { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .typed::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -.15em; background: currentColor; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-/* A screen of its own, like the hero: the question and the three reasons sit
-   centred in a full viewport. Taller content just runs on. */
-.landing { margin-top: 22px; min-height: 100svh; padding: 32px 0;
-  display: flex; flex-direction: column; justify-content: center; align-items: center; }
+/* A screen of its own, like the hero: the question and the three reasons start
+   near the top of a full viewport, and the rest of the screen is left open
+   below them. Taller content just runs on. */
+.landing { margin-top: 22px; min-height: 100svh; padding: clamp(48px, 9svh, 96px) 0 32px;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: center; }
 .values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; }
 /* Same breakout as the hero chart: the cards run wider than the text column. */
 @media (min-width: 861px) { .landing > .values { width: min(1000px, calc(100vw - 48px)); max-width: none; } }
