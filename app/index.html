@@ -14,8 +14,32 @@
     <div class="star-meter" aria-hidden="true"><span id="star-progress"></span></div>
     <a id="banner-launch" class="button small star-button" href="https://github.com/wardumb-t3/only-vault-ai" target="_blank" rel="noopener"><span aria-hidden="true">★</span> Star to launch <span id="star-count" class="star-count" hidden></span></a>
     <p class="star-thanks" id="star-thanks" role="status" hidden>Thanks for the star! The count is live.</p>
+    <button type="button" class="announce-close" id="announce-close" aria-label="Dismiss announcement" title="Dismiss">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+      </svg>
+    </button>
   </div>
 </div>
+<script>
+/* Dismissing the announcement lasts for this browser tab's session, so the
+   launch goal comes back on the next visit. Runs here, straight after the
+   bar, so a dismissed bar never flashes on reload. */
+(function () {
+  var KEY = 'ov-announce-dismissed';
+  var bar = document.querySelector('.announce'), btn = document.getElementById('announce-close');
+  if (!bar || !btn) return;
+  try { if (sessionStorage.getItem(KEY)) bar.hidden = true; } catch (e) {}
+  btn.addEventListener('click', function () {
+    bar.hidden = true;
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    /* Focus was on the button that just vanished: hand it to the next stop. */
+    var next = document.querySelector('.brand-link');
+    if (next) next.focus({ preventScroll: true });
+  });
+})();
+</script>
 <main>
   <header class="top">
     <div class="top-bar">
@@ -42,7 +66,7 @@
   <section class="hero" id="hero">
     <h1><span class="soft">Use your favorite AI<span class="ai-stack" role="img" aria-label="ChatGPT, Claude, Muse and n8n"><img src="/img/ai/chatgpt.svg" alt="" width="22" height="22" loading="eager"><img src="/img/ai/claude-app.svg" alt="" width="22" height="22" loading="eager"><img src="/img/ai/muse.png" alt="" width="22" height="22" loading="eager"><img src="/img/ai/n8n.svg" alt="" width="22" height="22" loading="eager"></span></span> with your private data</h1>
     <p class="sub">Your AI gets you answers, without ever seeing your private data.</p>
-    <p class="hero-cta"><a class="button" href="#s-ai">Try now</a></p>
+    <p class="hero-cta"><a class="button" href="#setup">Try now</a></p>
     <div class="pipe uc-travel" id="pipe" role="img"
          aria-label="How it works: your question goes to the AI agents you choose, your vault checks your protected data, and only a verified answer comes back.">
       <div class="pipe-stage">
@@ -112,9 +136,13 @@
         <p>The vault belongs to you, not to your AI. Switch to a new AI or use several at once, and your data comes with you.</p>
       </div>
     </div>
-    <div id="usecases" class="usecases" aria-roledescription="carousel" aria-label="What you can do with it"></div>
+    <!-- Hidden, not deleted: the hero chart now tells these three stories, but
+         src/main.ts still builds the carousel into this id on load. -->
+    <div id="usecases" class="usecases" aria-roledescription="carousel" aria-label="What you can do with it" hidden></div>
   </section>
 
+  <!-- Progress and the current step share one full-height screen. -->
+  <div class="setup" id="setup">
   <ol class="progress" id="progress" aria-label="Steps">
     <li data-step="ai"><span>1</span> Your AI</li>
     <li data-step="data"><span>2</span> Your data</li>
@@ -231,6 +259,7 @@
       <p class="hint center"><a href="./" id="another-ai">Connect another AI</a> · <a href="?manage">Manage your vault</a></p>
     </div>
   </section>
+  </div>
 
   <section id="s-manage" class="manage" hidden>
     <div class="panel">
@@ -361,7 +390,7 @@
 /* Hero pipeline chart: a question, the AI agents it goes to, the vault that
    checks the protected data, and the verified answer that comes back.
    Wording, tags and colours are lifted from USE_CASES in src/main.ts, so the
-   chart and the carousel below tell the same three stories the same way. */
+   chart tells the same three stories the carousel used to. */
 (function () {
   var pipe = document.getElementById('pipe');
   if (!pipe) return;
@@ -423,7 +452,7 @@
     turn++;
     render();
   }
-  /* Same rhythm as the use-case carousel below: 7s, paused while the reader
+  /* Same rhythm the use-case carousel had: 7s, paused while the reader
      is on it, and off entirely when they have asked for less motion. */
   function start() {
     clearInterval(timer);

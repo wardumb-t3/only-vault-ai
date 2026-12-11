@@ -77,6 +77,26 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 @media (max-width: 520px) {
   .announce .testnet { padding: .7rem 1rem; border-radius: 0; }
 }
+/* Dismiss: pinned to the bar's top-right corner, out of the wrapping row, with
+   room reserved so the text and the star button never run underneath it. */
+.announce .testnet { position: relative; padding-right: 64px; }
+.announce-close { position: absolute; top: 5px; right: 16px; display: inline-grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted);
+  cursor: pointer; transition: background .15s, color .15s; }
+.announce-close svg { width: 18px; height: 18px; display: block; }
+.announce-close:hover { background: var(--line); color: var(--fg); }
+.announce-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; color: var(--fg); }
+@media (pointer: coarse) {
+  .announce .testnet { padding-right: 56px; }
+  .announce-close { width: 44px; height: 44px; top: 2px; right: 6px; }
+}
+/* Stacked bar: only the text line makes room, so the meter and the star button
+   keep the full width underneath. */
+@media (max-width: 520px) {
+  .announce .testnet { padding-right: 1rem; }
+  .announce .testnet-text { padding-right: 44px; }
+  .announce-close { width: 44px; height: 44px; top: 2px; right: 6px; }
+}
 
 .testnet { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 12px 12px 18px; border-radius: 18px; font-size: .85rem; line-height: 1.5;
   background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(12px); }
@@ -139,6 +159,13 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 @media (max-width: 520px) { .arrow { display: none; } .story { flex-direction: column; gap: 8px; } }
 
 /* Progress: four quiet steps, the current one raised */
+/* The setup flow gets a screen to itself: progress pills and the current step,
+   centred. A long step simply grows past it. Once the flow is over and nothing
+   in here is showing (the manage page), it takes no room at all. */
+.setup { min-height: 100svh; padding: 32px 0; display: flex; flex-direction: column; justify-content: center; }
+.setup > .progress { margin-top: 0; width: 100%; }
+.setup > .step { width: 100%; margin-bottom: 0; }
+.setup:not(:has(> :not([hidden]))) { min-height: 0; padding: 0; }
 .progress { display: flex; justify-content: center; gap: 4px; list-style: none; padding: 0; margin: 24px auto 14px; max-width: 820px; }
 .progress li { display: flex; align-items: center; gap: 6px; padding: .3rem .75rem; border-radius: 999px; border: 1px solid transparent; color: var(--soft-fg); font-size: .8rem; font-weight: 500; }
 .progress li span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid currentColor; font-size: .68rem; }
@@ -458,7 +485,10 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 .typed { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .typed::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -.15em; background: currentColor; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-.landing { margin-top: 22px; }
+/* A screen of its own, like the hero: the question and the three reasons sit
+   centred in a full viewport. Taller content just runs on. */
+.landing { margin-top: 22px; min-height: 100svh; padding: 32px 0;
+  display: flex; flex-direction: column; justify-content: center; }
 .values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 @media (max-width: 720px) { .values { grid-template-columns: 1fr; } }
 .value { padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(16px); }
