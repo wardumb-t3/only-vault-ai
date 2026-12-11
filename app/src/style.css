@@ -52,11 +52,32 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 
 /* Header */
 .top { margin-bottom: 26px; }
+/* Brand on the left, theme switch on the right. */
+.top-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.top-bar .brand { margin-bottom: 0; }
+.theme-toggle { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+  color: var(--fg); font-size: 1rem; line-height: 1; cursor: pointer;
+  backdrop-filter: blur(12px); transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.theme-toggle .theme-icon { width: 18px; height: 18px; display: block; }
+.theme-toggle:hover { background: var(--soft); transform: scale(1.04); }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-weight: 600; font-size: .95rem; }
 .brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: var(--ink-fg); font-size: .85rem; }
 .brand-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: inherit; white-space: nowrap; }
 .brand-link:hover .logo { transform: scale(1.05); }
 .brand .by { color: var(--muted); font-weight: 400; font-size: .82rem; }
+.brand .by { display: inline-flex; align-items: center; gap: 5px; }
+.t3n-mark { width: 1.15em; height: 1.15em; flex: none; }
+/* Announcement bar: full-bleed strip at the very top of the page, above the
+   brand. Quieter than the hero so it informs without outranking it. */
+.announce { background: var(--soft); border-bottom: 1px solid var(--line); }
+.announce .testnet { max-width: 1120px; margin: 0 auto; padding: 9px 24px;
+  border: 0; border-radius: 0; background: none; backdrop-filter: none; font-size: .82rem; }
+@media (max-width: 520px) {
+  .announce .testnet { padding: .7rem 1rem; border-radius: 0; }
+}
+
 .testnet { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 12px 12px 18px; border-radius: 18px; font-size: .85rem; line-height: 1.5;
   background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(12px); }
 .testnet p { margin: 0; flex: 1; color: var(--muted); }
@@ -68,8 +89,34 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 }
 
 /* Hero: a greeting, and the idea told as three chat bubbles */
-.hero { text-align: center; padding: 10px 0 6px; }
-.sub { color: var(--muted); margin: 0 auto 22px; max-width: 40rem; }
+/* Full-height hero: fills what's left of the viewport under the bar and header,
+   with a floor so it can't collapse on short screens. */
+.hero { text-align: center; padding: 10px 0 24px;
+  min-height: max(360px, calc(100svh - var(--hero-offset, 150px) - 46px));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; }
+.hero > * { max-width: 100%; }
+.hero h1 { font-size: 2.75rem; margin-bottom: 12px; }
+.ai-stack { display: inline-flex; vertical-align: -.17em; margin-left: .3em; }
+.ai-stack img { box-sizing: content-box; width: .52em; height: .52em; padding: .1em;
+  border-radius: 999px; background: var(--solid); border: 1px solid var(--line);
+  transition: margin-left .3s cubic-bezier(.2,.8,.3,1); }
+.ai-stack img:nth-child(1) { z-index: 4; }
+.ai-stack img:nth-child(2) { z-index: 3; }
+.ai-stack img:nth-child(3) { z-index: 2; }
+.ai-stack img + img { margin-left: -.3em; }
+.hero h1:hover .ai-stack img + img { margin-left: .06em; }
+@media (hover: none) { .ai-stack img + img { margin-left: -.16em; } }
+@media (prefers-reduced-motion: reduce) { .ai-stack img { transition: none; } }
+@media (max-width: 860px) { .hero h1 { font-size: 2.15rem; } }
+@media (max-width: 520px) { .hero h1 { font-size: 1.7rem; } }
+.hero-cue { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
+  color: var(--muted); opacity: .75; transition: opacity .15s ease, bottom .15s ease; }
+.hero-cue svg { width: 22px; height: 22px; display: block; }
+.hero-cue:hover { opacity: 1; bottom: 2px; }
+.hero-cue:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .hero-cue { transition: none; } }
+.sub { color: var(--muted); margin: 0 auto 22px; max-width: 40rem; font-size: 1.05rem; }
 .story { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; }
 .actor { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .actor .face { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: .95rem; background: var(--soft); }
@@ -405,7 +452,7 @@ details.persona-switch .personas { margin: 10px 0 0; padding-bottom: 0; border-b
 button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
 
 /* Landing: the why, three values, and the use cases told as a moving diagram */
-.why { margin: 0 auto 6px; max-width: 40rem; font-size: 1.12rem; font-weight: 500; line-height: 1.45; }
+.why { margin: 0 auto 20px; max-width: 40rem; font-size: 1.12rem; font-weight: 500; line-height: 1.45; text-align: center; }
 .typed { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .typed::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -.15em; background: currentColor; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
@@ -492,4 +539,97 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 @media (max-width: 520px) {
   .testnet .testnet-text { white-space: normal; }
   .testnet .star-meter { flex: none; width: 100%; }
+}
+
+/* ---- Hero pipeline chart -------------------------------------------------
+   Your documents on the left, your AIs on the right, the vault in the middle.
+   Same three use cases as the carousel below, cycled from the prompt bar. */
+.pipe { width: 100%; margin: 18px 0 0; }
+.pipe-stage { position: relative; width: 100%; height: 320px;
+  max-width: 1200px; margin: 0 auto; }
+
+.pipe-tracks { position: absolute; inset: 0; width: 100%; height: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
+.pipe-line { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pipe-track.on .pipe-line { stroke: color-mix(in srgb, var(--fg) 26%, transparent); }
+.pipe-pulse { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round;
+  vector-effect: non-scaling-stroke; opacity: 0; stroke-dasharray: 26 260; }
+.pipe-track.on .pipe-pulse { opacity: .55; animation: pipe-flow 2.8s linear infinite; }
+@keyframes pipe-flow { from { stroke-dashoffset: 286; } to { stroke-dashoffset: 0; } }
+
+.pipe-side { display: contents; }
+.pipe-node { position: absolute; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--solid); box-shadow: var(--shadow);
+  font-size: 1.05rem; opacity: .5; transition: opacity .25s ease, border-color .25s ease; }
+.pipe-node.on { opacity: 1; border-color: color-mix(in srgb, var(--fg) 22%, transparent); }
+.pipe-node img { width: 22px; height: 22px; display: block; }
+
+.pipe-pill { position: absolute; transform: translate(-50%, -50%); z-index: 2;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px; background: var(--ink); color: var(--ink-fg);
+  font-size: .74rem; font-weight: 500; box-shadow: var(--shadow); }
+
+.pipe-card { position: absolute; left: 35.83%; width: 28.33%; top: 12.5%; height: 75%;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--card);
+  backdrop-filter: blur(12px); box-shadow: var(--shadow); }
+.pipe-prompt { position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
+  z-index: 3; display: flex; align-items: center; gap: 8px; width: 118%;
+  padding: 9px 10px 9px 13px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--solid); box-shadow: var(--shadow); font-size: .76rem; text-align: left; }
+.pipe-spark { color: var(--accent); }
+.pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.4; }
+.pipe-q b { color: var(--fg); font-weight: 600; }
+.pipe-step { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--soft);
+  color: var(--muted); font: inherit; font-size: .68rem; cursor: pointer; }
+.pipe-step svg { width: 11px; height: 11px; }
+.pipe-step:hover { color: var(--fg); }
+.pipe-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pipe-out { position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%);
+  z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0 12px; }
+.pipe-out span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--solid);
+  font-size: .72rem; font-weight: 500; white-space: nowrap; }
+.pipe-out span.yes { border-color: color-mix(in srgb, var(--mint) 35%, transparent);
+  background: var(--mint-soft); color: var(--mint); }
+
+.pipe-sealed { position: absolute; left: 0; right: 0; bottom: 52px; z-index: 2;
+  padding: 0 12px; text-align: center; font-size: .66rem; color: var(--soft-fg); }
+.pipe-sealed span { display: block; }
+.pipe-sealed em { font-style: normal; opacity: .8; }
+
+.pipe-ripples { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.pipe-ripples i { position: absolute; left: 50%; bottom: 0; border: 1px solid var(--line);
+  border-radius: 999px; transform: translate(-50%, 50%); }
+.pipe-ripples i:nth-child(1) { width: 64px;  height: 64px;  background: var(--soft); }
+.pipe-ripples i:nth-child(2) { width: 112px; height: 112px; opacity: .75; }
+.pipe-ripples i:nth-child(3) { width: 164px; height: 164px; opacity: .5; }
+.pipe-vault { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%);
+  z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.pipe-vault i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px;
+  font-style: normal; border: 1px solid var(--line); background: var(--solid);
+  box-shadow: var(--shadow); font-size: 1.05rem; }
+.pipe-vault b { font-size: .68rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pipe-track.on .pipe-pulse { animation: none; opacity: .4; }
+}
+
+/* Stacked on narrow screens: the SVG routing does not survive the squeeze. */
+@media (max-width: 860px) {
+  /* the chart makes the hero taller than a phone viewport, so stop forcing full height */
+  .hero { min-height: 0; padding-bottom: 8px; }
+  .hero-cue { display: none; }
+  .pipe-stage { height: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .pipe-tracks, .pipe-ripples { display: none; }
+  .pipe-node, .pipe-pill, .pipe-card, .pipe-vault { position: static; transform: none; }
+  .pipe-side { display: flex; gap: 10px; }
+  .pipe-card { width: 100%; max-width: 420px; height: auto; padding: 26px 0 18px; }
+  .pipe-prompt { position: static; transform: none; width: auto; margin: 0 12px 14px; }
+  .pipe-out { position: static; transform: none; padding: 0 12px; }
+  .pipe-sealed { position: static; margin-top: 12px; }
+  .pipe-vault { bottom: auto; margin: 14px auto 0; }
 }
