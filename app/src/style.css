@@ -97,6 +97,8 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
   position: relative; }
 .hero > * { max-width: 100%; }
 .hero h1 { font-size: 2.75rem; margin-bottom: 12px; }
+.hero-cta { margin: 0; }
+.hero-cta .button { padding: 13px 30px; font-size: 1.02rem; }
 .ai-stack { display: inline-flex; vertical-align: -.17em; margin-left: .3em; }
 .ai-stack img { box-sizing: content-box; width: .52em; height: .52em; padding: .1em;
   border-radius: 999px; background: var(--solid); border: 1px solid var(--line);
@@ -581,12 +583,13 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 .pipe-spark { color: var(--accent); }
 .pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.4; }
 .pipe-q b { color: var(--fg); font-weight: 600; }
-.pipe-step { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--soft);
-  color: var(--muted); font: inherit; font-size: .68rem; cursor: pointer; }
-.pipe-step svg { width: 11px; height: 11px; }
-.pipe-step:hover { color: var(--fg); }
-.pipe-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pipe-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.pipe-tab { padding: 7px 15px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--solid); color: var(--muted); font: inherit; font-size: .8rem;
+  font-weight: 500; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.pipe-tab:hover { color: var(--fg); border-color: var(--soft-fg); }
+.pipe-tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+.pipe-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .pipe-out { position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%);
   z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0 12px; }
@@ -620,6 +623,8 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 
 /* Stacked on narrow screens: the SVG routing does not survive the squeeze. */
 @media (max-width: 860px) {
+  /* 44px minimum tap target on touch */
+  .pipe-tab { padding: 11px 16px; }
   /* the chart makes the hero taller than a phone viewport, so stop forcing full height */
   .hero { min-height: 0; padding-bottom: 8px; }
   .hero-cue { display: none; }
