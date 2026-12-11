@@ -63,7 +63,13 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 .theme-toggle:hover { background: var(--soft); transform: scale(1.04); }
 .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-weight: 600; font-size: .95rem; }
-.brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: var(--ink-fg); font-size: .85rem; }
+/* ---- Icons: Lucide, inline SVG. One em square, drawn in the text colour, so an
+   icon sizes and colours like the glyph it sits beside. No emoji anywhere. */
+.lucide { display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -.14em; }
+/* Tiles that are white in both themes need a dark icon in both. */
+.badge.logo .lucide { color: #1d1d22; }
+label.persona-card .face { color: var(--p-deep, #1d1d22); }
+.brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: var(--ink-fg); font-size: 1rem; }
 .brand-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: inherit; white-space: nowrap; }
 .brand-link:hover .logo { transform: scale(1.05); }
 .brand .by { color: var(--muted); font-weight: 400; font-size: .82rem; }
@@ -275,7 +281,10 @@ details.more select { margin-top: 8px; }
 .ticks li { position: relative; padding: .45rem 0 .45rem 32px; color: var(--muted); }
 .ticks li::before { content: ""; position: absolute; left: 0; top: .55rem; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); }
 .ticks li.done { color: var(--fg); }
-.ticks li.done::before { content: "✓"; display: grid; place-items: center; background: var(--mint-soft); color: var(--mint); font-weight: 600; font-size: .72rem; }
+.ticks li.done::before { background: var(--mint-soft); }
+/* The tick itself: Lucide "check", drawn as a mask so it takes the theme's mint. */
+.ticks li.done::after { content: ""; position: absolute; left: 4px; top: calc(.55rem + 4px); width: 12px; height: 12px; background: var(--mint);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E") center / contain no-repeat; }
 .ticks li.doing { color: var(--fg); }
 .ticks li.doing::before { border: 2px solid var(--line); border-top-color: var(--ink); background: transparent; animation: spin .8s linear infinite; }
 .ticks li.retry::before { display: none; }
@@ -379,7 +388,7 @@ label.card.soon-card .badge { filter: grayscale(1); opacity: .7; }
 .ai-card-top strong { font-weight: 600; }
 .pill { padding: 0 8px; border-radius: 999px; font-size: .7rem; font-weight: 500; }
 .pill.on { background: var(--mint-soft); color: var(--mint); }
-.pill.on::before { content: "● "; font-size: .6rem; vertical-align: 1px; }
+.pill.on::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
 .ai-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .ai-actions .small { padding: 5px 10px; font-size: .78rem; }
 .danger { color: var(--bad); }
@@ -462,7 +471,7 @@ details.persona-switch .personas { margin: 10px 0 0; padding-bottom: 0; border-b
 
 /* Whether an AI really used the vault, from Terminal 3's record */
 .last-use { margin: 0; font-size: .78rem; color: var(--muted); }
-.last-use::before { content: "● "; font-size: .6rem; vertical-align: 1px; }
+.last-use::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
 .last-use.ok::before { color: var(--mint); }
 .last-use.bad::before { color: var(--bad); }
 .last-use.never::before { color: var(--soft-fg); }
@@ -504,9 +513,37 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 .value h3 { margin: 18px 0 8px; font-size: 1.2rem; line-height: 1.3; }
 .value p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.55; }
 .value-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; font-size: 1.6rem; }
-.value:nth-child(1) .value-icon { background: #e7f0ff; }
-.value:nth-child(2) .value-icon { background: #e3f7ea; }
-.value:nth-child(3) .value-icon { background: #fff1dc; }
+/* Feature-card icons: Lucide, each with a small motion that plays once when its
+   card is hovered. Ported to plain CSS from the lucide-animated components:
+   the lock gives a little shake and its shackle closes, the eye's slash is
+   redrawn, the shield's check draws in. Still, with the lock left open, when
+   the reader has asked for less motion. */
+.value-icon .lucide { overflow: visible; }
+.ico-lock .shackle { stroke-dasharray: .8 1; }
+.ico-shield .tick { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .ico-lock .shackle { transition: stroke-dasharray .3s cubic-bezier(.4, 0, .2, 1); }
+  .value:hover .ico-lock { animation: ico-lock 1s cubic-bezier(.4, 0, .2, 1); }
+  .value:hover .ico-lock .shackle { stroke-dasharray: 1 1; }
+  .value:hover .ico-eye-off .slash { animation: ico-slash .6s ease-in-out; }
+  .value:hover .ico-shield .tick { animation: ico-tick .4s ease-out; }
+}
+@keyframes ico-lock {
+  0% { rotate: 2deg; scale: 1.05; } 33% { rotate: 4deg; scale: .95; }
+  66% { rotate: -2deg; scale: 1.02; } 100% { rotate: 0deg; scale: 1; }
+}
+/* The slash runs off its far end, then draws back in from the start. */
+@keyframes ico-slash {
+  from { stroke-dasharray: 0 1; stroke-dashoffset: 0; opacity: 0; }
+  to { stroke-dasharray: 2 1; stroke-dashoffset: -2; opacity: 1; }
+}
+@keyframes ico-tick {
+  0% { stroke-dasharray: 0 1; opacity: 0; scale: .5; } 25% { opacity: 1; }
+  100% { stroke-dasharray: 1 1; opacity: 1; scale: 1; }
+}
+.value:nth-child(1) .value-icon { background: #e7f0ff; color: #2f5fc4; }
+.value:nth-child(2) .value-icon { background: #e3f7ea; color: #177a4d; }
+.value:nth-child(3) .value-icon { background: #fff1dc; color: #9a6400; }
 
 .usecases { position: relative; margin: 14px 0 0; padding: 20px; border-radius: 26px; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--solid); overflow: hidden; }
 .uc-slide { --tint: #e7f0ff; --deep: #3b6fd8; }
@@ -555,11 +592,16 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 .star-meter { flex: 1; min-width: 120px; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .star-meter span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f5b301, #ff8a3d); transition: width .8s ease-out; }
 .star-button span[aria-hidden] { color: #f5b301; }
+.lucide.star-fill { fill: #f5b301; stroke: #f5b301; }
 .star-count { margin-left: 4px; padding: 0 7px; border-radius: 999px; background: rgb(255 255 255 / 18%); font-size: .78rem; }
 
 /* Sample personas: each its own color, face and one-line hook */
 .persona-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 label.persona-card { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border-radius: 18px; background: var(--p-tint, var(--solid)); border-color: transparent; }
+/* The tint is a fixed pastel in both themes, so the text on it is fixed dark
+   too. In dark mode the name used to inherit the light text colour and vanish. */
+label.persona-card[class*="p-"] { color: #1d1d22; }
+label.persona-card[class*="p-"] small { color: #55555f; }
 label.persona-card .face { width: 40px; height: 40px; font-size: 1.45rem; background: #fff; }
 label.persona-card .p-hook { padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--p-deep, var(--muted)); font-size: .72rem; font-weight: 600; }
 label.persona-card:has(input:checked) { border-color: var(--p-deep, var(--accent)); box-shadow: 0 0 0 3px var(--p-ring, var(--accent-soft)); }
@@ -622,7 +664,7 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 .pipe-prompt { display: flex; align-items: flex-start; gap: 8px; padding: 12px 13px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--solid);
   box-shadow: var(--shadow); font-size: .8rem; }
-.pipe-spark { color: var(--deep); line-height: 1.45; transition: color .4s; }
+.pipe-spark { color: var(--deep); line-height: 1.45; font-size: 1.05em; transition: color .4s; }
 .pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.45;
   min-height: 2.9em; } /* two lines always, so a one-line question does not shrink the box */
 .pipe-q b { color: var(--fg); font-weight: 600; }
@@ -657,7 +699,7 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
   gap: 6px; padding: 20px 16px 0; }
 .pipe-data-head { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
 .pipe-data-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
-  background: var(--bubble); font-size: .95rem; transition: background .4s; }
+  background: var(--bubble); color: var(--on-bubble); font-size: .95rem; transition: background .4s, color .4s; }
 .pipe-said { font-size: .72rem; line-height: 1.45; color: var(--muted); }
 .pipe-secret { padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--solid); font-size: .76rem; font-weight: 600; }
@@ -681,7 +723,7 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
   z-index: 3; display: flex; flex-direction: column; align-items: center; }
 .pipe-vault i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px;
   font-style: normal; border: 1.5px solid color-mix(in srgb, var(--deep) 60%, transparent);
-  background: var(--solid); box-shadow: var(--shadow); font-size: 1.05rem; transition: border-color .4s; }
+  background: var(--solid); color: var(--on-bubble); box-shadow: var(--shadow); font-size: 1.05rem; transition: border-color .4s, color .4s; }
 .pipe-vault .pipe-label { position: absolute; top: calc(100% + 5px); }
 
 /* 4. The answer */
