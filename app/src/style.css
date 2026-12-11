@@ -101,7 +101,7 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 .hero-cta .button { padding: 13px 30px; font-size: 1.02rem; }
 .ai-stack { display: inline-flex; vertical-align: -.17em; margin-left: .3em; }
 .ai-stack img { box-sizing: content-box; width: .52em; height: .52em; padding: .1em;
-  border-radius: 999px; background: var(--solid); border: 1px solid var(--line);
+  border-radius: 999px; background: #fff; border: 1px solid var(--line);
   transition: margin-left .3s cubic-bezier(.2,.8,.3,1); }
 .ai-stack img:nth-child(1) { z-index: 4; }
 .ai-stack img:nth-child(2) { z-index: 3; }
@@ -544,59 +544,71 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 }
 
 /* ---- Hero pipeline chart -------------------------------------------------
-   Your documents on the left, your AIs on the right, the vault in the middle.
-   Same three use cases as the carousel below, cycled from the prompt bar. */
-.pipe { width: 100%; margin: 18px 0 0; }
-.pipe-stage { position: relative; width: 100%; height: 320px;
-  max-width: 1200px; margin: 0 auto; }
+   Left to right: a question tagged with its use case, the AI agents it goes
+   to, the vault checking the protected data, and the verified answer.
+   The three cases and their colours match the carousel below (.uc-slide). */
+.pipe { --tint: #e7f0ff; --deep: #3b6fd8; --bubble: var(--tint); --on-bubble: var(--deep);
+  width: 100%; margin: 18px 0 0; }
+.pipe.uc-finance { --tint: #e3f7ea; --deep: #1f9a62; }
+.pipe.uc-health { --tint: #ffece4; --deep: #d8633b; }
+/* The pastel tints are made for a light page; on dark, mix the case colour into the surface instead. */
+:root[data-theme="dark"] .pipe { --bubble: color-mix(in srgb, var(--deep) 24%, var(--solid));
+  --on-bubble: color-mix(in srgb, var(--deep) 45%, #fff); }
+@media (min-width: 861px) {
+  /* Four columns need more room than the 820px text column, so the chart breaks out of it. */
+  .hero > .pipe { width: min(1000px, calc(100vw - 48px)); max-width: none; }
+}
+.pipe-stage { position: relative; width: 100%; height: 320px; margin: 0 auto; text-align: left; }
 
-.pipe-tracks { position: absolute; inset: 0; width: 100%; height: 100%;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
-          mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
-.pipe-line { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.pipe-track.on .pipe-line { stroke: color-mix(in srgb, var(--fg) 26%, transparent); }
-.pipe-pulse { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round;
-  vector-effect: non-scaling-stroke; opacity: 0; stroke-dasharray: 26 260; }
-.pipe-track.on .pipe-pulse { opacity: .55; animation: pipe-flow 2.8s linear infinite; }
-@keyframes pipe-flow { from { stroke-dashoffset: 286; } to { stroke-dashoffset: 0; } }
+.pipe-tracks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pipe-line { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke;
+  transition: stroke .4s; }
+.pipe-track.on .pipe-line { stroke: color-mix(in srgb, var(--deep) 45%, transparent); }
+.pipe-pulse { fill: none; stroke: var(--deep); stroke-width: 1.8; stroke-linecap: round;
+  vector-effect: non-scaling-stroke; opacity: 0; stroke-dasharray: 22 200; }
+.pipe-track.on .pipe-pulse { opacity: .8; animation: pipe-flow 2.6s linear infinite; }
+/* The pulse leaves the question, passes the agents, then the vault, then lands on the answer. */
+.pipe-track[data-id^="out"].on .pipe-pulse { animation-delay: .45s; }
+.pipe-track[data-id="ans"].on .pipe-pulse { animation-delay: .9s; }
+@keyframes pipe-flow { from { stroke-dashoffset: 222; } to { stroke-dashoffset: 0; } }
 
-.pipe-side { display: contents; }
-.pipe-node { position: absolute; transform: translate(-50%, -50%);
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--solid); box-shadow: var(--shadow);
-  font-size: 1.05rem; opacity: .5; transition: opacity .25s ease, border-color .25s ease; }
-.pipe-node.on { opacity: 1; border-color: color-mix(in srgb, var(--fg) 22%, transparent); }
-.pipe-node img { width: 22px; height: 22px; display: block; }
+.pipe-label { font-size: .68rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
 
-.pipe-pill { position: absolute; transform: translate(-50%, -50%); z-index: 2;
-  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-  padding: 6px 12px; border-radius: 999px; background: var(--ink); color: var(--ink-fg);
-  font-size: .74rem; font-weight: 500; box-shadow: var(--shadow); }
-
-.pipe-card { position: absolute; left: 35.83%; width: 28.33%; top: 12.5%; height: 75%;
-  border: 1px solid var(--line); border-radius: 20px; background: var(--card);
-  backdrop-filter: blur(12px); box-shadow: var(--shadow); }
-.pipe-prompt { position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
-  z-index: 3; display: flex; align-items: center; gap: 8px; width: 118%;
-  padding: 9px 10px 9px 13px; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--solid); box-shadow: var(--shadow); font-size: .76rem; text-align: left; }
-.pipe-spark { color: var(--accent); }
-.pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.4; }
+/* 1. The question */
+.pipe-ask { position: absolute; left: 0; width: 27%; top: 50%; transform: translateY(-50%); }
+.pipe-tag { position: absolute; left: 0; bottom: calc(100% + 8px); padding: 2px 10px;
+  border-radius: 999px; background: var(--bubble); color: var(--on-bubble);
+  font-size: .74rem; font-weight: 600; transition: background .4s, color .4s; }
+.pipe-prompt { display: flex; align-items: flex-start; gap: 8px; padding: 12px 13px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--solid);
+  box-shadow: var(--shadow); font-size: .8rem; }
+.pipe-spark { color: var(--deep); line-height: 1.45; transition: color .4s; }
+.pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.45; }
 .pipe-q b { color: var(--fg); font-weight: 600; }
 
-.pipe-out { position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%);
-  z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0 12px; }
-.pipe-out span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--solid);
-  font-size: .72rem; font-weight: 500; white-space: nowrap; }
-.pipe-out span.yes { border-color: color-mix(in srgb, var(--mint) 35%, transparent);
-  background: var(--mint-soft); color: var(--mint); }
+/* 2. The agents */
+.pipe-agents { position: absolute; left: 38%; top: 50%; transform: translate(-50%, -50%); }
+.pipe-agents-box { display: flex; flex-direction: column; gap: 14px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.pipe-agents .pipe-label { position: absolute; left: 50%; top: calc(100% + 15px); transform: translateX(-50%); }
+.pipe-ai { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; opacity: .45;
+  transition: opacity .3s, border-color .4s, box-shadow .4s; } /* logos are drawn for white, in either theme */
+.pipe-ai.on { opacity: 1; border-color: var(--deep); box-shadow: 0 0 0 4px var(--bubble); }
+.pipe-ai img { width: 22px; height: 22px; display: block; }
 
-.pipe-sealed { position: absolute; left: 0; right: 0; bottom: 52px; z-index: 2;
-  padding: 0 12px; text-align: center; font-size: .68rem; color: var(--muted); }
-.pipe-sealed > span { display: block; }
-.pipe-sealed .blur { display: inline; color: var(--fg); font-weight: 600; }
-.pipe-sealed em { font-style: normal; opacity: .8; }
+/* 3. The vault */
+.pipe-card { position: absolute; left: 49%; width: 27%; top: 44px; height: 220px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--card);
+  backdrop-filter: blur(12px); box-shadow: var(--shadow); }
+.pipe-data { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
+  gap: 6px; padding: 16px 16px 0; }
+.pipe-data-head { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
+.pipe-data-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
+  background: var(--bubble); font-size: .95rem; transition: background .4s; }
+.pipe-said { font-size: .72rem; line-height: 1.45; color: var(--muted); }
+.pipe-secret { padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--solid); font-size: .76rem; font-weight: 600; }
 
 .pipe-ripples { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 /* The rings take turns fading, innermost first, so the pulse reads as
@@ -613,29 +625,53 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 .pipe-ripples i:nth-child(3) { width: 164px; height: 164px;
   --hi: .5;  --lo: .16; animation-delay: 1.2s; }
 .pipe-vault { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%);
-  z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  z-index: 3; display: flex; flex-direction: column; align-items: center; }
 .pipe-vault i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px;
   font-style: normal; border: 1px solid var(--line); background: var(--solid);
   box-shadow: var(--shadow); font-size: 1.05rem; }
-.pipe-vault b { font-size: .68rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.pipe-vault .pipe-label { position: absolute; top: calc(100% + 5px); }
 
+/* 4. The answer */
+.pipe-answer { position: absolute; left: 81%; width: 19%; top: 50%; transform: translateY(-50%); }
+.pipe-answer > .pipe-label { position: absolute; left: 2px; bottom: calc(100% + 8px); }
+.pipe-answer-box { position: relative; display: flex; flex-direction: column; gap: 3px;
+  padding: 12px 14px 14px; border-radius: 16px; background: var(--bubble);
+  transition: background .4s; }
+.pipe-answer-box strong { font-size: .84rem; font-weight: 600; line-height: 1.35; }
+.pipe-answer-box > span:not(.pipe-check) { font-size: .72rem; line-height: 1.4; opacity: .72; }
+.pipe-check { position: absolute; right: -9px; bottom: -9px; display: grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 999px; background: var(--deep); color: #fff;
+  border: 2px solid var(--bg); transition: background .4s; }
+.pipe-check svg { width: 13px; height: 13px; }
+
+/* Each new case builds left to right, like the carousel's slides. */
+@media (prefers-reduced-motion: no-preference) {
+  .pipe.play .pipe-step { animation: pipe-in .45s both ease-out; animation-delay: var(--d, 0s); }
+  @keyframes pipe-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+}
 @media (prefers-reduced-motion: reduce) {
-  .pipe-track.on .pipe-pulse { animation: none; opacity: .4; }
+  .pipe-track.on .pipe-pulse { animation: none; opacity: .5; stroke-dasharray: none; }
   .pipe-ripples i { animation: none; }
 }
 
-/* Stacked on narrow screens: the SVG routing does not survive the squeeze. */
+/* Under four columns' worth of room, the same flow runs top to bottom. */
 @media (max-width: 860px) {
   /* the chart makes the hero taller than a phone viewport, so stop forcing full height */
   .hero { min-height: 0; padding-bottom: 8px; }
   .hero-cue { display: none; }
-  .pipe-stage { height: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .pipe-stage { height: auto; display: flex; flex-direction: column; align-items: center; gap: 28px; }
   .pipe-tracks, .pipe-ripples { display: none; }
-  .pipe-node, .pipe-pill, .pipe-card, .pipe-vault { position: static; transform: none; }
-  .pipe-side { display: flex; gap: 10px; }
-  .pipe-card { width: 100%; max-width: 420px; height: auto; padding: 26px 0 18px; }
-  .pipe-prompt { position: static; transform: none; width: auto; margin: 0 12px 14px; }
-  .pipe-out { position: static; transform: none; padding: 0 12px; }
-  .pipe-sealed { position: static; margin-top: 12px; }
-  .pipe-vault { bottom: auto; margin: 14px auto 0; }
+  .pipe-ask, .pipe-agents, .pipe-card, .pipe-answer { position: relative; left: auto; top: auto;
+    transform: none; width: 100%; max-width: 420px; height: auto; }
+  /* a short connector where the lines were */
+  .pipe-step + .pipe-step::before { content: ""; position: absolute; left: 50%; top: -22px;
+    width: 1px; height: 16px; background: color-mix(in srgb, var(--deep) 45%, transparent); }
+  .pipe-tag, .pipe-answer > .pipe-label, .pipe-agents .pipe-label, .pipe-vault .pipe-label {
+    position: static; transform: none; }
+  .pipe-tag { display: inline-block; margin-bottom: 8px; }
+  .pipe-agents { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .pipe-agents-box { flex-direction: row; }
+  .pipe-card { padding-bottom: 16px; }
+  .pipe-vault { position: static; transform: none; margin-top: 14px; gap: 5px; }
+  .pipe-answer > .pipe-label { display: block; margin: 0 0 8px 2px; }
 }
