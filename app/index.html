@@ -44,12 +44,7 @@
     <p class="sub">Your AI gets you answers, without ever seeing your private data.</p>
     <p class="hero-cta"><a class="button" href="#s-ai">Try now</a></p>
     <div class="pipe" id="pipe">
-      <div class="pipe-tabs" role="tablist" aria-label="Example questions">
-        <button type="button" class="pipe-tab" role="tab" id="pipe-tab-0" aria-controls="pipe-stage" aria-selected="true" tabindex="0">Travel</button>
-        <button type="button" class="pipe-tab" role="tab" id="pipe-tab-1" aria-controls="pipe-stage" aria-selected="false" tabindex="-1">Money</button>
-        <button type="button" class="pipe-tab" role="tab" id="pipe-tab-2" aria-controls="pipe-stage" aria-selected="false" tabindex="-1">Family health</button>
-      </div>
-      <div class="pipe-stage" id="pipe-stage" role="tabpanel" aria-labelledby="pipe-tab-0">
+      <div class="pipe-stage">
         <svg class="pipe-tracks" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true"><g class="pipe-track" data-id="l-top"><path class="pipe-line" d="M 0 60 L 240 60 Q 285 60 300 115 L 312 160"/><path class="pipe-pulse" d="M 0 60 L 240 60 Q 285 60 300 115 L 312 160"/></g><g class="pipe-track" data-id="l-mid"><path class="pipe-line" d="M 0 160 L 312 160"/><path class="pipe-pulse" d="M 0 160 L 312 160"/></g><g class="pipe-track" data-id="l-bot"><path class="pipe-line" d="M 0 260 L 240 260 Q 285 260 300 205 L 312 160"/><path class="pipe-pulse" d="M 0 260 L 240 260 Q 285 260 300 205 L 312 160"/></g><g class="pipe-track" data-id="bridge-l"><path class="pipe-line" d="M 348 160 L 430 160"/><path class="pipe-pulse" d="M 348 160 L 430 160"/></g><g class="pipe-track" data-id="bridge-r"><path class="pipe-line" d="M 770 160 L 852 160"/><path class="pipe-pulse" d="M 770 160 L 852 160"/></g><g class="pipe-track" data-id="r-1"><path class="pipe-line" d="M 888 160 L 950 160 Q 985 160 985 125 L 985 85 Q 985 50 1020 50 L 1200 50"/><path class="pipe-pulse" d="M 888 160 L 950 160 Q 985 160 985 125 L 985 85 Q 985 50 1020 50 L 1200 50"/></g><g class="pipe-track" data-id="r-2"><path class="pipe-line" d="M 888 160 L 950 160 Q 985 160 985 140 Q 985 120 1020 120 L 1200 120"/><path class="pipe-pulse" d="M 888 160 L 950 160 Q 985 160 985 140 Q 985 120 1020 120 L 1200 120"/></g><g class="pipe-track" data-id="r-3"><path class="pipe-line" d="M 888 160 L 950 160 Q 985 160 985 180 Q 985 200 1020 200 L 1200 200"/><path class="pipe-pulse" d="M 888 160 L 950 160 Q 985 160 985 180 Q 985 200 1020 200 L 1200 200"/></g><g class="pipe-track" data-id="r-4"><path class="pipe-line" d="M 888 160 L 985 160 Q 985 195 985 235 Q 985 270 1020 270 L 1200 270"/><path class="pipe-pulse" d="M 888 160 L 985 160 Q 985 195 985 235 Q 985 270 1020 270 L 1200 270"/></g></svg>
         <div class="pipe-side"><span class="pipe-node pipe-doc" data-doc="0" style="left:12.5%;top:18.75%" title="ID and passport"><span aria-hidden="true">🛂</span></span><span class="pipe-node pipe-doc" data-doc="1" style="left:12.5%;top:50%" title="Bills and bank statements"><span aria-hidden="true">🏦</span></span><span class="pipe-node pipe-doc" data-doc="2" style="left:12.5%;top:81.25%" title="Health and family"><span aria-hidden="true">🩺</span></div></span>
         <span class="pipe-pill" style="left:27.5%;top:50%"><span aria-hidden="true">🔒</span> Sealed</span>
@@ -346,9 +341,7 @@
   var stage = document.getElementById('pipe');
   if (!stage) return;
   var qEl = document.getElementById('pipe-q'), outEl = document.getElementById('pipe-out'),
-      sealedEl = document.getElementById('pipe-sealed'),
-      panel = document.getElementById('pipe-stage'),
-      tabs = [].slice.call(stage.querySelectorAll('.pipe-tab'));
+      sealedEl = document.getElementById('pipe-sealed');
 
   var CASES = [
     { q: 'Book me the <b>cheapest flight to Tokyo</b> in January',
@@ -372,11 +365,6 @@
   function render() {
     var c = CASES[i];
     qEl.innerHTML = c.q;
-    tabs.forEach(function (t, t_i) {
-      t.setAttribute('aria-selected', t_i === i ? 'true' : 'false');
-      t.tabIndex = t_i === i ? 0 : -1;
-    });
-    if (tabs[i]) panel.setAttribute('aria-labelledby', tabs[i].id);
 
     outEl.textContent = '';
     c.out.forEach(function (o) {
@@ -413,22 +401,6 @@
     timer = setInterval(function () { go(i + 1); }, 7000);
   }
   function stop() { clearInterval(timer); }
-
-  tabs.forEach(function (t, t_i) {
-    t.addEventListener('click', function () { go(t_i); start(); });
-    t.addEventListener('keydown', function (e) {
-      var to = -1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (t_i + 1) % tabs.length;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = (t_i - 1 + tabs.length) % tabs.length;
-      else if (e.key === 'Home') to = 0;
-      else if (e.key === 'End') to = tabs.length - 1;
-      if (to < 0) return;
-      e.preventDefault();
-      go(to);
-      tabs[to].focus();
-      start();
-    });
-  });
 
   stage.addEventListener('mouseenter', stop);
   stage.addEventListener('mouseleave', start);
