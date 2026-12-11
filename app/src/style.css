@@ -598,11 +598,22 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 .pipe-ai img { width: 22px; height: 22px; display: block; }
 
 /* 3. The vault */
+/* The one block that has to feel locked: a firm outline in the case colour, a
+   halo around it like the active agent's, and a seal sitting on its top edge. */
 .pipe-card { position: absolute; left: 49%; width: 27%; top: 44px; height: 220px;
-  border: 1px solid var(--line); border-radius: 20px; background: var(--card);
-  backdrop-filter: blur(12px); box-shadow: var(--shadow); }
+  border: 1.5px solid color-mix(in srgb, var(--deep) 60%, transparent); border-radius: 20px;
+  background: var(--solid);
+  box-shadow: 0 0 0 5px var(--bubble),
+              0 20px 44px -18px color-mix(in srgb, var(--deep) 50%, transparent), var(--shadow);
+  transition: border-color .4s, box-shadow .4s; }
+.pipe-seal { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); z-index: 3;
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px;
+  border: 1.5px solid color-mix(in srgb, var(--deep) 60%, transparent); border-radius: 999px;
+  background: var(--solid); font-size: .68rem; font-weight: 600; white-space: nowrap;
+  transition: border-color .4s; }
+.pipe-seal svg { width: 12px; height: 12px; color: var(--deep); transition: color .4s; }
 .pipe-data { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
-  gap: 6px; padding: 16px 16px 0; }
+  gap: 6px; padding: 20px 16px 0; }
 .pipe-data-head { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
 .pipe-data-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
   background: var(--bubble); font-size: .95rem; transition: background .4s; }
@@ -614,8 +625,9 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 /* The rings take turns fading, innermost first, so the pulse reads as
    travelling outward from the vault. --hi is each ring's resting opacity,
    which is what it falls back to when motion is turned down. */
-.pipe-ripples i { position: absolute; left: 50%; bottom: 0; border: 1px solid var(--line);
-  border-radius: 999px; transform: translate(-50%, 50%);
+.pipe-ripples i { position: absolute; left: 50%; bottom: 0;
+  border: 1px solid color-mix(in srgb, var(--deep) 30%, transparent);
+  border-radius: 999px; transform: translate(-50%, 50%); transition: border-color .4s;
   opacity: var(--hi); animation: ring-fade 3.6s ease-in-out infinite; }
 @keyframes ring-fade { 0%, 100% { opacity: var(--lo); } 45% { opacity: var(--hi); } }
 .pipe-ripples i:nth-child(1) { width: 64px;  height: 64px;  background: var(--soft);
@@ -627,8 +639,8 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 .pipe-vault { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%);
   z-index: 3; display: flex; flex-direction: column; align-items: center; }
 .pipe-vault i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px;
-  font-style: normal; border: 1px solid var(--line); background: var(--solid);
-  box-shadow: var(--shadow); font-size: 1.05rem; }
+  font-style: normal; border: 1.5px solid color-mix(in srgb, var(--deep) 60%, transparent);
+  background: var(--solid); box-shadow: var(--shadow); font-size: 1.05rem; transition: border-color .4s; }
 .pipe-vault .pipe-label { position: absolute; top: calc(100% + 5px); }
 
 /* 4. The answer */
