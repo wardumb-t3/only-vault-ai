@@ -117,10 +117,18 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 /* Hero: a greeting, and the idea told as three chat bubbles */
 /* Full-height hero: fills what's left of the viewport under the bar and header,
    with a floor so it can't collapse on short screens. */
-.hero { text-align: center; padding: 10px 0 24px;
-  min-height: max(360px, calc(100svh - var(--hero-offset, 150px) - 46px));
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+/* One screen: header, headline, chart and the scroll cue all sit inside the
+   first viewport. --hero-offset is the measured bar + header; --hero-gutter is
+   the fixed space around the header (main's top padding + the header's bottom
+   margin), so the hero ends exactly at the fold. The content sits a third of
+   the way down the spare room, not in the middle, which keeps it up near the
+   header and leaves the arrow clear at the bottom. */
+.hero { --hero-gutter: 48px; text-align: center; padding: 10px 0 34px;
+  min-height: max(360px, calc(100svh - var(--hero-offset, 150px) - var(--hero-gutter)));
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   position: relative; }
+.hero::before { content: ""; flex: 1 1 0; }
+.hero::after { content: ""; flex: 2 1 0; }
 .hero > * { max-width: 100%; }
 .hero h1 { font-size: 2.75rem; margin-bottom: 12px; }
 .hero-cta { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -142,10 +150,10 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 @media (prefers-reduced-motion: reduce) { .ai-stack img { transition: none; } }
 @media (max-width: 860px) { .hero h1 { font-size: 2.15rem; } }
 @media (max-width: 520px) { .hero h1 { font-size: 1.7rem; } }
-.hero-cue { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
+.hero-cue { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
   color: var(--muted); opacity: .75; transition: opacity .15s ease, bottom .15s ease; }
 .hero-cue svg { width: 22px; height: 22px; display: block; }
-.hero-cue:hover { opacity: 1; bottom: 2px; }
+.hero-cue:hover { opacity: 1; bottom: 4px; }
 .hero-cue:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .hero-cue { transition: none; } }
 .sub { color: var(--muted); margin: 0 auto 22px; max-width: 40rem; font-size: 1.05rem; }
@@ -659,9 +667,19 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 
 /* 1. The question */
 .pipe-ask { position: absolute; left: 0; width: 27%; top: 50%; transform: translateY(-50%); }
-.pipe-tag { position: absolute; left: 0; bottom: calc(100% + 8px); padding: 2px 10px;
+/* The use-case tag is a button: a click shows the next case. The small chevron
+   and the hover ring say so; the ::after pads the hit area to 44px tall without
+   making the pill itself any bigger. */
+.pipe-tag { position: absolute; left: 0; bottom: calc(100% + 8px); padding: 2px 6px 2px 10px;
+  display: inline-flex; align-items: center; gap: 2px; border: 0; line-height: 1.5; cursor: pointer;
   border-radius: 999px; background: var(--bubble); color: var(--on-bubble);
-  font-size: .74rem; font-weight: 600; transition: background .4s, color .4s; }
+  font-size: .74rem; font-weight: 600; transition: background .4s, color .4s, box-shadow .15s; }
+.pipe-tag::after { content: ""; position: absolute; inset: -11px -6px; }
+.pipe-tag .lucide { width: 12px; height: 12px; opacity: .8; transition: translate .15s; }
+.pipe-tag:hover { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--deep) 40%, transparent); }
+.pipe-tag:hover .lucide { translate: 2px 0; }
+.pipe-tag:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pipe-tag .lucide { transition: none; } }
 .pipe-prompt { display: flex; align-items: flex-start; gap: 8px; padding: 12px 13px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--solid);
   box-shadow: var(--shadow); font-size: .8rem; }
@@ -771,10 +789,34 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
     width: 1px; height: 16px; background: color-mix(in srgb, var(--deep) 45%, transparent); }
   .pipe-tag, .pipe-answer > .pipe-label, .pipe-agents .pipe-label, .pipe-vault .pipe-label {
     position: static; transform: none; }
-  .pipe-tag { display: inline-block; margin-bottom: 8px; }
+  .pipe-tag { position: relative; display: inline-flex; margin-bottom: 8px; }
   .pipe-agents { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .pipe-agents-box { flex-direction: row; }
   .pipe-card { padding-bottom: 16px; }
   .pipe-vault { position: static; transform: none; margin-top: 14px; gap: 5px; }
   .pipe-answer > .pipe-label { display: block; margin: 0 0 8px 2px; }
+}
+
+/* ---- Short desktop windows. Below about 780px of height the full-size hero no
+   longer fits one screen, so it tightens in two steps: first the spacing, the
+   headline and the chart's empty margins; then, on very short windows, the
+   headline once more. Text never drops below its normal size in the chart. */
+@media (min-width: 861px) and (max-height: 780px) {
+  main { padding-top: 12px; }
+  .top { margin-bottom: 10px; }
+  .hero { --hero-gutter: 22px; padding: 0 0 30px; }
+  .hero h1 { font-size: 2.25rem; margin-bottom: 8px; }
+  .hero .sub { margin-bottom: 14px; }
+  .hero-cta .button { padding: 9px 26px; }
+  .pipe { margin-top: 8px; }
+  /* The stage loses 15px of unused room top and bottom; the tracks keep their
+     320px drawing so they still meet the agent icons. */
+  .pipe-stage { height: 290px; }
+  .pipe-tracks { top: -15px; bottom: auto; height: 320px; }
+  .pipe-card { top: 29px; }
+}
+@media (min-width: 861px) and (max-height: 660px) {
+  .hero h1 { font-size: 2rem; margin-bottom: 6px; }
+  .hero .sub { font-size: 1rem; margin-bottom: 10px; }
+  .pipe { margin-top: 4px; }
 }
