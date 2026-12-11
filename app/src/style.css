@@ -599,11 +599,19 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 .pipe-sealed em { font-style: normal; opacity: .8; }
 
 .pipe-ripples { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+/* The rings take turns fading, innermost first, so the pulse reads as
+   travelling outward from the vault. --hi is each ring's resting opacity,
+   which is what it falls back to when motion is turned down. */
 .pipe-ripples i { position: absolute; left: 50%; bottom: 0; border: 1px solid var(--line);
-  border-radius: 999px; transform: translate(-50%, 50%); }
-.pipe-ripples i:nth-child(1) { width: 64px;  height: 64px;  background: var(--soft); }
-.pipe-ripples i:nth-child(2) { width: 112px; height: 112px; opacity: .75; }
-.pipe-ripples i:nth-child(3) { width: 164px; height: 164px; opacity: .5; }
+  border-radius: 999px; transform: translate(-50%, 50%);
+  opacity: var(--hi); animation: ring-fade 3.6s ease-in-out infinite; }
+@keyframes ring-fade { 0%, 100% { opacity: var(--lo); } 45% { opacity: var(--hi); } }
+.pipe-ripples i:nth-child(1) { width: 64px;  height: 64px;  background: var(--soft);
+  --hi: 1;   --lo: .5;  animation-delay: 0s; }
+.pipe-ripples i:nth-child(2) { width: 112px; height: 112px;
+  --hi: .75; --lo: .3;  animation-delay: .6s; }
+.pipe-ripples i:nth-child(3) { width: 164px; height: 164px;
+  --hi: .5;  --lo: .16; animation-delay: 1.2s; }
 .pipe-vault { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%);
   z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .pipe-vault i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px;
@@ -613,6 +621,7 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 
 @media (prefers-reduced-motion: reduce) {
   .pipe-track.on .pipe-pulse { animation: none; opacity: .4; }
+  .pipe-ripples i { animation: none; }
 }
 
 /* Stacked on narrow screens: the SVG routing does not survive the squeeze. */
