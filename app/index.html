@@ -368,25 +368,24 @@
   var CASES = [
     { kind: 'travel', tag: 'Travel',
       q: 'Book me the <b>cheapest flight to Tokyo</b> in January.',
-      ais: [0, 1],
       icon: '🛂', doc: 'Passport',
       said: 'Sends your passport straight to the airline:', secret: 'T3N100001',
       answer: 'Seat held.', note: 'Your AI never saw your passport.' },
     { kind: 'finance', tag: 'Money',
       q: 'Which <b>credit cards</b> can I get?',
-      ais: [0, 2, 3],
       icon: '🏦', doc: 'Bank statements',
       said: 'Checks your bank statements:', secret: '$6,240 / mo',
       answer: 'You qualify for 3 cards.', note: 'Your AI never saw your income.' },
     { kind: 'health', tag: 'Family health',
       q: "We're going to Ghana. Are our <b>vaccinations up to date</b>?",
-      ais: [1, 2],
       icon: '🩺', doc: 'Health records',
       said: 'Checks the health records:', secret: 'Yellow fever: none',
       answer: 'Book a yellow fever shot before you go.', note: 'Records stay private.' }
   ];
 
-  var i = 0, timer;
+  /* One agent at a time. The agent advances with every case, and four agents
+     against three cases means each case comes round with a different one. */
+  var i = 0, turn = 0, timer;
 
   function render() {
     var c = CASES[i];
@@ -401,13 +400,11 @@
     answerEl.textContent = c.answer;
     noteEl.textContent = c.note;
 
-    pipe.querySelectorAll('.pipe-ai').forEach(function (n, n_i) {
-      n.classList.toggle('on', c.ais.indexOf(n_i) > -1);
-    });
+    var agents = pipe.querySelectorAll('.pipe-ai'), agent = turn % agents.length;
+    agents.forEach(function (n, n_i) { n.classList.toggle('on', n_i === agent); });
     pipe.querySelectorAll('.pipe-track').forEach(function (t) {
-      var id = t.getAttribute('data-id'), on = id === 'ans';
-      c.ais.forEach(function (a) { if (id === 'in-' + a || id === 'out-' + a) on = true; });
-      t.classList.toggle('on', on);
+      var id = t.getAttribute('data-id');
+      t.classList.toggle('on', id === 'ans' || id === 'in-' + agent || id === 'out-' + agent);
     });
 
     /* Replay the left-to-right build for the new case. */
@@ -418,6 +415,7 @@
 
   function go(n) {
     i = (n + CASES.length) % CASES.length;
+    turn++;
     render();
   }
   /* Same rhythm as the use-case carousel below: 7s, paused while the reader
