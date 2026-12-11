@@ -117,8 +117,12 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
   position: relative; }
 .hero > * { max-width: 100%; }
 .hero h1 { font-size: 2.75rem; margin-bottom: 12px; }
-.hero-cta { margin: 0; }
-.hero-cta .button { padding: 13px 30px; font-size: 1.02rem; }
+.hero-cta { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero-cta .button { padding: 13px 30px; font-size: 1.02rem; border: 1px solid transparent; }
+.hero-cta .secondary { border-color: var(--line); }
+/* Sections reached from the hero take focus for keyboard users; they are not
+   controls, so they show no ring. */
+.landing:focus, .setup:focus { outline: none; }
 .ai-stack { display: inline-flex; vertical-align: -.17em; margin-left: .3em; }
 .ai-stack img { box-sizing: content-box; width: .52em; height: .52em; padding: .1em;
   border-radius: 999px; background: #fff; border: 1px solid var(--line);
@@ -480,21 +484,26 @@ details.persona-switch .personas { margin: 10px 0 0; padding-bottom: 0; border-b
 .demo-dialog[open] { animation: rise .18s ease-out; }
 button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
 
-/* Landing: the why, three values, and the use cases told as a moving diagram */
-.why { margin: 0 auto 20px; max-width: 40rem; font-size: 1.12rem; font-weight: 500; line-height: 1.45; text-align: center; }
+/* Landing: the why as a section headline, then three values. Sized to hold a
+   full screen on its own, one step under the hero headline. */
+.why { margin: 0 auto 40px; max-width: 46rem; font-size: 1.9rem; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; text-align: center; }
+@media (max-width: 860px) { .why { font-size: 1.5rem; margin-bottom: 28px; } }
+@media (max-width: 520px) { .why { font-size: 1.3rem; margin-bottom: 22px; } }
 .typed { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .typed::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -.15em; background: currentColor; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 /* A screen of its own, like the hero: the question and the three reasons sit
    centred in a full viewport. Taller content just runs on. */
 .landing { margin-top: 22px; min-height: 100svh; padding: 32px 0;
-  display: flex; flex-direction: column; justify-content: center; }
-.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-@media (max-width: 720px) { .values { grid-template-columns: 1fr; } }
-.value { padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(16px); }
-.value h3 { margin: 10px 0 4px; font-size: .98rem; }
-.value p { margin: 0; color: var(--muted); font-size: .88rem; }
-.value-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; font-size: 1.25rem; }
+  display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; }
+/* Same breakout as the hero chart: the cards run wider than the text column. */
+@media (min-width: 861px) { .landing > .values { width: min(1000px, calc(100vw - 48px)); max-width: none; } }
+@media (max-width: 860px) { .values { grid-template-columns: 1fr; gap: 12px; } }
+.value { padding: 28px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(16px); }
+.value h3 { margin: 18px 0 8px; font-size: 1.2rem; line-height: 1.3; }
+.value p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+.value-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; font-size: 1.6rem; }
 .value:nth-child(1) .value-icon { background: #e7f0ff; }
 .value:nth-child(2) .value-icon { background: #e3f7ea; }
 .value:nth-child(3) .value-icon { background: #fff1dc; }
@@ -559,10 +568,11 @@ label.persona-card.p-sam { --p-tint: #fff4d6; --p-deep: #b7860b; --p-ring: rgb(1
 label.persona-card.p-kim { --p-tint: #e3f7ea; --p-deep: #1f9a62; --p-ring: rgb(31 154 98 / 18%); }
 label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(216 99 59 / 18%); }
 @media (max-width: 520px) { .persona-cards { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 720px) {
-  .value { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; padding: 14px; }
-  .value h3 { margin: 0 0 2px; align-self: center; }
-  .value p { grid-column: 2; }
+@media (max-width: 860px) {
+  .value { display: grid; grid-template-columns: 48px 1fr; column-gap: 14px; padding: 18px; border-radius: 22px; }
+  .value-icon { width: 48px; height: 48px; border-radius: 15px; font-size: 1.45rem; grid-row: 1 / span 2; }
+  .value h3 { margin: 2px 0 4px; font-size: 1.08rem; }
+  .value p { grid-column: 2; font-size: .95rem; }
 }
 .testnet { flex-wrap: wrap; }
 .testnet .testnet-text { flex: none; white-space: nowrap; }
@@ -613,7 +623,8 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
   border: 1px solid var(--line); border-radius: 16px; background: var(--solid);
   box-shadow: var(--shadow); font-size: .8rem; }
 .pipe-spark { color: var(--deep); line-height: 1.45; transition: color .4s; }
-.pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.45; }
+.pipe-q { flex: 1; min-width: 0; color: var(--muted); line-height: 1.45;
+  min-height: 2.9em; } /* two lines always, so a one-line question does not shrink the box */
 .pipe-q b { color: var(--fg); font-weight: 600; }
 
 /* 2. The agents */
@@ -686,7 +697,14 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
   border: 2px solid var(--bg); transition: background .4s; }
 .pipe-check svg { width: 13px; height: 13px; }
 
-/* Each new case builds left to right, like the carousel's slides. */
+/* A new case swaps only the words: they dip out and back while the boxes hold
+   still and recolour. */
+#pipe-q, #pipe-doc, #pipe-said, #pipe-secret, #pipe-answer, #pipe-note { transition: opacity .16s ease; }
+.pipe .swap { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  #pipe-q, #pipe-doc, #pipe-said, #pipe-secret, #pipe-answer, #pipe-note { transition: none; }
+}
+/* The chart builds left to right once, when the page loads. */
 @media (prefers-reduced-motion: no-preference) {
   .pipe.play .pipe-step { animation: pipe-in .45s both ease-out; animation-delay: var(--d, 0s); }
   @keyframes pipe-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }

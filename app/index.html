@@ -66,7 +66,10 @@
   <section class="hero" id="hero">
     <h1><span class="soft">Use your favorite AI<span class="ai-stack" role="img" aria-label="ChatGPT, Claude, Muse and n8n"><img src="/img/ai/chatgpt.svg" alt="" width="22" height="22" loading="eager"><img src="/img/ai/claude-app.svg" alt="" width="22" height="22" loading="eager"><img src="/img/ai/muse.png" alt="" width="22" height="22" loading="eager"><img src="/img/ai/n8n.svg" alt="" width="22" height="22" loading="eager"></span></span> with your private data</h1>
     <p class="sub">Your AI gets you answers, without ever seeing your private data.</p>
-    <p class="hero-cta"><a class="button" href="#setup">Try now</a></p>
+    <p class="hero-cta">
+      <a class="button" href="#setup">Try now</a>
+      <a class="button secondary" href="#landing">Learn more</a>
+    </p>
     <div class="pipe uc-travel" id="pipe" role="img"
          aria-label="How it works: your question goes to the AI agents you choose, your vault checks your protected data, and only a verified answer comes back.">
       <div class="pipe-stage">
@@ -372,6 +375,26 @@
 })();
 </script>
 <script>
+/* In-page links in the hero (Try now, Learn more, the scroll cue) scroll to
+   their section themselves. A plain #hash jump is not reliable when the page
+   is embedded in a frame, and this also lets the move be smooth unless the
+   reader has asked for less motion. Focus follows, for keyboard users. */
+(function () {
+  var links = document.querySelectorAll('#hero a[href^="#"]');
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Array.prototype.forEach.call(links, function (a) {
+    a.addEventListener('click', function (e) {
+      var target = document.getElementById(a.getAttribute('href').slice(1));
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    });
+  });
+})();
+</script>
+<script>
 /* The hero fills the viewport below the announcement bar and header. Their
    heights change with the breakpoint, so publish the measured total as a
    custom property and let CSS do the rest. */
@@ -421,10 +444,9 @@
      against three cases means each case comes round with a different one. */
   var i = 0, turn = 0, timer;
 
-  function render() {
-    var c = CASES[i];
-    CASES.forEach(function (k) { pipe.classList.toggle('uc-' + k.kind, k === c); });
+  var TEXT = [qEl, docEl, saidEl, secretEl, answerEl, noteEl], swapTimer;
 
+  function fill(c) {
     tagEl.textContent = c.tag;
     qEl.innerHTML = c.q;
     iconEl.textContent = c.icon;
@@ -433,6 +455,14 @@
     secretEl.textContent = c.secret;
     answerEl.textContent = c.answer;
     noteEl.textContent = c.note;
+  }
+
+  /* The boxes stay where they are. A new case only recolours them, moves the
+     highlight to the next agent and swaps the words inside; the words alone
+     dip out and back so the swap does not read as a jump. */
+  function render(first) {
+    var c = CASES[i];
+    CASES.forEach(function (k) { pipe.classList.toggle('uc-' + k.kind, k === c); });
 
     var agents = pipe.querySelectorAll('.pipe-ai'), agent = turn % agents.length;
     agents.forEach(function (n, n_i) { n.classList.toggle('on', n_i === agent); });
@@ -441,10 +471,17 @@
       t.classList.toggle('on', id === 'ans' || id === 'in-' + agent || id === 'out-' + agent);
     });
 
-    /* Replay the left-to-right build for the new case. */
-    pipe.classList.remove('play');
-    void pipe.offsetWidth;
-    pipe.classList.add('play');
+    clearTimeout(swapTimer);
+    if (first) {
+      fill(c);
+      pipe.classList.add('play');   /* the left-to-right build, once, on load */
+      return;
+    }
+    TEXT.forEach(function (n) { n.classList.add('swap'); });
+    swapTimer = setTimeout(function () {
+      fill(c);
+      TEXT.forEach(function (n) { n.classList.remove('swap'); });
+    }, 160);
   }
 
   function go(n) {
@@ -464,7 +501,7 @@
   pipe.addEventListener('mouseenter', stop);
   pipe.addEventListener('mouseleave', start);
 
-  render();
+  render(true);
   start();
 })();
 </script>
