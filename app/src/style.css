@@ -593,16 +593,31 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
   background: var(--mint-soft); color: var(--mint); }
 
 .pipe-sealed { position: absolute; left: 0; right: 0; bottom: 52px; z-index: 2;
-  padding: 0 12px; text-align: center; font-size: .66rem; color: var(--soft-fg); }
-.pipe-sealed span { display: block; }
+  padding: 0 12px; text-align: center; font-size: .68rem; color: var(--muted); }
+.pipe-sealed > span { display: block; }
+.pipe-sealed .blur { display: inline; color: var(--fg); font-weight: 600; }
 .pipe-sealed em { font-style: normal; opacity: .8; }
 
 .pipe-ripples { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
-.pipe-ripples i { position: absolute; left: 50%; bottom: 0; border: 1px solid var(--line);
-  border-radius: 999px; transform: translate(-50%, 50%); }
-.pipe-ripples i:nth-child(1) { width: 64px;  height: 64px;  background: var(--soft); }
-.pipe-ripples i:nth-child(2) { width: 112px; height: 112px; opacity: .75; }
-.pipe-ripples i:nth-child(3) { width: 164px; height: 164px; opacity: .5; }
+/* A faint ring with a brighter arc sweeping round it. A border can't take a
+   gradient, so each ring is a masked conic gradient and the sweep is rotation.
+   Staggered speeds and alternating directions keep them from moving as one. */
+.pipe-ripples i { position: absolute; left: 50%; bottom: 0; border: 0;
+  border-radius: 999px; transform: translate(-50%, 50%);
+  background:
+    conic-gradient(from 0deg, transparent 0 30%,
+      color-mix(in srgb, var(--accent) 25%, transparent) 46%,
+      var(--accent) 58%,
+      color-mix(in srgb, var(--accent) 25%, transparent) 70%, transparent 84% 100%),
+    var(--line);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  animation: ring-sweep 7s linear infinite; }
+@keyframes ring-sweep { to { rotate: 1turn; } }
+.pipe-ripples i:nth-child(1) { width: 64px;  height: 64px;  animation-duration: 5s; }
+.pipe-ripples i:nth-child(2) { width: 112px; height: 112px; animation-duration: 7s;  animation-direction: reverse; opacity: .85; }
+.pipe-ripples i:nth-child(3) { width: 164px; height: 164px; animation-duration: 9s;  opacity: .7; }
+.pipe-ripples i:nth-child(4) { width: 216px; height: 216px; animation-duration: 11s; animation-direction: reverse; opacity: .55; }
 .pipe-vault { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%);
   z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .pipe-vault i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px;
@@ -612,6 +627,7 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 
 @media (prefers-reduced-motion: reduce) {
   .pipe-track.on .pipe-pulse { animation: none; opacity: .4; }
+  .pipe-ripples i { animation: none; }
 }
 
 /* Stacked on narrow screens: the SVG routing does not survive the squeeze. */

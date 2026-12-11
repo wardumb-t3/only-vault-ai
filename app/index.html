@@ -54,8 +54,8 @@
             <span class="pipe-q" id="pipe-q"></span>
           </div>
           <div class="pipe-out" id="pipe-out" aria-live="polite"></div>
-          <div class="pipe-sealed"><span id="pipe-sealed"></span><em>never leaves the vault</em></div>
-          <div class="pipe-ripples" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="pipe-sealed"><span id="pipe-sealed"></span><em id="pipe-note"></em></div>
+          <div class="pipe-ripples" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <span class="pipe-vault"><i aria-hidden="true">🔒</i><b>Your vault</b></span>
         </div>
         <span class="pipe-pill" style="left:72.5%;top:50%"><span aria-hidden="true">✓</span> Answers only</span>
@@ -341,21 +341,28 @@
   var stage = document.getElementById('pipe');
   if (!stage) return;
   var qEl = document.getElementById('pipe-q'), outEl = document.getElementById('pipe-out'),
-      sealedEl = document.getElementById('pipe-sealed');
+      sealedEl = document.getElementById('pipe-sealed'),
+      noteEl = document.getElementById('pipe-note');
 
+  /* Wording lifted from USE_CASES in src/main.ts, so the chart and the
+     carousel below tell the same three stories in the same words. The
+     secret is what the vault actually holds: shown blurred, as there. */
   var CASES = [
-    { q: 'Book me the <b>cheapest flight to Tokyo</b> in January',
+    { q: 'Book me the <b>cheapest flight to Tokyo</b> in January.',
       docs: [0], ais: [0, 1],
-      out: [['Visa-free', 1], ['Valid on return', 1], ['Seat held', 0]],
-      sealed: 'Passport number · date of birth · nationality' },
+      out: [['Hold the seat', 0], ['Seat held', 1]],
+      vault: 'Sends your passport straight to the airline:', secret: 'T3N100001',
+      note: 'Your AI never saw your passport.' },
     { q: 'Which <b>credit cards</b> can I get?',
       docs: [1], ais: [0, 2, 3],
-      out: [['Over $5,000 a month', 1], ['3 cards match', 0]],
-      sealed: 'Bank statements · $6,240 a month' },
+      out: [['Income over $5,000 a month?', 0], ['You qualify for 3 cards', 1]],
+      vault: 'Checks your bank statements:', secret: '$6,240 / mo',
+      note: 'Your AI never saw your income.' },
     { q: "We're going to Ghana. Are our <b>vaccinations up to date</b>?",
       docs: [2], ais: [1, 2],
-      out: [['Yellow fever: missing', 0], ['Book before you go', 0]],
-      sealed: "Health records · your child's date of birth" }
+      out: [['Had yellow fever?', 0], ['Book a shot before you go', 0]],
+      vault: 'Checks the health records:', secret: 'Yellow fever: none',
+      note: 'Records stay private.' }
   ];
 
   /* Which track belongs to which document, and which to which AI. */
@@ -372,7 +379,13 @@
       if (o[1]) { s.className = 'yes'; s.textContent = '✓ ' + o[0]; } else { s.textContent = o[0]; }
       outEl.appendChild(s);
     });
-    sealedEl.textContent = c.sealed;
+    sealedEl.textContent = c.vault + ' ';
+    var sec = document.createElement('span');
+    sec.className = 'blur';
+    sec.textContent = c.secret;
+    sec.setAttribute('aria-hidden', 'true');
+    sealedEl.appendChild(sec);
+    noteEl.textContent = c.note;
 
     stage.querySelectorAll('.pipe-doc').forEach(function (n, n_i) {
       n.classList.toggle('on', c.docs.indexOf(n_i) > -1);
