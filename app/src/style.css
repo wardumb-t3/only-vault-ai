@@ -133,6 +133,12 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 .hero-cta { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .hero-cta .button { padding: 13px 30px; font-size: 1.02rem; border: 1px solid transparent; }
 .hero-cta .secondary { border-color: var(--line); }
+.hero-cta .hero-star { display: inline-flex; align-items: center; gap: 8px; }
+.hero-star .gh-mark { width: 18px; height: 18px; }
+.hero-star:hover .gh-mark { color: var(--fg); }
+/* Phones: both buttons fit one row at 375; below about 360 they stack. */
+@media (max-width: 520px) { .hero-cta { gap: 10px; } .hero-cta .button { padding: 13px 18px; white-space: nowrap; } }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Sections reached from the hero take focus for keyboard users; they are not
    controls, so they show no ring. */
 .landing:focus, .setup:focus { outline: none; }
@@ -173,7 +179,11 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 /* The setup flow gets a screen to itself: progress pills and the current step,
    centred. A long step simply grows past it. Once the flow is over and nothing
    in here is showing (the manage page), it takes no room at all. */
-.setup { min-height: 100svh; padding: 32px 0; display: flex; flex-direction: column; justify-content: center; }
+/* Sections below the hero take their content's height with one shared vertical
+   rhythm (--section-pad top and bottom), instead of a full screen each: the
+   full-screen versions left 200 to 500px of empty space between them. */
+:root { --section-pad: clamp(48px, 7svh, 80px); }
+.setup { padding: var(--section-pad) 0; display: flex; flex-direction: column; }
 .setup > .progress { margin-top: 0; width: 100%; }
 .setup > .step { width: 100%; margin-bottom: 0; }
 /* Section title, on the same scale as the Why headline so the two screens read
@@ -515,10 +525,9 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 .typed { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .typed::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -.15em; background: currentColor; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-/* A screen of its own, like the hero: the question and the three reasons start
-   near the top of a full viewport, and the rest of the screen is left open
-   below them. Taller content just runs on. */
-.landing { margin-top: 22px; min-height: 100svh; padding: clamp(48px, 9svh, 96px) 0 32px;
+/* The Why section: the question and the three reasons, at content height on the
+   shared section rhythm. */
+.landing { margin-top: 0; padding: var(--section-pad) 0;
   display: flex; flex-direction: column; justify-content: flex-start; align-items: center; }
 .values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; }
 /* Same breakout as the hero chart: the cards run wider than the text column. */
@@ -600,10 +609,10 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 /* FAQ: a plain accordion on hairlines, no cards (after nod.n8n.io). Title on
    the same scale as the other section titles; each question is a full-width
    row with a Lucide plus that turns into a cross when open. */
-.faq { margin-top: 0; padding: 48px 0 24px; } /* the setup screen above already ends in open space */
+.faq { margin-top: 0; padding: var(--section-pad) 0 24px; }
 .faq h2 { margin: 0 0 36px; text-align: center; font-size: 1.9rem; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
-@media (max-width: 860px) { .faq { padding-top: 40px; } .faq h2 { font-size: 1.5rem; margin-bottom: 28px; } }
-@media (max-width: 520px) { .faq { padding-top: 32px; } .faq h2 { font-size: 1.3rem; margin-bottom: 20px; } }
+@media (max-width: 860px) { .faq h2 { font-size: 1.5rem; margin-bottom: 28px; } }
+@media (max-width: 520px) { .faq h2 { font-size: 1.3rem; margin-bottom: 20px; } }
 .faq details { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 .faq details:first-of-type { border-top: 1px solid var(--line); }
 .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 24px;
