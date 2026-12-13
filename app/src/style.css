@@ -633,6 +633,14 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 .star-button span[aria-hidden] { color: #f5b301; }
 .lucide.star-fill { fill: #f5b301; stroke: #f5b301; }
 .star-count { margin-left: 4px; padding: 0 7px; border-radius: 999px; background: rgb(255 255 255 / 18%); font-size: .78rem; }
+/* Star to launch: a quiet outlined pill, not a second primary button, so the
+   hero's Try now stays the one dark call to action on the first screen. */
+.announce .star-button { padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent); background: transparent; color: var(--fg);
+  font-size: .8rem; font-weight: 500; box-shadow: none; transition: background .15s, border-color .15s; }
+.announce .star-button:hover { opacity: 1; background: var(--solid); border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+.announce .star-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.announce .star-button .star-count { background: var(--soft); color: color-mix(in srgb, var(--fg) 72%, var(--bg)); font-size: .74rem; }
+@media (pointer: coarse) { .announce .star-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; } }
 
 /* Sample personas: each its own color, face and one-line hook */
 .persona-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
