@@ -117,13 +117,12 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 /* Hero: a greeting, and the idea told as three chat bubbles */
 /* Full-height hero: fills what's left of the viewport under the bar and header,
    with a floor so it can't collapse on short screens. */
-/* One screen: header, headline, chart and the scroll cue all sit inside the
-   first viewport. --hero-offset is the measured bar + header; --hero-gutter is
+/* One screen: header, headline and chart all sit inside the first viewport. --hero-offset is the measured bar + header; --hero-gutter is
    the fixed space around the header (main's top padding + the header's bottom
    margin), so the hero ends exactly at the fold. The content sits a third of
    the way down the spare room, not in the middle, which keeps it up near the
-   header and leaves the arrow clear at the bottom. */
-.hero { --hero-gutter: 48px; text-align: center; padding: 10px 0 34px;
+   header. */
+.hero { --hero-gutter: 48px; text-align: center; padding: 10px 0 24px;
   min-height: max(360px, calc(100svh - var(--hero-offset, 150px) - var(--hero-gutter)));
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   position: relative; }
@@ -150,12 +149,6 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 @media (prefers-reduced-motion: reduce) { .ai-stack img { transition: none; } }
 @media (max-width: 860px) { .hero h1 { font-size: 2.15rem; } }
 @media (max-width: 520px) { .hero h1 { font-size: 1.7rem; } }
-.hero-cue { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-  color: var(--muted); opacity: .75; transition: opacity .15s ease, bottom .15s ease; }
-.hero-cue svg { width: 22px; height: 22px; display: block; }
-.hero-cue:hover { opacity: 1; bottom: 4px; }
-.hero-cue:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
-@media (prefers-reduced-motion: reduce) { .hero-cue { transition: none; } }
 .sub { color: var(--muted); margin: 0 auto 22px; max-width: 40rem; font-size: 1.05rem; }
 .story { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; }
 .actor { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -816,7 +809,6 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 @media (max-width: 860px) {
   /* the chart makes the hero taller than a phone viewport, so stop forcing full height */
   .hero { min-height: 0; padding-bottom: 8px; }
-  .hero-cue { display: none; }
   .pipe-stage { height: auto; display: flex; flex-direction: column; align-items: center; gap: 28px; }
   .pipe-tracks, .pipe-ripples { display: none; }
   .pipe-ask, .pipe-agents, .pipe-card, .pipe-answer { position: relative; left: auto; top: auto;
@@ -841,7 +833,7 @@ label.persona-card.p-jo { --p-tint: #ffece4; --p-deep: #d8633b; --p-ring: rgb(21
 @media (min-width: 861px) and (max-height: 780px) {
   main { padding-top: 12px; }
   .top { margin-bottom: 10px; }
-  .hero { --hero-gutter: 22px; padding: 0 0 30px; }
+  .hero { --hero-gutter: 22px; padding: 0 0 20px; }
   .hero h1 { font-size: 2.25rem; margin-bottom: 8px; }
   .hero .sub { margin-bottom: 14px; }
   .hero-cta .button { padding: 9px 26px; }
