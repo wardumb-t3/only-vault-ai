@@ -918,3 +918,8 @@ label.persona-card .p-hook { margin-top: auto; }
   .chat-mock .qa .q, .chat-mock .qa .a { max-width: 90%; }
 }
 label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
+
+/* Preview panel type: the persona prompt and the closing note use the same
+   size as the "Your sample data" / "What you could ask" labels. */
+#intent-preview .personas > .hint { font-size: .78rem; font-weight: 500; }
+#intent-preview > .hint { margin: 4px 0 0; font-size: .78rem; }
