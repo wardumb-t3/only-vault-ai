@@ -899,15 +899,19 @@ label.persona-card .p-hook { margin-top: auto; }
 .chat-who strong { font-size: .95rem; font-weight: 600; }
 .chat-who small { display: inline-flex; align-items: center; gap: 5px; color: color-mix(in srgb, var(--fg) 62%, var(--solid)); font-size: .78rem; }
 .chat-who small .lucide { color: var(--mint); font-size: .85rem; }
-.chat-body { display: flex; flex-direction: column; padding: 10px 16px 6px; }
-.chat-mock .qa { margin: 6px 0; }
+.chat-body { display: flex; flex-direction: column; gap: 20px; padding: 20px 16px 10px; }
+/* One rhythm for every pair: 10px between a question and its answer, 20px
+   between pairs. Bubbles capped at 75% so a long question never runs under
+   its answer and every pair reads the same. */
+.chat-mock .qa { gap: 10px; margin: 0; }
+.chat-mock .qa .q, .chat-mock .qa .a { max-width: 75%; }
 .chat-mock .qa .a { background: color-mix(in srgb, var(--fg) 5%, var(--solid)); border-color: transparent; }
 .chat-input { display: flex; align-items: center; gap: 10px; margin: 6px 12px 12px; padding: 6px 6px 6px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--solid); color: var(--muted); font-size: .9rem; }
 .chat-input > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-send { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--ink-fg); opacity: .3; }
 @media (max-width: 520px) {
   .chat-head { padding: 10px 12px; }
-  .chat-body { padding: 8px 12px 4px; }
+  .chat-body { gap: 16px; padding: 16px 12px 8px; }
   .chat-mock .qa .q, .chat-mock .qa .a { max-width: 90%; }
 }
 label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
