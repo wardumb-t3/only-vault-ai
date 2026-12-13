@@ -604,11 +604,35 @@ button:focus-visible, .button:focus-visible { outline: 3px solid var(--accent-so
 }
 
 /* Questions */
-.faq { margin-top: 28px; }
-.faq h2 { text-align: center; margin-bottom: 10px; }
-.faq details { margin: 0 0 8px; padding: 14px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
-.faq summary { cursor: pointer; font-weight: 500; }
-.faq details p { margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
+/* FAQ: a plain accordion on hairlines, no cards (after nod.n8n.io). Title on
+   the same scale as the other section titles; each question is a full-width
+   row with a Lucide plus that turns into a cross when open. */
+.faq { margin-top: 0; padding: 48px 0 24px; } /* the setup screen above already ends in open space */
+.faq h2 { margin: 0 0 36px; text-align: center; font-size: 1.9rem; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+@media (max-width: 860px) { .faq { padding-top: 40px; } .faq h2 { font-size: 1.5rem; margin-bottom: 28px; } }
+@media (max-width: 520px) { .faq { padding-top: 32px; } .faq h2 { font-size: 1.3rem; margin-bottom: 20px; } }
+.faq details { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.faq details:first-of-type { border-top: 1px solid var(--line); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  min-height: 44px; padding: 20px 6px; cursor: pointer; list-style: none;
+  font-size: 1.12rem; font-weight: 500; line-height: 1.4; letter-spacing: -.01em; color: var(--fg); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 18px; height: 18px; background: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14%22/%3E%3Cpath d=%22M12 5v14%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14%22/%3E%3Cpath d=%22M12 5v14%22/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: rotate .25s cubic-bezier(.2, .8, .3, 1), background .15s; }
+.faq summary:hover::after, .faq details[open] > summary::after { background: var(--fg); }
+.faq details[open] > summary::after { rotate: 45deg; }
+.faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+/* Answers are reading text, so they sit darker than the muted grey used for
+   hints: about 6:1 in light mode instead of 3.4:1. */
+.faq details p { margin: -4px 0 0; padding: 0 56px 22px 6px; max-width: 46rem; font-size: 1rem; line-height: 1.6;
+  color: color-mix(in srgb, var(--fg) 72%, var(--bg)); }
+@media (max-width: 520px) { .faq summary { font-size: 1.02rem; padding: 18px 2px; gap: 16px; } .faq details p { padding: 0 2px 20px; font-size: .95rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .faq details[open] > p { animation: faq-open .28s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .faq summary::after { transition: none; } }
+@keyframes faq-open { from { opacity: 0; translate: 0 -4px; } }
 
 /* The banner's star goal */
 .star-meter { flex: 1; min-width: 120px; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
