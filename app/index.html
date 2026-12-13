@@ -352,6 +352,7 @@
 (function () {
   var NS = 'http://www.w3.org/2000/svg';
   var ICONS = {
+    'arrow-up': '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     'asterisk': '<path d="M12 5v14"/><path d="m18.065 8.496-12.125 7"/><path d="m5.94 8.504 12.125 7"/>',
     'book-user': '<path d="M15 13a3 3 0 1 0-6 0"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><circle cx="12" cy="8" r="2"/>',
     'bot': '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
@@ -447,6 +448,52 @@
       Array.prototype.forEach.call(r.addedNodes, swap);
     });
   }).observe(document.body, { childList: true, characterData: true, subtree: true });
+})();
+</script>
+<script>
+/* The "What you could ask …" answers, framed as a mock AI chat. main.ts
+   builds the preview as a flat list (label, then one .qa row per question);
+   each time it does, the rows are moved into a chat window here, before paint.
+   The ids and the rows themselves are untouched. */
+(function () {
+  var box = document.getElementById('intent-preview');
+  if (!box) return;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function wrap() {
+    var rows = [].filter.call(box.children, function (e) { return e.classList.contains('qa'); });
+    if (!rows.length) return;
+    var label = rows[0].previousElementSibling;
+    var m = label && /^What you could ask (.+)$/.exec(label.textContent || '');
+    var ai = m ? m[1] : 'your AI';
+    var win = el('div', 'chat-mock');
+    win.setAttribute('role', 'group');
+    win.setAttribute('aria-label', 'Example chat with ' + ai);
+    var head = el('div', 'chat-head');
+    var face = el('span', 'chat-avatar');
+    face.appendChild(window.ovIcon('sparkles'));
+    var who = el('span', 'chat-who');
+    var sub = el('small');
+    sub.appendChild(window.ovIcon('lock'));
+    sub.appendChild(document.createTextNode('Connected to Only Vault · sample data'));
+    who.append(el('strong', '', ai), sub);
+    head.append(face, who);
+    var body = el('div', 'chat-body');
+    var input = el('div', 'chat-input');
+    input.setAttribute('aria-hidden', 'true');
+    var send = el('span', 'chat-send');
+    send.appendChild(window.ovIcon('arrow-up'));
+    input.append(el('span', '', 'Message ' + ai + '\u2026'), send);
+    box.insertBefore(win, rows[0]);
+    rows.forEach(function (r) { body.appendChild(r); });
+    win.append(head, body, input);
+  }
+  new MutationObserver(wrap).observe(box, { childList: true });
+  wrap();
 })();
 </script>
 <script type="module" src="/src/main.ts"></script>
