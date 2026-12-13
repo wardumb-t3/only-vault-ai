@@ -69,7 +69,19 @@ h3 { margin: 20px 0 4px; font-size: .98rem; font-weight: 600; }
 /* Tiles that are white in both themes need a dark icon in both. */
 .badge.logo .lucide { color: #1d1d22; }
 label.persona-card .face { color: var(--p-deep, #1d1d22); }
-.brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink); color: var(--ink-fg); font-size: 1rem; }
+/* Logo: the cube-in-a-corner mark, drawn in three greys of the text colour
+   instead of its brand blues, so it sits in the site's neutral palette and
+   flips with the theme. Dark faces at full strength, then 55% and 28%. */
+.brand .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--fg); transition: transform .15s; }
+.logo-mark { width: 26px; height: 30px; display: block; }
+.logo-mark .t-dark { fill: currentColor; }
+.logo-mark .t-mid { fill: color-mix(in srgb, currentColor 55%, transparent); }
+.logo-mark .t-light { fill: color-mix(in srgb, currentColor 28%, transparent); }
+/* Dark theme: keep the original lighting (floor lightest, left wall darkest)
+   rather than inverting it, so the cube still reads lit from above. */
+:root[data-theme="dark"] .logo-mark .t-dark { fill: color-mix(in srgb, currentColor 34%, transparent); }
+:root[data-theme="dark"] .logo-mark .t-mid { fill: color-mix(in srgb, currentColor 62%, transparent); }
+:root[data-theme="dark"] .logo-mark .t-light { fill: currentColor; }
 .brand-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: inherit; white-space: nowrap; }
 .brand-link:hover .logo { transform: scale(1.05); }
 .brand .by { color: var(--muted); font-weight: 400; font-size: .82rem; }
