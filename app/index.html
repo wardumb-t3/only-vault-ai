@@ -479,8 +479,10 @@
     var who = el('span', 'chat-who');
     var sub = el('small');
     sub.appendChild(window.ovIcon('lock'));
-    sub.appendChild(document.createTextNode('Connected to Only Vault · sample data'));
-    who.append(el('strong', '', ai), sub);
+    sub.appendChild(document.createTextNode('Connected to Only Vault '));
+    sub.appendChild(el('span', 'nowrap', '· sample data'));
+    /* Sentence case in the header: "your GPT" reads "Your GPT" here. */
+    who.append(el('strong', '', ai.charAt(0).toUpperCase() + ai.slice(1)), sub);
     head.append(face, who);
     var body = el('div', 'chat-body');
     var input = el('div', 'chat-input');
