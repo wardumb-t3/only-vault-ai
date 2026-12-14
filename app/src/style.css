@@ -938,3 +938,13 @@ label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .pipe-cursor svg, .pipe-follow { transition: opacity .15s; }
 }
+
+/* Phones: "Secured on Terminal 3 Network" drops to its own line, lined up
+   with the "Only Vault AI" wordmark (logo 30px + 8px gap), not the cube. */
+@media (max-width: 520px) {
+  .brand .by { flex-basis: 100%; padding-left: 38px; }
+}
+
+/* Why cards: equal heights when they stack (the tallest card sets the row) */
+.values { grid-auto-rows: 1fr; }
+.values > .value { align-content: start; }
