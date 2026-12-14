@@ -923,3 +923,18 @@ label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
    size as the "Your sample data" / "What you could ask" labels. */
 #intent-preview .personas > .hint { font-size: .78rem; font-weight: 500; }
 #intent-preview > .hint { margin: 4px 0 0; font-size: .78rem; }
+
+/* Chart cursor (index.html adds it for mouse and trackpad only) */
+.pipe.has-cursor, .pipe.has-cursor * { cursor: none; }
+.pipe-cursor, .pipe-follow { position: fixed; top: 0; left: 0; z-index: 50; pointer-events: none; opacity: 0; will-change: transform; }
+.pipe-cursor svg { display: block; width: 22px; height: 22px; margin: -3px 0 0 -3px; transform: scale(0); transform-origin: 3px 3px; transition: transform .18s cubic-bezier(.3,1.4,.5,1); }
+.pipe-cursor path { fill: color-mix(in srgb, var(--deep) 80%, #000); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.pipe-follow { margin: 24px 0 0 18px; white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--deep) 80%, #000); color: #fff; font-size: .8rem; font-weight: 500; box-shadow: 0 4px 14px -4px rgb(0 0 0 / 30%); scale: .6; transition: opacity .15s, scale .18s cubic-bezier(.3,1.4,.5,1), background-color .3s; }
+.pipe.cursor-on .pipe-cursor, .pipe.cursor-on .pipe-follow { opacity: 1; }
+.pipe.cursor-on .pipe-cursor svg { transform: scale(1); }
+.pipe.cursor-on .pipe-follow { scale: 1; }
+.pipe-follow.flip { margin-left: -12px; translate: -100% 0; }
+.pipe-cursor path { transition: fill .3s; }
+@media (prefers-reduced-motion: reduce) {
+  .pipe-cursor svg, .pipe-follow { transition: opacity .15s; }
+}
