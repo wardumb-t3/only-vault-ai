@@ -984,3 +984,8 @@ label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
     color: color-mix(in srgb, var(--fg) 62%, var(--soft)); }
   .announce .star-button .star-count::before { content: "· "; }
 }
+
+/* Chart: "Your vault" uses the Only Vault cube instead of a padlock, in the
+   same greys as the header logo, so the vault reads as the product itself. */
+.pipe-vault i { color: var(--fg); }
+.pipe-vault .logo-mark { width: 19px; height: 22px; }
