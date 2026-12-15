@@ -965,3 +965,22 @@ label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
 /* Why cards: equal heights when they stack (the tallest card sets the row) */
 .values { grid-auto-rows: 1fr; }
 .values > .value { align-content: start; }
+
+/* Phones: the banner drops the star meter and Star to launch becomes a text
+   button: underlined label, no pill. The count stays as plain text beside it,
+   so the progress is still there. The tap area stays 44px tall; negative
+   margins keep it from adding height to the bar. */
+@media (max-width: 520px) {
+  .announce .testnet { gap: 0; padding-bottom: .55rem; }
+  .announce .star-meter { display: none; }
+  .announce .star-button { align-self: flex-start; min-height: 44px; margin: -4px 0 -10px -2px; padding: 0 2px;
+    border: 0; border-radius: 6px; background: none; font-size: .82rem; font-weight: 600; }
+  .announce .star-button:hover { background: none; }
+  .announce .star-button .gh-mark { color: var(--fg); }
+  .announce .star-button .star-label { text-decoration: underline; text-decoration-thickness: 1px;
+    text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent); }
+  .announce .star-button:hover .star-label { text-decoration-color: currentColor; }
+  .announce .star-button .star-count { margin-left: 2px; padding: 0; background: none; font-weight: 400;
+    color: color-mix(in srgb, var(--fg) 62%, var(--soft)); }
+  .announce .star-button .star-count::before { content: "· "; }
+}
