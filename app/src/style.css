@@ -165,8 +165,17 @@ label.persona-card .face { color: var(--p-deep, #1d1d22); }
 .hero h1:hover .ai-stack img + img { margin-left: .06em; }
 @media (hover: none) { .ai-stack img + img { margin-left: -.16em; } }
 @media (prefers-reduced-motion: reduce) { .ai-stack img { transition: none; } }
-@media (max-width: 860px) { .hero h1 { font-size: 2.15rem; } }
-@media (max-width: 520px) { .hero h1 { font-size: 1.7rem; } }
+/* Hero title on tablets and phones: as large as the longest line allows.
+   The divisors are each line's width in em (the line with the logo stack at
+   ≥521px; "with your private data" on phones), plus a little edge room. */
+@media (max-width: 860px) { .hero h1 { font-size: clamp(2.25rem, calc((100vw - 48px) / 12.4), 2.75rem); } }
+@media (max-width: 520px) {
+  .hero h1 { font-size: clamp(1.875rem, calc((100vw - 32px) / 10.6), 2.5rem); line-height: 1.15; }
+  /* The logo stack becomes a small row above the title, so the words can
+     grow without the stack forcing a third line. */
+  .hero h1 .soft { display: flex; flex-direction: column-reverse; align-items: center; }
+  .hero h1 .ai-stack { margin: 0 0 .35em; font-size: .9em; }
+}
 .sub { color: var(--muted); margin: 0 auto 22px; max-width: 40rem; font-size: 1.05rem; }
 .story { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; }
 .actor { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
