@@ -498,6 +498,49 @@
   wrap();
 })();
 </script>
+<script>
+/* Persona faces: Notionists avatars (DiceBear; art by Zoish, CC0 1.0) replace
+   the emoji main.ts writes on the persona cards and the sample-data header.
+   The preview also gets data-persona, so style.css can carry the chosen
+   persona's colour into the sample data and the chat. */
+(function () {
+  var NAMES = ['alex', 'sam', 'kim', 'jo'];
+  var box = document.getElementById('intent-preview');
+  function keyFor(face) {
+    var card = face.closest('label.persona-card');
+    if (card) { var i = card.querySelector('input'); return i ? i.value : null; }
+    var head = face.closest('.sample-head');
+    if (!head) return null;
+    var m = /persona:\s*([a-z]+)/i.exec(head.textContent || '');
+    var name = m ? m[1].toLowerCase() : '';
+    /* The health use case shows the persona's child, by the child's name. */
+    return NAMES.indexOf(name) >= 0 ? name : 'child';
+  }
+  function paint() {
+    var faces = document.querySelectorAll('label.persona-card .face, .sample-head .face');
+    for (var n = 0; n < faces.length; n++) {
+      var face = faces[n], key = keyFor(face);
+      if (!key || (face.getAttribute('data-av') === key && face.querySelector('img.avatar'))) continue;
+      var img = document.createElement('img');
+      img.className = 'avatar';
+      img.src = '/img/avatars/' + key + '.svg';
+      img.alt = '';
+      img.decoding = 'async';
+      face.textContent = '';
+      face.appendChild(img);
+      face.setAttribute('data-av', key);
+    }
+    if (box) {
+      var head = box.querySelector('.sample-head .face');
+      var k = head && head.getAttribute('data-av');
+      if (k) { if (box.getAttribute('data-persona') !== k) box.setAttribute('data-persona', k); }
+      else if (box.hasAttribute('data-persona')) box.removeAttribute('data-persona');
+    }
+  }
+  paint();
+  if (window.MutationObserver) new MutationObserver(paint).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 <script type="module" src="/src/main.ts"></script>
 <script>
 /* Light/dark switch. The page is light by default; this only adds an explicit

@@ -989,3 +989,26 @@ label.persona-card .p-hook { align-self: flex-start; white-space: nowrap; }
    same greys as the header logo, so the vault reads as the product itself. */
 .pipe-vault i { color: var(--fg); }
 .pipe-vault .logo-mark { width: 19px; height: 22px; }
+
+/* Persona avatars (Notionists) fill their circle; the art is drawn for a
+   white ground, so the circle stays white in both themes. */
+label.persona-card .face:has(img.avatar), .sample-head .face:has(img.avatar) { overflow: hidden; padding: 0; background: #fff; }
+.face img.avatar { display: block; width: 100%; height: 100%; }
+
+/* The chosen persona's colour carries into its sample data and the chat:
+   the same tint and deep tone as its card. Fixed pastels in both themes,
+   so text on them is fixed dark, as on the cards. */
+#intent-preview[data-persona="alex"] { --pv-tint: #e7f0ff; --pv-deep: #3b6fd8; }
+#intent-preview[data-persona="sam"] { --pv-tint: #fff4d6; --pv-deep: #b7860b; }
+#intent-preview[data-persona="kim"] { --pv-tint: #e3f7ea; --pv-deep: #1f9a62; }
+#intent-preview[data-persona="jo"], #intent-preview[data-persona="child"] { --pv-tint: #ffece4; --pv-deep: #d8633b; }
+#intent-preview[data-persona] .sample-head .face { border-color: var(--pv-deep); box-shadow: 0 0 0 3px var(--pv-tint); }
+#intent-preview[data-persona] .doc { border-color: color-mix(in srgb, var(--pv-deep) 35%, var(--line)); }
+#intent-preview[data-persona] .doc-top { background: var(--pv-tint); color: #1d1d22;
+  border-bottom-color: color-mix(in srgb, var(--pv-deep) 25%, transparent); }
+#intent-preview[data-persona] .doc-top .lucide { color: color-mix(in srgb, var(--pv-deep) 80%, #000); }
+#intent-preview[data-persona] .doc-top small { color: #55555f; }
+#intent-preview[data-persona] .mrz { background: color-mix(in srgb, var(--pv-tint) 70%, var(--solid)); }
+:root[data-theme="dark"] #intent-preview[data-persona] .mrz { background: var(--soft); }
+#intent-preview[data-persona] .chat-mock .qa .q { background: var(--pv-tint); color: #1d1d22; border-color: transparent; }
+#intent-preview[data-persona] .chat-send { background: var(--pv-deep); color: #fff; }
